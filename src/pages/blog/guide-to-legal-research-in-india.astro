@@ -1,0 +1,86 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Blog', item: '/blog' },
+  { name: 'Legal Research Guide', item: '/blog/guide-to-legal-research-in-india' },
+];
+
+const postData = {
+  headline: 'A Practical Guide to Legal Research in India: From Statutes to Precedents',
+  datePublished: '2026-06-20',
+};
+---
+
+<Layout
+  title="A Practical Guide to Legal Research in India: Statutes & Precedents"
+  description="Master legal research in India with this practical guide for young advocates. Learn how to verify central statutes, state amendments, and court binding values."
+  breadcrumbItems={breadcrumbItems}
+  isBlogPost={true}
+  blogPostData={postData}
+>
+
+  <article class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto" aria-labelledby="post-title">
+    <div class="reveal-on-scroll">
+      <div class="flex items-center gap-3 mb-4">
+        <Badge variant="secondary">Legal Research</Badge>
+        <span class="text-xs text-outline font-medium">June 20, 2026</span>
+        <span aria-hidden="true" class="text-outline-variant">•</span>
+        <span class="text-xs text-outline font-medium">9 min read</span>
+      </div>
+
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+        A Practical Guide to Legal Research in India: From Statutes to Precedents
+      </h1>
+
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p>
+          For a young advocate in India, walking into a litigation chamber can be overwhelming. The volume of cases, dockets, and files is massive. Conducting legal research that withstands judicial scrutiny requires a systematic approach.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Step 1: Isolate the Statutory Framework</h2>
+        <p>
+          Always start with the statute, not case law. Identify which central or state Acts govern your facts. If it is a cheque bounce case, it is the Negotiable Instruments Act. If it is a consumer dispute, it is the Consumer Protection Act.
+        </p>
+        <p>
+          Verify the specific Section. Check if there are any recent legislative amendments or rules passed by local governments (especially relevant in fields like RERA where different states have different rules).
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Step 2: Understand the Precedent Hierarchy</h2>
+        <p>
+          Under Article 141 of the Indian Constitution, the law declared by the Supreme Court of India is binding on all courts within the territory of India.
+        </p>
+        <p>
+          When researching High Court judgments, remember:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>A High Court ruling is binding on all district courts within that state.</li>
+          <li>It has only persuasive value in other High Courts.</li>
+          <li>A Division Bench ruling (two judges) binds a Single Bench (one judge) of the same High Court.</li>
+        </ul>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Step 3: Conduct Structured Searches</h2>
+        <p>
+          When using search portals (like Indian Kanoon), do not type general phrases. Structure your search using the Act name, Section number, and key legal keywords (e.g. <em>"Section 138 Negotiable Instruments Act" "presumption" "security cheque"</em>).
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Step 4: Verify Precedent Validity</h2>
+        <p>
+          Never cite a case in court without verifying if it has been overruled, appealed, or modified by a larger bench. A great ruling that has been set aside by a Division Bench will undermine your entire argument.
+        </p>
+        <p>
+          Using semantic AI tools can simplify this process by automatically mapping the citation network of a case, signaling if a precedent has been overruled or distinguished by subsequent judgments.
+        </p>
+      </div>
+
+      <div class="mt-12 pt-8 border-t border-surface-container flex justify-between items-center">
+        <Button href="/blog" variant="outline">Back to Blog</Button>
+        <Button href="/get-access" variant="primary">Try AI Research</Button>
+      </div>
+    </div>
+  </article>
+
+</Layout>

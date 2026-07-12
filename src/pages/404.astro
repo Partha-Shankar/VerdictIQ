@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Button from '../components/ui/Button.astro';
+---
+
+<Layout
+  title="404 — Page Not Found"
+  description="The page you're looking for doesn't exist."
+  noindex={true}
+>
+  <div class="min-h-screen flex flex-col items-center justify-center px-5 text-center">
+    <div class="reveal-on-scroll">
+      <p class="font-display font-black text-[8rem] text-surface-container-high leading-none mb-4" aria-hidden="true">404</p>
+      <h1 class="font-display font-bold text-2xl text-on-surface mb-3">This page doesn't exist</h1>
+      <p class="text-on-surface-variant mb-10 max-w-sm">The page you're looking for may have moved, been renamed, or doesn't exist.</p>
+      <div class="flex items-center justify-center gap-4">
+        <Button href="/" variant="primary" size="md">Back to Home</Button>
+        <Button href="/intelligence" variant="ghost" size="md">Explore Intelligence</Button>
+      </div>
+    </div>
+  </div>
+</Layout>

@@ -1,0 +1,187 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  keywords?: string[];
+  // Schemas support
+  faqItems?: Array<{ question: string; answer: string }>;
+  breadcrumbItems?: Array<{ name: string; item: string }>;
+  pricingTiers?: Array<{ name: string; price: string | number; currency: string; description: string }>;
+  isBlogPost?: boolean;
+  blogPostData?: {
+    headline: string;
+    datePublished: string;
+    dateModified?: string;
+    authorName?: string;
+    image?: string;
+  };
+}
+
+const {
+  title,
+  description,
+  canonical = Astro.url.href,
+  ogImage = '/og-image.png',
+  ogType = 'website',
+  noindex = false,
+  keywords = [
+    'AI Legal Research India',
+    'Indian Legal AI',
+    'Legal Research Software India',
+    'AI for Lawyers India',
+    'Indian Kanoon AI',
+    'Similar Case Search',
+    'Supreme Court Judgment Search',
+    'High Court Judgment Search',
+    'AI Judgment Summary',
+    'Indian Constitution Research',
+    'Legal Research Platform India',
+    'Advocate Research Tool',
+    'AI Legal Assistant India'
+  ],
+  faqItems,
+  breadcrumbItems,
+  pricingTiers,
+  isBlogPost = false,
+  blogPostData,
+} = Astro.props;
+
+const siteName = 'LawAssist.ai';
+const fullTitle = title === siteName ? title : `${title} — ${siteName}`;
+const ogImageAbsolute = new URL(ogImage, Astro.url.origin).href;
+
+// Build dynamic schemas
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "LawAssist.ai",
+  "url": Astro.url.origin,
+  "logo": new URL("/favicon.svg", Astro.url.origin).href,
+  "sameAs": [
+    "https://twitter.com/LawAssistAI",
+    "https://linkedin.com/company/lawassistai"
+  ]
+};
+
+const softwareApplicationSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "LawAssist.ai",
+  "url": Astro.url.origin,
+  "description": "AI-powered legal research assistant built for Indian lawyers. Formulate legal queries, retrieve case law, and summarize judgments.",
+  "applicationCategory": "LegalApplication",
+  "operatingSystem": "Web",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "INR"
+  },
+  "publisher": organizationSchema
+};
+
+const breadcrumbSchema = breadcrumbItems ? {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": breadcrumbItems.map((item, index) => ({
+    "@type": "ListItem",
+    "position": index + 1,
+    "name": item.name,
+    "item": new URL(item.item, Astro.url.origin).href
+  }))
+} : null;
+
+const faqSchema = faqItems ? {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": faqItems.map(item => ({
+    "@type": "Question",
+    "name": item.question,
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": item.answer
+    }
+  }))
+} : null;
+
+const pricingSchema = pricingTiers ? {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "LawAssist.ai Subscriptions",
+  "description": "Subscription plans for LawAssist.ai - AI Legal Research Assistant for India",
+  "offers": pricingTiers.map(tier => ({
+    "@type": "Offer",
+    "name": tier.name,
+    "price": tier.price === 0 ? "0" : tier.price,
+    "priceCurrency": tier.currency,
+    "description": tier.description,
+    "url": new URL("/pricing", Astro.url.origin).href
+  }))
+} : null;
+
+const blogPostSchema = (isBlogPost && blogPostData) ? {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": blogPostData.headline,
+  "description": description,
+  "image": blogPostData.image ? new URL(blogPostData.image, Astro.url.origin).href : ogImageAbsolute,
+  "datePublished": blogPostData.datePublished,
+  "dateModified": blogPostData.dateModified || blogPostData.datePublished,
+  "author": {
+    "@type": "Organization",
+    "name": "LawAssist.ai Editorial Team",
+    "url": Astro.url.origin
+  },
+  "publisher": organizationSchema,
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": canonical
+  }
+} : null;
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<!-- Geo tags for India-focused search -->
+<meta name="geo.region" content="IN" />
+<meta name="geo.placename" content="New Delhi" />
+<meta name="geo.position" content="28.6139;77.2090" />
+<meta name="ICBM" content="28.6139, 77.2090" />
+
+<!-- Keywords -->
+<meta name="keywords" content={keywords.join(', ')} />
+
+<!-- Open Graph -->
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImageAbsolute} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={description} />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content="en_IN" />
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@LawAssistAI" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImageAbsolute} />
+
+<!-- JSON-LD Structured Data -->
+<script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+<script type="application/ld+json" set:html={JSON.stringify(softwareApplicationSchema)} />
+
+{breadcrumbSchema && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />}
+{faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
+{pricingSchema && <script type="application/ld+json" set:html={JSON.stringify(pricingSchema)} />}
+{blogPostSchema && <script type="application/ld+json" set:html={JSON.stringify(blogPostSchema)} />}
+

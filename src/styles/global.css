@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme {
+  /* Branding Colors */
+  --color-primary: #0050cb;
+  --color-primary-hover: #003fa4;
+  --color-primary-container: #0066ff;
+  --color-secondary: #6a38d4;
+  --color-secondary-hover: #5417be;
+  --color-secondary-container: #8455ee;
+  --color-tertiary: #006368;
+  --color-tertiary-container: #007e85;
+  --color-tertiary-fixed-dim: #00dce6;
+  
+  /* Material Surface Tokens */
+  --color-background: #f8f9fa;
+  --color-surface: #f8f9fa;
+  --color-surface-dim: #d9dadb;
+  --color-surface-bright: #f8f9fa;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f3f4f5;
+  --color-surface-container: #edeeef;
+  --color-surface-container-high: #e7e8e9;
+  --color-surface-container-highest: #e1e3e4;
+  
+  /* Content On-Tokens */
+  --color-on-background: #191c1d;
+  --color-on-surface: #191c1d;
+  --color-on-surface-variant: #424656;
+  --color-on-primary: #ffffff;
+  --color-on-secondary: #ffffff;
+  --color-on-tertiary: #ffffff;
+  
+  /* Borders and Outlines */
+  --color-outline: #727687;
+  --color-outline-variant: #c2c6d8;
+  
+  /* Typographic Families */
+  --font-display: "Hanken Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-caption: "Geist", sans-serif;
+  
+  /* Typography Scale Overrides */
+  --font-size-display-2xl: 5.25rem; /* 84px */
+  --font-size-headline-lg: 3rem; /* 48px */
+  --font-size-headline-lg-mobile: 2rem; /* 32px */
+  --font-size-body-md: 1rem; /* 16px */
+  --font-size-caption-sm: 0.6875rem; /* 11px */
+
+  /* Spacing Scale additions */
+  --spacing-base: 8px;
+  --spacing-margin-mobile: 20px;
+  --spacing-gutter: 32px;
+  --spacing-section-gap: 120px;
+  --spacing-margin-desktop: 64px;
+  --spacing-container-max: 1440px;
+
+  /* Custom Animations & Timing */
+  --animate-float-slow: float 6s ease-in-out infinite;
+  --animate-float-medium: float 4s ease-in-out infinite;
+  --animate-float-fast: float 3s ease-in-out infinite;
+  --animate-spin-slow: spin 20s linear infinite;
+  --animate-spin-reverse: spin 15s linear infinite reverse;
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-gradient-flow: gradientFlow 10s ease infinite;
+
+  /* Z-Index Hierarchy */
+  --z-below: -10;
+  --z-base: 0;
+  --z-nav: 50;
+  --z-modal: 100;
+  --z-toast: 150;
+}
+
+/* Custom Keyframes */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes gradientFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Base Customizations inside standard CSS layers for Tailwind v4 compatibility */
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    width: 100%;
+    min-height: 100%;
+    background-color: var(--color-background);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+  }
+
+  body {
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--color-background);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+  }
+
+  /* Custom Webkit scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface-container-lowest);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-surface-container-high);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-outline-variant);
+  }
+
+  /* Isolate animated blobs to compositor — prevents layout interference */
+  [style*="animation: float"],
+  [style*="animation: spin"] {
+    will-change: transform;
+  }
+}
+
+/* Custom Utilities using Tailwind v4 @utility directive to prevent stripping */
+@utility bg-grid-pattern {
+  background-image: radial-gradient(circle at 2px 2px, var(--color-outline-variant) 1px, transparent 0);
+  background-size: 32px 32px;
+  opacity: 0.25;
+}
+
+@utility glass-panel {
+  background-color: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.01), 0 20px 60px rgba(0, 102, 255, 0.04);
+
+  @variant dark {
+    background-color: rgba(25, 28, 29, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15), 0 20px 60px rgba(0, 102, 255, 0.1);
+  }
+}
+
+@utility ambient-shadow {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01), 0 20px 50px rgba(0, 102, 255, 0.03);
+}
+
+@utility bento-grid {
+  grid-auto-rows: auto;
+  @media (min-width: 768px) {
+    grid-auto-rows: 260px;
+  }
+}
+
+/* Standard animation selectors without utility nesting to ensure dev server compiler stability */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-on-scroll.revealed {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+.reveal-stagger > * {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-stagger > *.revealed {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* Accessibility: respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-delay: -1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    background-attachment: initial !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "LawAssist.ai",
+  "short_name": "LawAssist",
+  "description": "AI-powered legal research. Navigate case law with fluid, AI-driven comprehension.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#0050cb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

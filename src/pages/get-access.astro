@@ -1,0 +1,215 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+import Input from '../components/ui/Input.astro';
+
+const url = new URL(Astro.url.href);
+const isEnterprise = url.searchParams.get('type') === 'enterprise';
+
+const benefits = [
+  { icon: 'M13 10V3L4 14h7v7l9-11h-7z', text: 'Join waitlist queue for private beta access' },
+  { icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', text: 'Zero-retention architecture — your queries are never stored' },
+  { icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', text: 'Encrypted database storage and secure session tokens' },
+  { icon: 'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z', text: 'Onboarding support for Pro, Max, and Enterprise waitlist users' },
+];
+---
+
+<Layout
+  title="Get Access — LawAssist.ai Waitlist"
+  description="Request early access to LawAssist.ai, an AI legal research assistant built exclusively for Indian advocates."
+>
+
+  <div class="min-h-screen pt-28 pb-20 px-5 md:px-16 grid grid-cols-1 lg:grid-cols-2 gap-16 max-w-screen-xl mx-auto items-center">
+
+    <!-- Left: Benefits -->
+    <div class="reveal-on-scroll">
+      <Badge variant={isEnterprise ? 'tertiary' : 'primary'} class="mb-6">
+        {isEnterprise ? 'Enterprise Waitlist' : 'Early Access Registration'}
+      </Badge>
+      <h1 class="font-display font-bold text-on-surface mb-5 leading-tight" style="font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: -0.03em;">
+        {isEnterprise ? 'Secure early access\nfor your team.' : 'Research Indian Law\nwith AI.'}
+      </h1>
+      <p class="text-on-surface-variant text-lg leading-relaxed mb-10">
+        {isEnterprise
+          ? 'Tell us about your organization. Our co-founders will reach out to discuss waitlist status, secure local container deployment options, and pilot details.'
+          : 'Join the private waitlist to secure early access. Be among the first Indian advocates to research dockets and judgments with legal AI.'
+        }
+      </p>
+
+      <ul class="space-y-5" role="list">
+        {benefits.map(({ icon, text }) => (
+          <li class="flex items-start gap-4">
+            <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d={icon}/>
+              </svg>
+            </div>
+            <p class="text-sm text-on-surface-variant leading-relaxed mt-2">{text}</p>
+          </li>
+        ))}
+      </ul>
+
+      <!-- Social proof -->
+      <div class="mt-12 pt-8 border-t border-surface-container">
+        <p class="text-sm text-on-surface-variant mb-4">Designed for Indian Advocates in</p>
+        <div class="flex flex-wrap gap-x-6 gap-y-2">
+          {['Litigation Practice', 'Independent Chambers', 'Appellate Advocacy', 'Corporate Counsel'].map(f => (
+            <span class="text-sm font-semibold text-on-surface-variant/60">{f}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Form -->
+    <div class="reveal-on-scroll" style="transition-delay: 100ms;">
+      <div class="glass-panel rounded-3xl p-8 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.06)] bg-surface-container-lowest/80">
+        <h2 class="font-display font-semibold text-xl text-on-surface mb-1">
+          {isEnterprise ? 'Request Enterprise Waitlist' : 'Join Waitlist Queue'}
+        </h2>
+        <p class="text-sm text-on-surface-variant mb-8">
+          {isEnterprise ? 'We will follow up to discuss integration options.' : 'Be among the first Indian advocates to get access.'}
+        </p>
+
+        <form
+          id="access-form"
+          novalidate
+          aria-label="Access request form"
+          class="flex flex-col gap-5"
+        >
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <Input
+              id="first-name"
+              name="firstName"
+              type="text"
+              label="First name"
+              placeholder="Jane"
+              required
+              autocomplete="given-name"
+            />
+            <Input
+              id="last-name"
+              name="lastName"
+              type="text"
+              label="Last name"
+              placeholder="Doe"
+              required
+              autocomplete="family-name"
+            />
+          </div>
+
+          <Input
+            id="work-email"
+            name="email"
+            type="email"
+            label="Professional email"
+            placeholder="jane@yourfirm.com"
+            required
+            autocomplete="email"
+            hint="Use your professional email for faster waitlist verification."
+          />
+
+          <Input
+            id="firm-name"
+            name="firm"
+            type="text"
+            label="Chambers / Organization"
+            placeholder="Sharma & Co. Advocates"
+            required
+            autocomplete="organization"
+          />
+
+          {isEnterprise && (
+            <div class="flex flex-col gap-1.5">
+              <label for="team-size" class="text-sm font-medium text-on-surface">
+                Approximate team size <span class="text-red-500 ml-0.5" aria-hidden="true">*</span>
+              </label>
+              <select
+                id="team-size"
+                name="teamSize"
+                required
+                aria-required="true"
+                class="w-full h-11 px-4 text-sm text-on-surface bg-surface-container-lowest border border-surface-container-high rounded-xl outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+              >
+                <option value="">Select range</option>
+                <option value="10-25">10–25 advocates</option>
+                <option value="25-100">25–100 advocates</option>
+                <option value="100-500">100–500 advocates</option>
+                <option value="500+">500+ advocates</option>
+              </select>
+            </div>
+          )}
+
+          <!-- Consent -->
+          <div class="flex items-start gap-3">
+            <input
+              type="checkbox"
+              id="consent"
+              name="consent"
+              required
+              class="mt-0.5 w-4 h-4 accent-primary rounded"
+              aria-required="true"
+            />
+            <label for="consent" class="text-xs text-on-surface-variant leading-relaxed">
+              I agree to LawAssist.ai's{' '}
+              <a href="/terms" class="text-primary hover:underline">Terms of Service</a>
+              {' '}and{' '}
+              <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a>.
+              I understand that my case data will never be used to train shared models.
+            </label>
+          </div>
+
+          <Button type="submit" variant="primary" size="lg" fullWidth={true} id="submit-btn">
+            {isEnterprise ? 'Submit Waitlist Request' : 'Join Early Access Queue'}
+          </Button>
+
+          <p class="text-center text-xs text-outline">
+            {isEnterprise ? 'Founders direct follow-up.' : 'Private beta is launching soon. Secure your priority spot.'}
+          </p>
+        </form>
+
+        <!-- Success state (hidden by default) -->
+        <div id="success-state" class="hidden flex-col items-center text-center py-6 gap-4">
+          <div class="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
+            <svg class="w-7 h-7 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <h3 class="font-display font-semibold text-lg text-on-surface">You're on the list!</h3>
+          <p class="text-sm text-on-surface-variant">
+            {isEnterprise
+              ? 'We\'ve received your waitlist request. Co-founders will contact you within one business day.'
+              : 'We\'ve received your application. We will contact you when your private beta slot is ready.'}
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</Layout>
+
+<script>
+  function initForm() {
+    const form = document.getElementById('access-form') as HTMLFormElement;
+    const successState = document.getElementById('success-state') as HTMLElement;
+
+    if (!form) return;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      // Show success state
+      form.classList.add('hidden');
+      successState.classList.remove('hidden');
+      successState.classList.add('flex');
+    });
+  }
+
+  initForm();
+  document.addEventListener('astro:page-load', initForm);
+</script>

@@ -1,0 +1,84 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Blog', item: '/blog' },
+  { name: 'Case Law vs. Statute', item: '/blog/difference-between-case-law-and-statute' },
+];
+
+const postData = {
+  headline: 'Difference Between Case Law and Statute: A Guide for Young Advocates',
+  datePublished: '2026-06-12',
+};
+---
+
+<Layout
+  title="Difference Between Case Law and Statute: A Guide for Young Advocates"
+  description="Learn about the key differences between statutes passed by legislature and case laws declared by courts in India, and how they interact in advocacy."
+  breadcrumbItems={breadcrumbItems}
+  isBlogPost={true}
+  blogPostData={postData}
+>
+
+  <article class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto" aria-labelledby="post-title">
+    <div class="reveal-on-scroll">
+      <div class="flex items-center gap-3 mb-4">
+        <Badge variant="tertiary">Indian Laws</Badge>
+        <span class="text-xs text-outline font-medium">June 12, 2026</span>
+        <span aria-hidden="true" class="text-outline-variant">•</span>
+        <span class="text-xs text-outline font-medium">5 min read</span>
+      </div>
+
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+        Difference Between Case Law and Statute: A Guide for Young Advocates
+      </h1>
+
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p>
+          In common law legal systems like India's, advocates must build arguments using two primary sources of law: statutory laws (statutes) and judicial precedents (case laws). Understanding the difference and the interplay between them is fundamental to successful advocacy.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">What is a Statute?</h2>
+        <p>
+          A **Statute** (or statutory law) is a formal written enactment passed by a legislative body, such as the Parliament of India (for central laws) or a State Legislative Assembly (for state laws).
+        </p>
+        <p>
+          Examples of statutes include the Indian Penal Code, 1860, the Indian Contract Act, 1872, or modern legislations like the Real Estate (Regulation and Development) Act, 2016 (RERA). These laws are structured into chapters, sections, and clauses.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">What is Case Law?</h2>
+        <p>
+          **Case Law** refers to the body of legal principles established by courts through judicial decisions in specific disputes. When a judge interprets a statute or constitutional provision in a case, that interpretation becomes a precedent.
+        </p>
+        <p>
+          Under Article 141 of the Indian Constitution, the law declared by the Supreme Court of India is binding on all subordinate courts. This means that a Supreme Court case law interpreting a section of a statute has the same binding value as the statute itself.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">How Do They Interact?</h2>
+        <p>
+          Statutes provide the foundational rules. However, because legislators cannot predict every possible factual scenario, statutory language can be ambiguous. This is where case laws come in.
+        </p>
+        <p>
+          For example, the statute of the Consumer Protection Act protects consumers from "unfair trade practices." But what constitutes "unfair"? Case laws (judgments) from the National Consumer Commission and the Supreme Court define and clarify this term over time based on real disputes.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Researching Both Efficiently</h2>
+        <p>
+          Litigation research requires finding the relevant statutory section first, and then finding the leading Supreme Court or High Court case laws that interpret that section in a way that supports your client's case.
+        </p>
+        <p>
+          Using an AI-powered legal assistant helps automate this link. By pasting your case facts, the AI maps your dispute to the correct sections of RERA or the NI Act, and instantly retrieves the relevant interpretations by the Supreme Court.
+        </p>
+      </div>
+
+      <div class="mt-12 pt-8 border-t border-surface-container flex justify-between items-center">
+        <Button href="/blog" variant="outline">Back to Blog</Button>
+        <Button href="/get-access" variant="primary">Try AI Research</Button>
+      </div>
+    </div>
+  </article>
+
+</Layout>

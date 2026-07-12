@@ -1,0 +1,79 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Blog', item: '/blog' },
+  { name: 'Article 21', item: '/blog/understanding-article-21' },
+];
+
+const postData = {
+  headline: 'Understanding Article 21: Right to Life and Personal Liberty',
+  datePublished: '2026-07-08',
+};
+---
+
+<Layout
+  title="Understanding Article 21: Right to Life and Personal Liberty"
+  description="Explore the judicial expansions of Article 21 of the Indian Constitution, from Maneka Gandhi to K.S. Puttaswamy, and learn how to research landmark rulings."
+  breadcrumbItems={breadcrumbItems}
+  isBlogPost={true}
+  blogPostData={postData}
+>
+
+  <article class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto" aria-labelledby="post-title">
+    <div class="reveal-on-scroll">
+      <div class="flex items-center gap-3 mb-4">
+        <Badge variant="secondary">Constitution</Badge>
+        <span class="text-xs text-outline font-medium">July 8, 2026</span>
+        <span aria-hidden="true" class="text-outline-variant">•</span>
+        <span class="text-xs text-outline font-medium">8 min read</span>
+      </div>
+
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+        Understanding Article 21: Right to Life and Personal Liberty
+      </h1>
+
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p>
+          Article 21 is the heart of the Indian Constitution. It states: <em>"No person shall be deprived of his life or personal liberty except according to procedure established by law."</em> While the text is brief, its judicial interpretation has been expansive, touching almost every facet of human dignity and advocacy.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">The Doctrinal Shift: Gopalan to Maneka Gandhi</h2>
+        <p>
+          In the early years of the republic, in <em>A.K. Gopalan v. State of Madras (1950)</em>, the Supreme Court took a literalist view, holding that "procedure established by law" meant any law passed by a competent legislature, regardless of whether it was fair.
+        </p>
+        <p>
+          This changed in the landmark case of <em>Maneka Gandhi v. Union of India (1978)</em>. The court ruled that the procedure must be "just, fair, and reasonable." In doing so, it effectively read the American doctrine of "due process of law" into Article 21.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Expanding the Horizons of Life and Liberty</h2>
+        <p>
+          Over the decades, the Supreme Court has integrated various implied rights under the umbrella of Article 21, including:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>The right to a clean environment (<em>M.C. Mehta v. Union of India</em>)</li>
+          <li>The right to livelihood (<em>Olga Tellis v. Bombay Municipal Corporation</em>)</li>
+          <li>The right to privacy (<em>K.S. Puttaswamy v. Union of India</em>)</li>
+          <li>The right to a speedy trial (<em>Hussainara Khatoon v. State of Bihar</em>)</li>
+        </ul>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">How to Research Article 21 Precedents</h2>
+        <p>
+          Because Article 21 is cited in thousands of petitions, finding the exact precedent that matches your specific facts is difficult. Standard keyword searches for "Article 21" yield too many results.
+        </p>
+        <p>
+          Advocates must narrow their search to the specific fact pattern (e.g. arbitrary passport suspension, police custody delays, environmental pollution by a factory) rather than searching for constitutional text alone. Using an AI-powered assistant can help isolate the exact ratio of the court regarding your specific sub-issue in seconds.
+        </p>
+      </div>
+
+      <div class="mt-12 pt-8 border-t border-surface-container flex justify-between items-center">
+        <Button href="/blog" variant="outline">Back to Blog</Button>
+        <Button href="/get-access" variant="primary">Try AI Research</Button>
+      </div>
+    </div>
+  </article>
+
+</Layout>

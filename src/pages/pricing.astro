@@ -1,0 +1,330 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+
+const plans = [
+  {
+    name: 'Free',
+    description: 'For independent legal research and evaluation.',
+    monthlyPrice: 0,
+    annualPrice: 0,
+    color: 'outline',
+    features: [
+      '5 AI case searches / month',
+      'Basic judgment summaries',
+      'Search history tracking',
+      'Saved cases (up to 5)',
+    ],
+    cta: 'Start Free',
+    ctaVariant: 'outline',
+  },
+  {
+    name: 'Pro',
+    description: 'For solo practitioners and independent advocates.',
+    monthlyPrice: 3999,
+    annualPrice: 39990,
+    color: 'primary',
+    features: [
+      '150 AI case searches / month',
+      'Full judgment summaries',
+      'Case uploads (paste facts / PDF)',
+      'Saved cases (up to 50)',
+      'Email support',
+    ],
+    cta: 'Choose Pro',
+    ctaVariant: 'primary',
+  },
+  {
+    name: 'Max',
+    description: 'For active litigation practices and small chambers.',
+    monthlyPrice: 15999,
+    annualPrice: 159990,
+    color: 'secondary',
+    featured: true,
+    features: [
+      '800 AI case searches / month',
+      'Priority waitlist queue',
+      'Shared folders & search history',
+      'Saved cases (unlimited)',
+      'Priority onboarding & support',
+    ],
+    cta: 'Choose Max',
+    ctaVariant: 'primary',
+  },
+  {
+    name: 'Enterprise',
+    description: 'For large legal departments and institutions.',
+    monthlyPrice: null,
+    annualPrice: null,
+    color: 'tertiary',
+    features: [
+      'Custom monthly searches',
+      'Dedicated database instances',
+      'Priority support & onboarding',
+      'Early access to Phase 2 (OCR)',
+      'Direct feedback program access',
+    ],
+    cta: 'Talk to Founders',
+    ctaVariant: 'outline',
+  },
+];
+
+const featureMatrix = [
+  { feature: 'AI Case Searches', free: '5 / mo', pro: '150 / mo', firm: '800 / mo', enterprise: 'Custom' },
+  { feature: 'Search Coverage', free: 'Supreme & High Courts', pro: 'Supreme & High Courts', firm: 'Supreme & High Courts', enterprise: 'Full index + custom dockets' },
+  { feature: 'Case Upload Type', free: 'Plain text facts', pro: 'Plain text + PDFs', firm: 'Plain text + PDFs', enterprise: 'Plain text + PDFs' },
+  { feature: 'Judgment Summaries', free: 'Basic overview', pro: 'Full dynamic summaries', firm: 'Full dynamic summaries', enterprise: 'Full dynamic summaries' },
+  { feature: 'Saved Cases Limit', free: '5 cases', pro: '50 cases', firm: 'Unlimited', enterprise: 'Unlimited' },
+  { feature: 'Search History', free: '10 queries', pro: 'Unlimited', firm: 'Unlimited (Shared)', enterprise: 'Unlimited (Shared)' },
+  { feature: 'Early Access features', free: '—', pro: '—', firm: 'Priority waitlist', enterprise: 'Instant activation' },
+  { feature: 'Customer Support', free: 'Self-serve', pro: 'Email support', proColor: 'outline', firm: 'Priority support', enterprise: 'Dedicated onboarding' },
+];
+---
+
+<Layout
+  title="Pricing — Transparent Plans for LawAssist.ai"
+  description="Choose a plan that aligns with your chambers' research needs. Early waitlist subscribers secure lifetime beta pricing."
+>
+
+  <!-- =========================================================
+       HERO
+  ========================================================= -->
+  <section class="pt-36 pb-12 px-5 md:px-16 text-center" aria-labelledby="pricing-heading">
+    <div class="max-w-3xl mx-auto reveal-on-scroll">
+      <Badge variant="primary" class="mb-5">Pricing Plans</Badge>
+      <h1
+        id="pricing-heading"
+        class="font-display font-bold text-on-surface mb-6 leading-tight"
+        style="font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.03em;"
+      >
+        Choose Your <span class="text-primary">Research Tier</span>
+      </h1>
+      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto mb-12">
+        Simple, predictable pricing for Indian advocates. All plans feature baseline AI case understanding.
+      </p>
+
+      <!-- Toggle Switch matching Stitch specification -->
+      <div class="inline-flex items-center gap-4 bg-surface-container-low p-2 rounded-full glass-panel mx-auto select-none">
+        <span id="label-monthly" class="text-sm font-medium text-on-surface pl-4 transition-colors duration-200 cursor-pointer">Monthly</span>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input class="sr-only peer" id="billingToggle" type="checkbox"/>
+          <div class="w-14 h-7 bg-surface-container-highest rounded-full transition-colors duration-300 peer-checked:bg-primary"></div>
+          <div class="w-5 h-5 bg-white rounded-full shadow absolute top-1 left-1 transition-transform duration-300 peer-checked:translate-x-7 pointer-events-none"></div>
+        </label>
+        <span id="label-annual" class="text-sm font-medium text-on-surface-variant pr-4 flex items-center gap-2 transition-colors duration-200 cursor-pointer">
+          Annually <span class="text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-full font-bold">Save 20%</span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PRICING CARDS
+  ========================================================= -->
+  <section class="pb-20 px-5 md:px-16" aria-label="Subscription Plans">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-start reveal-stagger">
+        {plans.map(({ name, description, monthlyPrice, annualPrice, color, featured, features, cta, ctaVariant }) => (
+          <article class={`relative flex flex-col gap-6 p-8 rounded-3xl border transition-all duration-300 min-h-[500px]
+            ${featured
+              ? 'bg-on-surface text-surface-container-lowest border-transparent shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:-translate-y-2'
+              : 'glass-panel border-surface-container-high hover:-translate-y-0.5'
+            }`}
+            aria-label={`${name} plan`}
+          >
+            {featured && (
+              <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                <Badge variant="primary" class="shadow-[0_4px_12px_rgba(0,80,203,0.3)]">Most Popular</Badge>
+              </div>
+            )}
+
+            <div>
+              <h3 class={`text-xl font-bold mb-2 ${featured ? 'text-white' : 'text-on-surface'}`}>{name}</h3>
+              <p class={`text-sm ${featured ? 'text-white/70' : 'text-on-surface-variant'}`}>{description}</p>
+            </div>
+
+            <!-- Pricing display -->
+            <div>
+              {monthlyPrice !== null ? (
+                <div class="flex items-baseline gap-1">
+                  <span class={`font-display font-black leading-none tabular-nums ${featured ? 'text-white' : 'text-on-surface'}`} style="font-size: 3.5rem; letter-spacing: -0.04em;">
+                    ₹<span class="monthly-val">{monthlyPrice}</span>
+                    <span class="annual-val hidden">{annualPrice}</span>
+                  </span>
+                  <span class={`text-sm font-semibold ${featured ? 'text-white/60' : 'text-outline'}`}>
+                    <span class="monthly-val">/mo</span>
+                    <span class="annual-val hidden">/yr</span>
+                  </span>
+                </div>
+              ) : (
+                <div class={`font-display font-bold text-3xl ${featured ? 'text-white' : 'text-on-surface'}`} style="letter-spacing: -0.02em;">Custom</div>
+              )}
+            </div>
+
+            <Button
+              href={name === 'Enterprise' ? '/get-access?type=enterprise' : '/get-access'}
+              variant={featured ? 'primary' : ctaVariant as any}
+              fullWidth={true}
+              size="md"
+            >
+              {cta}
+            </Button>
+
+            <ul class="space-y-3 flex-grow mt-2" role="list">
+              {features.map((f) => (
+                <li class={`flex items-start gap-2.5 text-sm ${featured ? 'text-white/85' : 'text-on-surface-variant'}`}>
+                  <svg class={`w-4 h-4 shrink-0 mt-0.5 ${featured ? 'text-tertiary-fixed-dim' : `text-${color}`}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                  </svg>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FEATURE COMPARISON MATRIX
+  ========================================================= -->
+  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="matrix-heading">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-12 reveal-on-scroll">
+        <h2 id="matrix-heading" class="font-display font-bold text-on-surface text-2xl md:text-3xl" style="letter-spacing: -0.02em;">Full Feature Comparison</h2>
+      </div>
+      <div class="overflow-x-auto reveal-on-scroll">
+        <table class="w-full min-w-[800px] text-left border-collapse text-sm" role="table">
+          <thead>
+            <tr class="border-b-2 border-surface-container-high">
+              <th scope="col" class="py-4 px-4 font-display font-semibold text-on-surface w-1/4">Feature</th>
+              <th scope="col" class="py-4 px-4 font-display font-semibold text-on-surface text-center w-1/5">Free</th>
+              <th scope="col" class="py-4 px-4 font-display font-semibold text-on-surface text-center w-1/5">Pro</th>
+              <th scope="col" class="py-4 px-4 font-display font-semibold text-primary text-center w-1/5 bg-primary/5 rounded-t-2xl">Max</th>
+              <th scope="col" class="py-4 px-4 font-display font-semibold text-on-surface text-center w-1/5">Enterprise</th>
+            </tr>
+          </thead>
+          <tbody>
+            {featureMatrix.map(({ feature, free, pro, firm, enterprise }, i, arr) => (
+              <tr class={`border-b border-surface-container ${i === arr.length - 1 ? 'border-b-0' : ''}`}>
+                <td class="py-3.5 px-4 text-on-surface font-medium">{feature}</td>
+                <td class="py-3.5 px-4 text-center text-on-surface-variant">{free}</td>
+                <td class="py-3.5 px-4 text-center text-on-surface-variant">{pro}</td>
+                <td class={`py-3.5 px-4 text-center text-on-surface font-medium bg-primary/5 ${i === arr.length - 1 ? 'rounded-b-2xl' : ''}`}>{firm}</td>
+                <td class="py-3.5 px-4 text-center text-on-surface-variant">{enterprise}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PRICING FAQ
+  ========================================================= -->
+  <section class="py-20 px-5 md:px-16">
+    <div class="max-w-3xl mx-auto">
+      <div class="text-center mb-12 reveal-on-scroll">
+        <h2 class="font-display font-bold text-on-surface text-2xl md:text-3xl" style="letter-spacing: -0.02em;">Pricing FAQs</h2>
+      </div>
+      <div class="space-y-3 reveal-on-scroll">
+        {[
+          { q: 'Do I need a credit card to join the waitlist?', a: 'No. Registering for early access is completely free and requires only basic professional details. No card information is collected.' },
+          { q: 'How does the annual billing discount work?', a: 'When we launch public subscriptions, opting for annual billing will provide a 20% discount across Pro and Max plans, billed upfront.' },
+          { q: 'What is a shared folder?', a: 'Under the Max plan, multiple advocates within a chamber can collaborate on search histories, save references to a shared bookmark board, and coordinate research files.' },
+          { q: 'How secure is my data?', a: 'Extremely secure. We run on zero-retention architectures, encrypting all dockets at rest (AES-256) and in transit (TLS 1.3). Your pleadings are never used to train LLMs.' },
+        ].map(({ q, a }) => (
+          <details class="group bg-surface-container-lowest border border-surface-container-high rounded-2xl overflow-hidden">
+            <summary class="flex items-center justify-between gap-4 px-6 py-5 cursor-pointer list-none font-semibold text-on-surface text-sm select-none hover:bg-surface-container-low transition-colors">
+              <span>{q}</span>
+              <svg class="w-4 h-4 text-on-surface-variant shrink-0 transition-transform duration-300 group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </summary>
+            <div class="px-6 pb-5 pt-1 text-sm text-on-surface-variant leading-relaxed border-t border-surface-container">{a}</div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+</Layout>
+
+<script>
+  function initPricingToggle() {
+    const toggle = document.getElementById('billingToggle') as HTMLInputElement;
+    if (!toggle || toggle.dataset.pricingListenerAdded) return;
+
+    toggle.dataset.pricingListenerAdded = 'true';
+
+    const syncPrices = () => {
+      const isAnnual = toggle.checked;
+      
+      // Update values
+      document.querySelectorAll('.monthly-val').forEach(el => {
+        if (isAnnual) {
+          el.classList.add('hidden');
+        } else {
+          el.classList.remove('hidden');
+        }
+      });
+      document.querySelectorAll('.annual-val').forEach(el => {
+        if (isAnnual) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+      
+      // Update labels highlight
+      const monthlyLabel = document.getElementById('label-monthly');
+      const annualLabel = document.getElementById('label-annual');
+      if (monthlyLabel && annualLabel) {
+        if (isAnnual) {
+          monthlyLabel.classList.remove('text-on-surface');
+          monthlyLabel.classList.add('text-on-surface-variant');
+          annualLabel.classList.remove('text-on-surface-variant');
+          annualLabel.classList.add('text-on-surface');
+        } else {
+          monthlyLabel.classList.add('text-on-surface');
+          monthlyLabel.classList.remove('text-on-surface-variant');
+          annualLabel.classList.add('text-on-surface-variant');
+          annualLabel.classList.remove('text-on-surface');
+        }
+      }
+    };
+
+    // Toggle on switch click
+    toggle.addEventListener('change', syncPrices);
+
+    // Direct label click listeners
+    const monthlyLabel = document.getElementById('label-monthly');
+    const annualLabel = document.getElementById('label-annual');
+    if (monthlyLabel) {
+      monthlyLabel.addEventListener('click', () => {
+        if (toggle.checked) {
+          toggle.checked = false;
+          syncPrices();
+        }
+      });
+    }
+    if (annualLabel) {
+      annualLabel.addEventListener('click', () => {
+        if (!toggle.checked) {
+          toggle.checked = true;
+          syncPrices();
+        }
+      });
+    }
+
+    // Initial sync
+    syncPrices();
+  }
+
+  initPricingToggle();
+  document.addEventListener('astro:page-load', initPricingToggle);
+</script>
+

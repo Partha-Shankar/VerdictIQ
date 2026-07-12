@@ -1,0 +1,59 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Terms of Service', item: '/terms' },
+];
+---
+
+<Layout
+  title="Terms of Service — Platform Guidelines"
+  description="Read the terms governing the use of LawAssist.ai's pre-launch legal assistant."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <section class="pt-36 pb-28 px-5 md:px-16 max-w-4xl mx-auto">
+    <div class="reveal-on-scroll">
+      <Badge variant="primary" class="mb-4">Legal Documents</Badge>
+      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl mb-8" style="letter-spacing: -0.03em;">
+        Terms of Service
+      </h1>
+      
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p class="text-sm"><strong>Last Updated: July 2026</strong></p>
+        
+        <p>
+          Welcome to LawAssist.ai. These Terms of Service ("Terms") govern your access to and use of our website, private beta platform, and research tools.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Use of the Assistant</h2>
+        <p>
+          LawAssist.ai provides an AI-powered legal research assistant designed for advocates and legal researchers in India. The platform is currently in a pre-launch/private beta stage. The outputs of the platform are intended solely to assist manual research.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. No Legal Advice</h2>
+        <p>
+          Our assistant extracts issues, maps central/state Acts and sections, and summarizes judgments. It does not provide legal advice or act as counsel. The user remains solely responsible for verifying citations, analyzing precedents, and forming arguments.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. Registration & Accounts</h2>
+        <p>
+          By applying for early access or requesting account access, you agree to provide accurate registration details, use a valid professional email, and safeguard your login credentials.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">4. Limitations of Liability</h2>
+        <p>
+          We provide the platform "as is" and "as available". We do not warrant that output summaries are error-free or that citation links are continuously available. We are not liable for legal research errors made on basis of the assistant's summaries.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">5. Modifications</h2>
+        <p>
+          We reserve the right to modify these Terms as we transition through subsequent roadmap phases. Continued use of the platform constitutes agreement to the updated Terms.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</Layout>

@@ -1,0 +1,49 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Cookie Policy', item: '/cookies' },
+];
+---
+
+<Layout
+  title="Cookie Policy — Session & Analytics"
+  description="Read about how we use cookies to secure session tokens and analyze platform usage."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <section class="pt-36 pb-28 px-5 md:px-16 max-w-4xl mx-auto">
+    <div class="reveal-on-scroll">
+      <Badge variant="primary" class="mb-4">Legal Documents</Badge>
+      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl mb-8" style="letter-spacing: -0.03em;">
+        Cookie Policy
+      </h1>
+      
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p class="text-sm"><strong>Last Updated: July 2026</strong></p>
+        
+        <p>
+          LawAssist.ai uses cookies and similar storage technologies to enable secure logins, maintain session state, and compile aggregated usage statistics.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Essential Cookies</h2>
+        <p>
+          These cookies are necessary for the website and dashboard to function. They store secure authentication tokens (JWT) to verify your account session as you navigate between pages.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. Performance & Analytics Cookies</h2>
+        <p>
+          We use lightweight, privacy-focused analytics tools (e.g. Cloudflare Analytics) to understand page view frequency and loading metrics. These do not track individual users or query text.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. Managing Cookies</h2>
+        <p>
+          You can configure your browser to block or alert you about these cookies, but some parts of the dashboard will not work without them.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</Layout>

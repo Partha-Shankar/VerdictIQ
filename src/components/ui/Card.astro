@@ -1,0 +1,48 @@
+---
+interface Props {
+  variant?: 'default' | 'glass' | 'elevated' | 'outline' | 'dark';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  hover?: boolean;
+  class?: string;
+  id?: string;
+}
+
+const {
+  variant = 'default',
+  padding = 'md',
+  hover = false,
+  class: extraClass = '',
+  id,
+} = Astro.props;
+
+const variants = {
+  default: 'bg-surface-container-lowest border border-surface-container-high',
+  glass: 'glass-panel',
+  elevated: 'bg-surface-container-lowest shadow-[0_4px_20px_rgba(0,0,0,0.04),0_20px_50px_rgba(0,0,0,0.03)]',
+  outline: 'bg-transparent border border-outline-variant',
+  dark: 'bg-on-surface text-surface-container-lowest border border-white/10',
+};
+
+const paddings = {
+  none: '',
+  sm: 'p-4',
+  md: 'p-6',
+  lg: 'p-8',
+};
+
+const hoverClass = hover
+  ? 'hover:shadow-[0_8px_30px_rgba(0,102,255,0.08)] hover:-translate-y-0.5 cursor-pointer transition-all duration-300'
+  : 'transition-shadow duration-300';
+
+const className = [
+  'rounded-2xl overflow-hidden',
+  variants[variant],
+  paddings[padding],
+  hoverClass,
+  extraClass,
+].join(' ').replace(/\s+/g, ' ').trim();
+---
+
+<div class={className} id={id}>
+  <slot />
+</div>

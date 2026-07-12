@@ -1,0 +1,191 @@
+---
+import Logo from '../icons/Logo.astro';
+
+interface NavLink {
+  href: string;
+  label: string;
+}
+
+const navLinks: NavLink[] = [
+  { href: '/intelligence', label: 'Intelligence' },
+  { href: '/showcase', label: 'Showcase' },
+  { href: '/pricing', label: 'Pricing' },
+  { href: '/roadmap', label: 'Roadmap' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/about', label: 'About' },
+];
+
+const currentPath = Astro.url.pathname;
+---
+
+<header
+  id="main-header"
+  class="fixed top-0 w-full z-50 transition-all duration-300"
+  aria-label="Main navigation"
+>
+  <!-- Glassmorphism bar -->
+  <div
+    id="header-inner"
+    class="mx-4 mt-3 rounded-2xl transition-all duration-300 bg-white/60 backdrop-blur-2xl border border-white/30 shadow-[0_4px_30px_rgba(0,0,0,0.03),0_1px_3px_rgba(0,0,0,0.04)]"
+  >
+    <nav
+      class="flex items-center justify-between px-6 h-16 max-w-screen-xl mx-auto"
+      aria-label="Site navigation"
+    >
+      <!-- Logo -->
+      <a href="/" aria-label="LawAssist.ai — Home" class="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
+        <Logo size="sm" />
+      </a>
+
+      <!-- Desktop Navigation -->
+      <ul class="hidden md:flex items-center gap-1" role="list">
+        {navLinks.map(({ href, label }) => (
+          <li>
+            <a
+              href={href}
+              class={`relative px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200
+                outline-none focus-visible:ring-2 focus-visible:ring-primary
+                ${currentPath === href
+                  ? 'text-on-surface bg-surface-container'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
+                }`}
+              aria-current={currentPath === href ? 'page' : undefined}
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <!-- CTA + Mobile Toggle -->
+      <div class="flex items-center gap-3">
+        <a
+          href="/research-lab"
+          class="hidden md:inline-flex items-center text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2 py-1"
+        >
+          Research Lab
+        </a>
+        <a
+          href="/get-access"
+          class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-on-primary bg-primary rounded-full
+            hover:bg-primary-hover active:scale-95
+            transition-all duration-200 shadow-[0_2px_8px_rgba(0,80,203,0.25)]
+            hover:shadow-[0_4px_16px_rgba(0,80,203,0.35)]
+            outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          Get Access
+        </a>
+
+        <!-- Mobile hamburger -->
+        <button
+          id="mobile-menu-toggle"
+          type="button"
+          class="md:hidden flex items-center justify-center w-10 h-10 rounded-xl hover:bg-surface-container transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Open navigation menu"
+        >
+          <svg id="hamburger-icon" class="w-5 h-5 text-on-surface" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg id="close-icon" class="w-5 h-5 text-on-surface hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Mobile Menu Drawer -->
+  <div
+    id="mobile-menu"
+    class="hidden md:hidden mx-4 mt-1 rounded-2xl bg-white/80 backdrop-blur-2xl border border-white/30 shadow-xl overflow-hidden"
+    aria-label="Mobile navigation"
+    role="dialog"
+    aria-modal="true"
+  >
+    <nav class="p-4 flex flex-col gap-1">
+      {navLinks.map(({ href, label }) => (
+        <a
+          href={href}
+          class={`px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 outline-none
+            focus-visible:ring-2 focus-visible:ring-primary
+            ${currentPath === href
+              ? 'text-primary bg-primary/8'
+              : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+            }`}
+          aria-current={currentPath === href ? 'page' : undefined}
+        >
+          {label}
+        </a>
+      ))}
+      <a
+        href="/research-lab"
+        class="px-4 py-3 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        Research Lab
+      </a>
+      <div class="pt-2 mt-2 border-t border-surface-container">
+        <a
+          href="/get-access"
+          class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-primary bg-primary rounded-xl hover:bg-primary-hover transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Get Access
+        </a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  function initHeader() {
+    const toggle = document.getElementById('mobile-menu-toggle') as HTMLButtonElement;
+    const menu = document.getElementById('mobile-menu') as HTMLElement;
+    const hamburger = document.getElementById('hamburger-icon') as SVGElement;
+    const closeIcon = document.getElementById('close-icon') as SVGElement;
+    const header = document.getElementById('main-header') as HTMLElement;
+
+    if (!toggle || !menu) return;
+
+    let isOpen = false;
+
+    // Handle toggle
+    toggle.addEventListener('click', () => {
+      isOpen = !isOpen;
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      menu.classList.toggle('hidden', !isOpen);
+      hamburger.classList.toggle('hidden', isOpen);
+      closeIcon.classList.toggle('hidden', !isOpen);
+      document.body.style.overflow = isOpen ? 'hidden' : '';
+    });
+
+    // Close on outside click
+    document.addEventListener('click', (e) => {
+      if (isOpen && !header.contains(e.target as Node)) {
+        isOpen = false;
+        toggle.setAttribute('aria-expanded', 'false');
+        menu.classList.add('hidden');
+        hamburger.classList.remove('hidden');
+        closeIcon.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+
+    // Close on escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        isOpen = false;
+        toggle.setAttribute('aria-expanded', 'false');
+        menu.classList.add('hidden');
+        hamburger.classList.remove('hidden');
+        closeIcon.classList.add('hidden');
+        document.body.style.overflow = '';
+        toggle.focus();
+      }
+    });
+  }
+
+  // Run on initial load and after view transitions
+  initHeader();
+  document.addEventListener('astro:page-load', initHeader);
+</script>

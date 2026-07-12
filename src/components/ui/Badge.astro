@@ -1,0 +1,35 @@
+---
+interface Props {
+  variant?: 'default' | 'primary' | 'secondary' | 'tertiary' | 'success' | 'warning' | 'error';
+  size?: 'sm' | 'md';
+  class?: string;
+}
+
+const { variant = 'default', size = 'sm', class: extraClass = '' } = Astro.props;
+
+const variants = {
+  default: 'bg-surface-container text-on-surface-variant',
+  primary: 'bg-primary/10 text-primary',
+  secondary: 'bg-secondary/10 text-secondary',
+  tertiary: 'bg-tertiary/10 text-tertiary',
+  success: 'bg-emerald-50 text-emerald-700',
+  warning: 'bg-amber-50 text-amber-700',
+  error: 'bg-red-50 text-red-700',
+};
+
+const sizes = {
+  sm: 'px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase',
+  md: 'px-3 py-1 text-xs font-semibold tracking-wide uppercase',
+};
+
+const className = [
+  'inline-flex items-center rounded-full',
+  variants[variant],
+  sizes[size],
+  extraClass,
+].join(' ').trim();
+---
+
+<span class={className}>
+  <slot />
+</span>

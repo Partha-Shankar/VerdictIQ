@@ -1,0 +1,139 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Badge from '../../components/ui/Badge.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Blog', item: '/blog' },
+];
+
+const blogPosts = [
+  {
+    category: 'Judgments',
+    categoryColor: 'primary',
+    title: 'How to Find Similar Supreme Court Judgments Using AI',
+    excerpt: 'Traditional keyword searching often misses key precedents due to synonym issues. Learn how semantic search matches case facts and legal principles directly.',
+    date: 'July 12, 2026',
+    readTime: '6 min read',
+    slug: 'how-to-find-similar-supreme-court-judgments',
+    gradientFrom: 'from-primary/15',
+    gradientTo: 'to-blue-100',
+  },
+  {
+    category: 'Constitution',
+    categoryColor: 'secondary',
+    title: 'Understanding Article 21: Right to Life and Personal Liberty',
+    excerpt: 'An in-depth analysis of how courts expand Article 21 of the Indian Constitution, and how to research related landmark judgments effectively.',
+    date: 'July 8, 2026',
+    readTime: '8 min read',
+    slug: 'understanding-article-21',
+    gradientFrom: 'from-secondary/15',
+    gradientTo: 'to-violet-100',
+  },
+  {
+    category: 'Acts',
+    categoryColor: 'tertiary',
+    title: 'What is Section 138 of the Negotiable Instruments Act?',
+    excerpt: 'Dishonour of cheque is one of the most common litigations in India. Read our comprehensive guide on essential ingredients and defense precedents.',
+    date: 'July 4, 2026',
+    readTime: '5 min read',
+    slug: 'what-is-section-138-ni-act',
+    gradientFrom: 'from-tertiary/15',
+    gradientTo: 'to-teal-100',
+  },
+  {
+    category: 'AI',
+    categoryColor: 'primary',
+    title: 'How AI is Transforming Indian Legal Research for Advocates',
+    excerpt: 'How junior advocates and independent practitioners are leveraging local Large Language Models to level the playing field against large law firms.',
+    date: 'June 28, 2026',
+    readTime: '7 min read',
+    slug: 'how-ai-is-transforming-indian-legal-research',
+    gradientFrom: 'from-primary/10',
+    gradientTo: 'to-indigo-100',
+  },
+  {
+    category: 'Legal Research',
+    categoryColor: 'secondary',
+    title: 'A Practical Guide to Legal Research in India',
+    excerpt: 'Step-by-step methodology for young lawyers to navigate central statutes, state amendments, High Court rules, and binding precedents.',
+    date: 'June 20, 2026',
+    readTime: '9 min read',
+    slug: 'guide-to-legal-research-in-india',
+    gradientFrom: 'from-secondary/10',
+    gradientTo: 'to-fuchsia-100',
+  },
+  {
+    category: 'Indian Laws',
+    categoryColor: 'tertiary',
+    title: 'Difference Between Case Law and Statute: A Guide',
+    excerpt: 'Understanding the hierarchy of laws, how precedent binding values operate under Article 141, and when statutory law overrides case precedents.',
+    date: 'June 12, 2026',
+    readTime: '5 min read',
+    slug: 'difference-between-case-law-and-statute',
+    gradientFrom: 'from-tertiary/10',
+    gradientTo: 'to-emerald-100',
+  }
+];
+---
+
+<Layout
+  title="Blog — Insights on Indian Law, Legal Tech, & AI"
+  description="Read articles from LawAssist.ai about Indian legal research, landmark constitutional cases, central Acts, and legal technology advancements."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <!-- =========================================================
+       HERO
+  ========================================================= -->
+  <section class="pt-36 pb-16 px-5 md:px-16 text-center" aria-labelledby="blog-heading">
+    <div class="max-w-4xl mx-auto reveal-on-scroll">
+      <Badge variant="primary" class="mb-5">Our Publication</Badge>
+      <h1
+        id="blog-heading"
+        class="font-display font-bold text-on-surface mb-6 leading-tight text-4xl md:text-5xl"
+        style="letter-spacing: -0.03em;"
+      >
+        The LawAssist <span class="text-primary">Blog</span>
+      </h1>
+      <p class="text-on-surface-variant text-lg leading-relaxed max-w-2xl mx-auto">
+        Case analysis guidelines, statutory breakdowns, and engineering insights curated specifically for the Indian legal community.
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ARTICLES GRID
+  ========================================================= -->
+  <section class="pb-28 px-5 md:px-16" aria-label="Latest Articles">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 reveal-stagger">
+        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, gradientFrom, gradientTo }) => (
+          <a
+            href={`/blog/${slug}`}
+            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-1 outline-none focus-visible:ring-2 focus-visible:ring-primary flex flex-col h-full"
+          >
+            <div class={`h-48 bg-gradient-to-br ${gradientFrom} ${gradientTo} relative overflow-hidden shrink-0`}>
+              <div class="absolute inset-0 group-hover:scale-105 transition-transform duration-500 opacity-55 bg-gradient-to-br from-white/20 to-transparent"></div>
+            </div>
+            <div class="p-6 flex flex-col justify-between flex-grow">
+              <div>
+                <span class={`text-xs font-bold text-${categoryColor} uppercase tracking-wider`}>{category}</span>
+                <h3 class="font-display font-semibold text-lg text-on-surface mt-2 mb-2 leading-snug group-hover:text-primary transition-colors">
+                  {title}
+                </h3>
+                <p class="text-sm text-on-surface-variant line-clamp-3 mb-6 leading-relaxed">{excerpt}</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-outline mt-auto border-t border-surface-container pt-4">
+                <time>{date}</time>
+                <span aria-hidden="true">·</span>
+                <span>{readTime}</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+</Layout>

@@ -1,0 +1,80 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Blog', item: '/blog' },
+  { name: 'Section 138 NI Act', item: '/blog/what-is-section-138-ni-act' },
+];
+
+const postData = {
+  headline: 'What is Section 138 of the Negotiable Instruments Act? A Comprehensive Guide',
+  datePublished: '2026-07-04',
+};
+---
+
+<Layout
+  title="What is Section 138 of the Negotiable Instruments Act?"
+  description="Learn about the essential ingredients of Cheque Bounce litigation under Section 138 of the NI Act and key Supreme Court precedents."
+  breadcrumbItems={breadcrumbItems}
+  isBlogPost={true}
+  blogPostData={postData}
+>
+
+  <article class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto" aria-labelledby="post-title">
+    <div class="reveal-on-scroll">
+      <div class="flex items-center gap-3 mb-4">
+        <Badge variant="tertiary">Acts</Badge>
+        <span class="text-xs text-outline font-medium">July 4, 2026</span>
+        <span aria-hidden="true" class="text-outline-variant">•</span>
+        <span class="text-xs text-outline font-medium">5 min read</span>
+      </div>
+
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+        What is Section 138 of the Negotiable Instruments Act?
+      </h1>
+
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p>
+          Cheque bounce litigation under Section 138 of the Negotiable Instruments Act, 1881, is one of the most common categories of litigation clogging the Indian judicial system. Designed to ensure credibility in commercial transactions, it imposes criminal liability for dishonouring cheques due to insufficiency of funds.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Essential Ingredients for a Section 138 Offence</h2>
+        <p>
+          For an action under Section 138 to succeed, the complainant must satisfy several strict statutory conditions:
+        </p>
+        <ol class="list-decimal pl-5 space-y-2">
+          <li><strong>Legally Enforceable Debt:</strong> The cheque must have been issued to discharge a legally enforceable debt or liability, not as a gift or charity.</li>
+          <li><strong>Presentation:</strong> The cheque must be presented to the bank within its validity period (currently 3 months).</li>
+          <li><strong>Dishour Memo:</strong> The cheque is returned unpaid by the bank due to insufficient funds or if it exceeds the amount arranged to be paid.</li>
+          <li><strong>Statutory Demand Notice:</strong> The payee must make a demand for payment in writing within 30 days of receiving the return memo.</li>
+          <li><strong>Failure to Pay:</strong> The drawer fails to make the payment within 15 days of receiving the demand notice.</li>
+        </ol>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Key Defenses and Precedents</h2>
+        <p>
+          A common defense in Section 138 cases revolves around the presumption under Section 139 of the Act, which assumes that the holder of a cheque received it for the discharge of a debt.
+        </p>
+        <p>
+          However, the Supreme Court in <em>Rangappa v. Sri Mohan (2010)</em> clarified that this presumption is rebuttable. The accused does not need to prove their defense beyond a reasonable doubt; they can establish their defense on a "preponderance of probabilities" by showing that a legally enforceable debt did not exist at the time the cheque was drawn.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Researching Cheque Bounce Defenses</h2>
+        <p>
+          Advocates defending Section 138 complaints need to find cases where specific defenses were accepted (e.g. security cheque, lack of financial capacity of the complainant, missing statutory timeline).
+        </p>
+        <p>
+          Using an intelligent legal search system can help you isolate cases with similar factual parameters and see how local courts have handled cheque bounce defenses in your jurisdiction.
+        </p>
+      </div>
+
+      <div class="mt-12 pt-8 border-t border-surface-container flex justify-between items-center">
+        <Button href="/blog" variant="outline">Back to Blog</Button>
+        <Button href="/get-access" variant="primary">Try AI Research</Button>
+      </div>
+    </div>
+  </article>
+
+</Layout>

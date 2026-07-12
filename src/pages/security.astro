@@ -1,0 +1,95 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Security', item: '/security' },
+];
+
+const securityProtocols = [
+  {
+    title: 'Zero Model Training on User Data',
+    desc: 'Your uploaded pleadings, briefs, and manual text queries are used strictly for in-session semantic lookup. We never store them permanently, and we never use them to train our or third-party Large Language Models.'
+  },
+  {
+    title: 'Data Encryption',
+    desc: 'All documents are encrypted in transit using industry-standard TLS 1.3 protocols, and encrypted at rest with AES-256 keys. Access to temporary storage is restricted via timed, secure SAS tokens.'
+  },
+  {
+    title: 'Secure Authentication & Session Controls',
+    desc: 'We use secure JSON Web Tokens (JWT) for session management and user authentication. Passwords are encrypted using modern hashing algorithms, and we will support passwordless login in Phase 2.'
+  },
+  {
+    title: 'Infrastructure & Edge Firewall',
+    desc: 'Our platform is routed through Cloudflare, providing advanced edge firewall protection, DDoS protection, edge caching, and geographic routing. All network endpoints are shielded from brute force scans.'
+  }
+];
+---
+
+<Layout
+  title="Security Protocols — Data Privacy & Encryption"
+  description="Understand how LawAssist.ai protects client data. Read about our zero-retention architecture, encryption, and secure Cloudflare hosting."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <!-- =========================================================
+       HERO
+  ========================================================= -->
+  <section class="pt-36 pb-16 px-5 md:px-16 text-center" aria-labelledby="security-heading">
+    <div class="max-w-4xl mx-auto reveal-on-scroll">
+      <Badge variant="primary" class="mb-5">Data Privacy</Badge>
+      <h1
+        id="security-heading"
+        class="font-display font-bold text-on-surface mb-6 leading-tight"
+        style="font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.03em;"
+      >
+        Security is Bedrock to<br/>
+        <span class="text-primary">Legal Practice</span>
+      </h1>
+      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto">
+        Every case detail is confidential. We design our technology stack to prevent data leaks, keeping your work completely private.
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PROTOCOLS LIST
+  ========================================================= -->
+  <section class="pb-28 px-5 md:px-16" aria-label="Security Protocols">
+    <div class="max-w-4xl mx-auto">
+      <div class="grid grid-cols-1 gap-6 reveal-stagger">
+        {securityProtocols.map(({ title, desc }) => (
+          <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 flex flex-col md:flex-row gap-6 items-start">
+            <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-lg text-on-surface mb-2">{title}</h3>
+              <p class="text-sm text-on-surface-variant leading-relaxed">{desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECURITY CALLOUT
+  ========================================================= -->
+  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50">
+    <div class="max-w-2xl mx-auto text-center reveal-on-scroll">
+      <h2 class="font-display font-bold text-on-surface text-2xl mb-4" style="letter-spacing: -0.02em;">
+        Confidentiality Commitment
+      </h2>
+      <p class="text-on-surface-variant text-sm leading-relaxed mb-8 max-w-xl mx-auto">
+        As a pre-launch platform, we focus on establishing clear technical guardrails. We host our databases in secure, isolated containers, partition user storage, and process LLM requests in zero-retention environments.
+      </p>
+      <Button href="/contact" variant="primary" size="lg">Ask a Security Question</Button>
+    </div>
+  </section>
+
+</Layout>

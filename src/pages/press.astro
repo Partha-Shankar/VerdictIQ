@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Press', item: '/press' },
+];
+---
+
+<Layout
+  title="Press Kit — Launching Soon"
+  description="Media information, announcements, and launch details for LawAssist.ai."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <section class="pt-36 pb-28 px-5 md:px-16 text-center max-w-3xl mx-auto">
+    <div class="reveal-on-scroll">
+      <Badge variant="primary" class="mb-5">Press Center</Badge>
+      <h1 class="font-display font-bold text-on-surface mb-6 leading-tight text-4xl md:text-5xl" style="letter-spacing: -0.03em;">
+        Launching Soon
+      </h1>
+      <p class="text-on-surface-variant text-lg leading-relaxed mb-10">
+        LawAssist.ai is currently in private beta, working with a select cohort of Indian advocates to validate our semantic search pipeline. We are preparing our official launch announcements and press kit materials for release in late 2026.
+      </p>
+
+      <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 text-left bg-surface-container-lowest/80 mb-8">
+        <h2 class="font-display font-semibold text-lg text-on-surface mb-4">Media Contacts</h2>
+        <p class="text-sm text-on-surface-variant leading-relaxed mb-4">
+          For interview requests, technical summaries, or pre-launch briefings, please contact:
+        </p>
+        <div class="font-semibold text-on-surface text-sm">
+          Aravind K. Sharma (Co-Founder)<br/>
+          <a href="mailto:founders@lawassist.ai" class="text-primary hover:underline">founders@lawassist.ai</a>
+        </div>
+      </div>
+
+      <Button href="/" variant="primary">Return Home</Button>
+    </div>
+  </section>
+
+</Layout>

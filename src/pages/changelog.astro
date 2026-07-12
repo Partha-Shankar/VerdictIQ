@@ -1,0 +1,65 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Changelog', item: '/changelog' },
+];
+
+const releases = [
+  {
+    version: 'v0.1.0-beta',
+    date: 'July 2026',
+    badge: 'Latest',
+    badgeVariant: 'primary',
+    changes: [
+      'Initial Private Beta deployment of the LawAssist.ai landing environment.',
+      'Integration of Qwen 3B parsing tests for statutory extraction.',
+      'Mockup of similarities dashboard demonstrating Indian Kanoon re-ranking.'
+    ]
+  }
+];
+---
+
+<Layout
+  title="Changelog — Product Version History"
+  description="Stay updated with our product improvements, feature additions, and release notes."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <section class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto">
+    <div class="text-center mb-16 reveal-on-scroll">
+      <Badge variant="secondary" class="mb-4">Product Updates</Badge>
+      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl" style="letter-spacing: -0.03em;">
+        Changelog
+      </h1>
+      <p class="text-on-surface-variant mt-3 text-lg">Tracks releases and features built for LawAssist.ai.</p>
+    </div>
+
+    <div class="space-y-10 reveal-stagger">
+      {releases.map(({ version, date, badge, badgeVariant, changes }) => (
+        <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80">
+          <div class="flex items-center justify-between gap-4 mb-4">
+            <h2 class="font-display font-bold text-xl text-on-surface">{version}</h2>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-outline font-medium">{date}</span>
+              <Badge variant={badgeVariant as any} size="sm">{badge}</Badge>
+            </div>
+          </div>
+          <ul class="space-y-3" role="list">
+            {changes.map(c => (
+              <li class="flex items-start gap-2.5 text-sm text-on-surface-variant leading-relaxed">
+                <svg class="w-4 h-4 text-primary shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+</Layout>

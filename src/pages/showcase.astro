@@ -1,0 +1,194 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+
+const uiModules = [
+  {
+    badge: 'Module 01',
+    title: 'Case Fact Input',
+    desc: 'A simple, focused input pane where advocates paste raw client facts or upload plain text pleadings. The layout is distraction-free, optimized for quick session initialization.',
+    features: ['Plain-text factual paste', 'Quick-load sample briefs', 'PDF text extraction']
+  },
+  {
+    badge: 'Module 02',
+    title: 'Statutory Parameter Drawer',
+    desc: 'The side drawer displays extracted parameters. Once the LLM processes your facts, it highlights mapped central/state Acts, sections, keywords, and case types.',
+    features: ['Acts and sections extraction', 'Synonym-aware legal keywords', 'Direct parameter editing']
+  },
+  {
+    badge: 'Module 03',
+    title: 'Re-Ranked Result Feed',
+    desc: 'Retrieved judgments from Supreme and High Courts are displayed as premium cards. Instead of date-sorting alone, results show relevance percentages matching your facts.',
+    features: ['Similarity percentage scoring', 'Court, Judge, and Date tags', 'Citation reference anchors']
+  },
+  {
+    badge: 'Module 04',
+    title: 'AI Summary Panel',
+    desc: 'Expanding any judgment opens the summary pane. It isolates the facts of the precedent, court holdings, rationale (ratio decidendi), and explanations on why it matches your case.',
+    features: ['Isolate ratio decidendi', 'Dynamic similarity comparisons', 'Key paragraphs highlighter']
+  },
+  {
+    badge: 'Module 05',
+    title: 'Search History & Bookmarks',
+    desc: 'Keep track of your active research. The history tab stores past parameter extractions, and the saved cases tab lets you bookmark crucial judgments for later drafting.',
+    features: ['Automatic query history storage', 'Bookmark folders', 'Offline reference caches']
+  }
+];
+
+const aiOutputExample = {
+  input: "Cheque issued for commercial loan repayment was returned by the bank due to account closure. Statutory notice was sent but drawer refused receipt and failed to pay.",
+  caseType: "Negotiable Instruments (Criminal)",
+  acts: ["Negotiable Instruments Act, 1881"],
+  sections: ["Section 138", "Section 139", "Section 141"],
+  issues: [
+    "Dishonour of cheque due to account closed",
+    "Presumption of legally enforceable debt",
+    "Deemed service of statutory notice"
+  ],
+  keywords: ["Account Closed", "Rebuttable Presumption", "Notice Refusal", "Cheque Bounce"],
+  topPrecedent: {
+    name: "M/s. Laxmi Dyechem v. State of Gujarat (2012)",
+    court: "Supreme Court of India",
+    citation: "AIR 2013 SC 389",
+    summary: "The Supreme Court held that dishonour of cheque due to 'Account Closed' falls within the scope of Section 138 of the NI Act, as it represents a default by the drawer in maintaining sufficient funds before cheque presentation."
+  }
+};
+---
+
+<Layout
+  title="Showcase — Research UI & Product Workflows"
+  description="Explore the user interface, modules, and parameter extraction outputs of LawAssist.ai's legal assistant."
+>
+
+  <!-- =========================================================
+       HERO
+  ========================================================= -->
+  <section class="pt-36 pb-16 px-5 md:px-16 text-center" aria-labelledby="showcase-heading">
+    <div class="max-w-3xl mx-auto reveal-on-scroll">
+      <Badge variant="secondary" class="mb-5">Product Anatomy</Badge>
+      <h1
+        id="showcase-heading"
+        class="font-display font-bold text-on-surface mb-6 leading-tight"
+        style="font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.03em;"
+      >
+        The Anatomy of <span class="text-primary">LawAssist.ai</span>
+      </h1>
+      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto">
+        A preview of our Phase 1 MVP research dashboard. Explore the workflows and layout modules we are building to streamline legal research in India.
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       UI WORKFLOW MODULES
+  ========================================================= -->
+  <section class="pb-20 px-5 md:px-16" aria-label="System Modules">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 reveal-stagger">
+        {uiModules.map(({ badge, title, desc, features }) => (
+          <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 flex flex-col justify-between h-full">
+            <div>
+              <span class="text-xs font-bold text-primary uppercase tracking-wider block mb-2">{badge}</span>
+              <h3 class="font-display font-bold text-xl text-on-surface mb-3">{title}</h3>
+              <p class="text-sm text-on-surface-variant leading-relaxed mb-6">{desc}</p>
+            </div>
+            <ul class="border-t border-surface-container pt-4 space-y-2" role="list">
+              {features.map(f => (
+                <li class="flex items-center gap-2 text-xs font-medium text-on-surface-variant">
+                  <svg class="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                  </svg>
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       AI OUTPUT EXAMPLE SHOWCASE
+  ========================================================= -->
+  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="example-heading">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-14 reveal-on-scroll">
+        <Badge variant="primary" class="mb-4">AI Output Preview</Badge>
+        <h2 id="example-heading" class="font-display font-bold text-on-surface text-3xl" style="letter-spacing: -0.02em;">
+          Realistic Parameter Mapping Example
+        </h2>
+        <p class="text-on-surface-variant mt-2 text-sm">Below is an example of case facts processed through our parameter extraction and re-ranking pipeline.</p>
+      </div>
+
+      <div class="glass-panel rounded-3xl border border-surface-container-high/50 overflow-hidden bg-surface-container-lowest relative z-10 p-8 reveal-on-scroll">
+        <div class="space-y-6">
+          <!-- Input -->
+          <div>
+            <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-1.5">Advocate Fact Input</span>
+            <blockquote class="bg-surface-container rounded-2xl p-4 text-sm text-on-surface font-medium border-l-4 border-primary">
+              "{aiOutputExample.input}"
+            </blockquote>
+          </div>
+
+          <!-- Extracted Parameters -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-surface-container">
+            <div>
+              <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Mapped Acts & Sections</span>
+              <div class="flex flex-wrap gap-2">
+                {aiOutputExample.acts.map(act => (
+                  <Badge variant="primary" size="sm">{act}</Badge>
+                ))}
+                {aiOutputExample.sections.map(sec => (
+                  <Badge variant="secondary" size="sm">{sec}</Badge>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Extracted Legal Issues</span>
+              <ul class="space-y-1.5" role="list">
+                {aiOutputExample.issues.map(issue => (
+                  <li class="text-xs font-semibold text-on-surface flex items-start gap-2">
+                    <span class="w-1.5 h-1.5 bg-secondary rounded-full mt-1.5 shrink-0"></span>
+                    <span>{issue}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <!-- Top Precedent Summary -->
+          <div class="pt-4 border-t border-surface-container">
+            <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Top Ranked Precedent (96% Match)</span>
+            <div class="bg-primary/5 rounded-2xl p-5 border border-primary/10">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="font-display font-bold text-sm text-on-surface">{aiOutputExample.topPrecedent.name}</span>
+                <Badge variant="primary" size="sm">{aiOutputExample.topPrecedent.citation}</Badge>
+              </div>
+              <p class="text-xs text-outline font-medium mb-3">{aiOutputExample.topPrecedent.court}</p>
+              <p class="text-xs text-on-surface-variant leading-relaxed font-mono">{aiOutputExample.topPrecedent.summary}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CTA
+  ========================================================= -->
+  <section class="py-20 px-5 md:px-16 text-center max-w-2xl mx-auto">
+    <div class="reveal-on-scroll">
+      <h2 class="font-display font-bold text-on-surface mb-5 text-3xl" style="letter-spacing: -0.02em;">
+        Test the assistant with your own cases
+      </h2>
+      <p class="text-on-surface-variant mb-8 leading-relaxed">
+        Join our pre-launch waitlist to secure early private beta access and test our model's parameter extraction live.
+      </p>
+      <Button href="/get-access" variant="primary" size="lg">Join Waitlist</Button>
+    </div>
+  </section>
+
+</Layout>

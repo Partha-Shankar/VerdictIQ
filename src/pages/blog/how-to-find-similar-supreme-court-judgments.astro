@@ -1,0 +1,78 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Blog', item: '/blog' },
+  { name: 'Similar Judgments', item: '/blog/how-to-find-similar-supreme-court-judgments' },
+];
+
+const postData = {
+  headline: 'How to Find Similar Supreme Court Judgments Using AI',
+  datePublished: '2026-07-12',
+};
+---
+
+<Layout
+  title="How to Find Similar Supreme Court Judgments Using AI"
+  description="Discover how semantic AI search helps Indian advocates find similar Supreme Court judgments based on facts rather than rigid keywords."
+  breadcrumbItems={breadcrumbItems}
+  isBlogPost={true}
+  blogPostData={postData}
+>
+
+  <article class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto" aria-labelledby="post-title">
+    <div class="reveal-on-scroll">
+      <div class="flex items-center gap-3 mb-4">
+        <Badge variant="primary">Judgments</Badge>
+        <span class="text-xs text-outline font-medium">July 12, 2026</span>
+        <span aria-hidden="true" class="text-outline-variant">•</span>
+        <span class="text-xs text-outline font-medium">6 min read</span>
+      </div>
+
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+        How to Find Similar Supreme Court Judgments Using AI
+      </h1>
+
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p>
+          Every advocate knows the frustration of searching for a precedent. You enter keywords like <em>"cheque bounce"</em> or <em>"delayed possession"</em> into search engines, and you are flooded with thousands of results. Some are irrelevant; others require opening forty tabs just to compare facts manually.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">The Limits of Keyword Searching</h2>
+        <p>
+          Traditional legal databases rely on exact word matching. If you search for <em>"builder delayed possession"</em>, you might miss a landmark Supreme Court case that used terms like <em>"failure to hand over physical delivery of the flat within the stipulated time"</em>. Although the facts are identical, the words differ, causing you to lose a vital precedent.
+        </p>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">How Semantic Search Fills the Gap</h2>
+        <p>
+          Semantic AI search maps the underlying meaning of your case facts. By processing sentences in a high-dimensional vector space, the AI recognizes that <em>"default in handing over apartment"</em> and <em>"failure to deliver flat"</em> represent the same legal issue.
+        </p>
+        <p>
+          This is what we call **AI Case Understanding**. Instead of typing keywords, you paste the entire fact sheet of your client. The AI extracts:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>Core legal issues (e.g., Builder Default, Compensation, Refund)</li>
+          <li>Statutory references (e.g., Section 18 of RERA Act)</li>
+          <li>Legal keywords and search intent</li>
+        </ul>
+
+        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Re-ranking and Synthesizing Rulings</h2>
+        <p>
+          Once relevant judgments are retrieved (e.g., via the Indian Kanoon API), the LLM reads through them and re-ranks them based on actual fact similarity. Instead of sorting by date alone, you get a ranked feed based on how closely the court's reasoning matches your client's dispute.
+        </p>
+        <p>
+          Finally, the assistant generates dynamic summaries highlighting the court's holding, the <em>ratio decidendi</em>, and why it matches your case facts, saving you hours of manual reading.
+        </p>
+      </div>
+
+      <div class="mt-12 pt-8 border-t border-surface-container flex justify-between items-center">
+        <Button href="/blog" variant="outline">Back to Blog</Button>
+        <Button href="/get-access" variant="primary">Try AI Research</Button>
+      </div>
+    </div>
+  </article>
+
+</Layout>

@@ -1,0 +1,182 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Button from '../components/ui/Button.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Roadmap', item: '/roadmap' },
+];
+
+const roadmapPhases = [
+  {
+    phase: 'Phase 1',
+    title: 'AI Legal Research Assistant',
+    timeline: 'Months 0–6 (Current)',
+    status: 'active',
+    desc: 'Core workflow validation utilizing external LLM APIs and Indian Kanoon. Features include plain-text case understanding, extraction of legal issues, central Acts and sections, re-ranking of results, and dynamic judgment summaries.',
+    deliverables: [
+      'Natural Language case input (paste facts / clean text)',
+      'Automated issue & Act extraction (Section 18 RERA, Sec 138 NI Act, etc.)',
+      'Indian Kanoon API integration for Supreme Court & High Courts',
+      'LLM-based judgment re-ranking & structured dashboard summaries',
+      'Personal search history & saved case bookmarks'
+    ]
+  },
+  {
+    phase: 'Phase 2',
+    title: 'Document Upload & OCR Pipeline',
+    timeline: 'Months 6–18',
+    status: 'upcoming',
+    desc: 'Transition to structured document uploads. Lawyers can drag and drop petitions, FIRs, complaints, and written statements directly into the assistant.',
+    deliverables: [
+      'PDF, DOCX, and image file parsing',
+      'Optical Character Recognition (OCR) for scanned court documents',
+      'Legal document summarization & visual timeline extraction',
+      'Client folders & case organization structure',
+      'AI legal chat assistant for document interrogation'
+    ]
+  },
+  {
+    phase: 'Phase 3',
+    title: 'Proprietary Legal RAG System',
+    timeline: 'Months 18–36',
+    status: 'upcoming',
+    desc: 'Reducing dependence on commercial search portals by constructing a dedicated, high-speed semantic search system grounded in our own legal databases.',
+    deliverables: [
+      'Judgment index pipeline & embedding generation models',
+      'Custom vector database for Indian case law semantic search',
+      'Retrieval-Augmented Generation (RAG) fine-tuned for Indian legal structures',
+      'Precedent gap analysis & conflict jurisdiction flags'
+    ]
+  },
+  {
+    phase: 'Phase 4',
+    title: 'Fine-tuned Indian Legal LLM',
+    timeline: 'Years 3–5',
+    status: 'upcoming',
+    desc: 'Moving past third-party API dependencies by training and open-sourcing our own proprietary Large Language Model optimized specifically for Indian legal reasoning.',
+    deliverables: [
+      'Model training on Indian Constitution, central/state Acts, and 50+ years of judgments',
+      'Specialized reasoning sub-models (Summarization, Drafting, Citation, Q&A)',
+      'Localized GPU inference servers for strict on-premise deployments',
+      'Strict legal reasoning evaluations to eliminate hallucination'
+    ]
+  },
+  {
+    phase: 'Phase 5',
+    title: 'Complete Legal AI Ecosystem',
+    timeline: 'Beyond 5 Years',
+    status: 'upcoming',
+    desc: 'Expanding LawAssist.ai into a full-scale ecosystem serving law firms, corporate legal teams, and developers across the country.',
+    deliverables: [
+      'Multilingual support for major Indian regional languages',
+      'Predictive analytics (judgment outcome tendencies, judge reasoning patterns)',
+      'Developer APIs for custom practice integrations',
+      'Collaborative firm-wide workspaces & draft workflow automation'
+    ]
+  }
+];
+---
+
+<Layout
+  title="Roadmap — The 5-Phase Product Vision for Indian Legal AI"
+  description="Explore the public roadmap for LawAssist.ai, outlining our transition from an AI Kanoon search helper to India's first proprietary Legal LLM."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <!-- =========================================================
+       HERO
+  ========================================================= -->
+  <section class="pt-36 pb-16 px-5 md:px-16 text-center" aria-labelledby="roadmap-heading">
+    <div class="max-w-4xl mx-auto reveal-on-scroll">
+      <Badge variant="primary" class="mb-5">Our Timeline</Badge>
+      <h1
+        id="roadmap-heading"
+        class="font-display font-bold text-on-surface mb-6 leading-tight"
+        style="font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.03em;"
+      >
+        Building Toward India's First<br/>
+        <span class="text-primary">Dedicated Legal LLM</span>
+      </h1>
+      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto">
+        A step-by-step roadmap designed to solve legal research challenges for Indian advocates, incrementally building proprietary retrieval technology and reasoning models.
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TIMELINE FLOW
+  ========================================================= -->
+  <section class="pb-28 px-5 md:px-16" aria-label="Detailed Roadmap Phases">
+    <div class="max-w-4xl mx-auto relative">
+      <!-- Vertical timeline indicator -->
+      <div class="absolute left-6 md:left-1/2 top-0 bottom-0 w-px bg-surface-container-high z-0" aria-hidden="true"></div>
+
+      <div class="space-y-12">
+        {roadmapPhases.map(({ phase, title, timeline, status, desc, deliverables }, i) => (
+          <div class={`flex flex-col md:flex-row gap-8 relative z-10 ${i % 2 === 1 ? 'md:flex-row-reverse' : ''}`}>
+            
+            <!-- Timeline dot -->
+            <div class="absolute left-6 md:left-1/2 -translate-x-1/2 flex items-center justify-center shrink-0">
+              <div class={`w-12 h-12 rounded-full border-4 border-surface-container-lowest flex items-center justify-center shadow-sm
+                ${status === 'active'
+                  ? 'bg-primary text-white shadow-[0_4px_12px_rgba(0,80,203,0.3)]'
+                  : 'bg-surface-container text-on-surface-variant border-2 border-surface-container-high'
+                }`}>
+                <span class="text-xs font-bold font-mono">{phase.split(' ')[1]}</span>
+              </div>
+            </div>
+
+            <!-- Empty spacer for desktop layout balance -->
+            <div class="hidden md:block w-1/2"></div>
+
+            <!-- Content Card -->
+            <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 w-full md:w-1/2 ml-12 md:ml-0 bg-surface-container-lowest/90">
+              <div class="flex items-center justify-between gap-4 mb-3">
+                <span class="text-xs font-bold text-outline uppercase tracking-wider">{timeline}</span>
+                <Badge variant={status === 'active' ? 'primary' : 'default'} size="sm">
+                  {status === 'active' ? 'Current Phase' : 'Upcoming'}
+                </Badge>
+              </div>
+              <h3 class="font-display font-bold text-xl text-on-surface mb-3">{title}</h3>
+              <p class="text-sm text-on-surface-variant leading-relaxed mb-6">{desc}</p>
+              
+              <div class="border-t border-surface-container pt-4">
+                <h4 class="text-xs font-semibold text-on-surface uppercase tracking-wider mb-3">Key Deliverables</h4>
+                <ul class="space-y-2.5" role="list">
+                  {deliverables.map(item => (
+                    <li class="flex items-start gap-2.5 text-xs text-on-surface-variant leading-relaxed">
+                      <svg class={`w-4 h-4 shrink-0 mt-0.5 ${status === 'active' ? 'text-primary' : 'text-outline-variant'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d={status === 'active' ? 'M5 13l4 4L19 7' : 'M9 5l7 7-7 7'}/>
+                      </svg>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ROADMAP VISION CALLOUT
+  ========================================================= -->
+  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50">
+    <div class="max-w-3xl mx-auto text-center reveal-on-scroll">
+      <Badge variant="secondary" class="mb-4">Long-Term Vision</Badge>
+      <h2 class="font-display font-bold text-on-surface text-3xl mb-5" style="letter-spacing: -0.02em;">
+        Why incremental steps matter
+      </h2>
+      <p class="text-on-surface-variant text-sm leading-relaxed mb-8 max-w-xl mx-auto">
+        Building custom legal AI models requires extensive evaluation, clean datasets, and advocate feedback. By delivering immediate value in Phase 1 via semantic case mapping and Kanool summaries, we validate advocate needs and fund proprietary vector database and inference infrastructure.
+      </p>
+      <Button href="/get-access" variant="primary" size="lg">Request Private Beta Access</Button>
+    </div>
+  </section>
+
+</Layout>

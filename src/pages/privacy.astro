@@ -1,0 +1,59 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+
+const breadcrumbItems = [
+  { name: 'Home', item: '/' },
+  { name: 'Privacy Policy', item: '/privacy' },
+];
+---
+
+<Layout
+  title="Privacy Policy — Our Data Commitments"
+  description="Read how LawAssist.ai handles advocate query details, secure document parsing, and account metadata."
+  breadcrumbItems={breadcrumbItems}
+>
+
+  <section class="pt-36 pb-28 px-5 md:px-16 max-w-4xl mx-auto">
+    <div class="reveal-on-scroll">
+      <Badge variant="primary" class="mb-4">Legal Documents</Badge>
+      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl mb-8" style="letter-spacing: -0.03em;">
+        Privacy Policy
+      </h1>
+      
+      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
+        <p class="text-sm"><strong>Last Updated: July 2026</strong></p>
+        
+        <p>
+          At LawAssist.ai, data privacy is integral to the services we provide to legal advocates. We operate a pre-launch legal technology platform configured for Indian legal research and parameter extraction.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Information We Process</h2>
+        <p>
+          In Phase 1, we process user-submitted text facts and (optionally) petition uploads to identify legal issues and statutory references. This extraction uses localized model containers and transient storage.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. Zero Retention Protocol</h2>
+        <p>
+          Queries and documents processed by our models are cached temporarily to run similarity checks and summaries. Once the session ends or is deleted by the advocate, all parsed text blocks are removed from our storage systems.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. No Training on Client Secrets</h2>
+        <p>
+          We do not use client documents, litigation briefs, legal notices, or queries to train, tune, or refine our models. All fine-tuning is performed on publicly accessible Indian Supreme Court and High Court judgments.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">4. Third-Party Integrations</h2>
+        <p>
+          Our platform sends structured keyword queries to the Indian Kanoon API to retrieve citations. We do not transmit your raw brief text or client names to external search providers.
+        </p>
+
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">5. Inquiries</h2>
+        <p>
+          For privacy audits or details about database encryption, reach out to us at <a href="mailto:support@lawassist.ai" class="text-primary hover:underline font-medium">support@lawassist.ai</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</Layout>

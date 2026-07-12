@@ -1,17 +1,912 @@
 ---
+import Layout from '../layouts/Layout.astro';
+import Badge from '../components/ui/Badge.astro';
+import Card from '../components/ui/Card.astro';
+import Button from '../components/ui/Button.astro';
+import Accordion from '../components/ui/Accordion.astro';
 
+const faqItems = [
+  {
+    question: 'What is AI legal research?',
+    answer: 'AI legal research uses natural language understanding (NLP) to analyze the factual context of your case rather than looking for literal keyword matches. It helps you identify legal issues, statutes, and relevant precedents that keyword searches miss.',
+  },
+  {
+    question: 'How is LawAssist.ai different from Indian Kanoon?',
+    answer: 'Indian Kanoon is an excellent judgment index. LawAssist.ai acts as an intelligent layer on top of it. Instead of typing boolean operators and keyword filters, you input your case facts in plain English. The AI parses the facts, maps relevant central or state Acts/sections, queries the index, and re-ranks the results based on actual fact similarity.',
+  },
+  {
+    question: 'Does the AI hallucinate fake cases?',
+    answer: 'No. Unlike generic conversational LLMs, LawAssist.ai employs strict anti-hallucination protocols. Every case cited in our dashboard is grounded in official, verified dockets and links directly back to its source text on Indian Kanoon.',
+  },
+  {
+    question: 'What courts and jurisdictions are covered in Phase 1?',
+    answer: 'Phase 1 covers all judgments from the Supreme Court of India and all State High Courts indexed by the Indian Kanoon API.',
+  },
+  {
+    question: 'Can I upload files like petitions or FIRs?',
+    answer: 'Yes. In Phase 1, you can copy and paste raw facts directly or upload text-based PDFs (such as petitions, written statements, FIRs, court orders, or legal notices). Scanned PDFs and image files requiring OCR will be supported in Phase 2.',
+  },
+  {
+    question: 'Will my client data remain private?',
+    answer: 'Yes. We run a zero-retention infrastructure. Pleadings and fact sheets uploaded to our servers are cached temporarily for parameter mapping and similarity calculations, and are deleted immediately after the session. We never store them permanently or use them to train shared models.',
+  },
+  {
+    question: 'What is a similarity score?',
+    answer: 'A similarity score (expressed as a percentage) indicates how closely the facts and legal reasoning of a retrieved precedent match the facts of your active case, helping you prioritize what to read first.',
+  },
+  {
+    question: 'How are judgments ranked?',
+    answer: 'Judgments are retrieved using key statutory parameters extracted from your facts. Our self-hosted open-source LLM then analyzes the retrieved texts and re-ranks them by fact and issue similarity, placing the most relevant precedents at the top.',
+  },
+  {
+    question: 'What is Section 18 of RERA?',
+    answer: 'Section 18 of the Real Estate (Regulation and Development) Act, 2016, outlines the homebuyer\'s right to claim a refund and interest from a developer in case of delayed possession of a property.',
+  },
+  {
+    question: 'Which open-source models does LawAssist.ai use?',
+    answer: 'We deploy self-hosted open-source models like Qwen 3B and Llama 3.2 in private, isolated containers to guarantee data privacy and prevent third-party leaks.',
+  },
+  {
+    question: 'Can I use this for Section 138 Negotiable Instruments Act cases?',
+    answer: 'Yes. Our models are optimized to extract check bounce parameters, such as legally enforceable debt presumptions, statutory notice delivery, and timeline defaults, linking you directly to SC precedents like Rangappa.',
+  },
+  {
+    question: 'Is this tool a replacement for lawyers?',
+    answer: 'Absolutely not. LawAssist.ai is an assistant designed to automate the repetitive hours of precedent searching. It provides research summaries, but final statutory analysis, citation verification, and court representation remain the sole responsibility of the advocate.',
+  },
+  {
+    question: 'Can I use LawAssist.ai for state-specific laws?',
+    answer: 'Yes, our model extracts references to state-specific amendments and local rules (e.g. state RERA rules, local municipality Acts) and incorporates them into search queries.',
+  },
+  {
+    question: 'Is there a limit to how many searches I can perform?',
+    answer: 'Limits are defined by pricing plans. The Free tier includes 5 AI searches per month, while Pro and Max plans provide 150 and 800 searches, respectively.',
+  },
+  {
+    question: 'How do I download research reports?',
+    answer: 'Reports containing your uploaded facts, extracted legal issues, matching precedents, and AI summaries can be exported as clean PDFs directly from the dashboard.',
+  },
+  {
+    question: 'What is the pricing model?',
+    answer: 'We offer Free, Pro, Max, and Enterprise tiers. Early waitlist signups secure lifetime beta pricing once public subscriptions launch.',
+  },
+  {
+    question: 'Can my junior associates access my search history?',
+    answer: 'Under the Max plan, chambers can create shared workspaces allowing junior advocates and senior partners to coordinate search histories and saved cases.',
+  },
+  {
+    question: 'Can I search for district court judgments?',
+    answer: 'District court indexes are planned for future phases (Phase 5). Phase 1 covers the Supreme Court and High Courts of India.',
+  },
+  {
+    question: 'What happens after I join the waitlist?',
+    answer: 'You will receive a confirmation email. We release private beta slots in weekly cohorts based on waitlist queues, offering onboarding walkthroughs to active testers.',
+  },
+  {
+    question: 'How do I get in touch with the founders?',
+    answer: 'You can email Aravind and Meera directly at founders@lawassist.ai or use our contact form for inquiries.'
+  }
+];
+
+const blogPosts = [
+  {
+    category: 'Judgments',
+    categoryColor: 'primary',
+    title: 'How to Find Similar Supreme Court Judgments Using AI',
+    excerpt: 'Traditional keyword searching often misses key precedents due to synonym issues. Learn how semantic search matches case facts and legal principles directly.',
+    date: 'July 12, 2026',
+    readTime: '6 min read',
+    slug: 'how-to-find-similar-supreme-court-judgments',
+    gradientFrom: 'from-primary/15',
+    gradientTo: 'to-blue-100',
+  },
+  {
+    category: 'Constitution',
+    categoryColor: 'secondary',
+    title: 'Understanding Article 21: Right to Life and Personal Liberty',
+    excerpt: 'An in-depth analysis of how courts expand Article 21 of the Indian Constitution, and how to research related landmark judgments effectively.',
+    date: 'July 8, 2026',
+    readTime: '8 min read',
+    slug: 'understanding-article-21',
+    gradientFrom: 'from-secondary/15',
+    gradientTo: 'to-violet-100',
+  },
+  {
+    category: 'Acts',
+    categoryColor: 'tertiary',
+    title: 'What is Section 138 of the Negotiable Instruments Act?',
+    excerpt: 'Dishonour of cheque is one of the most common litigations in India. Read our comprehensive guide on essential ingredients and defense precedents.',
+    date: 'July 4, 2026',
+    readTime: '5 min read',
+    slug: 'what-is-section-138-ni-act',
+    gradientFrom: 'from-tertiary/15',
+    gradientTo: 'to-teal-100',
+  },
+];
+
+const useCases = [
+  {
+    icon: 'person',
+    label: 'Junior Lawyers',
+    color: 'primary',
+    description: 'Build confidence quickly. Isolate court holdings, ratio decidendi, and precedent arguments in seconds to brief seniors effectively.',
+    features: ['Ratio decidendi extraction', 'Static docket summaries', 'Act parameter mapping'],
+  },
+  {
+    icon: 'groups',
+    label: 'Litigation Chambers',
+    color: 'tertiary-container',
+    description: 'Maximize search speed. Coordinate research folders and search histories across senior partners and junior associates.',
+    features: ['Shared bookmark folders', 'Unlimited search history', 'Joint research files'],
+    featured: true,
+  },
+  {
+    icon: 'school',
+    label: 'Legal Researchers',
+    color: 'secondary',
+    description: 'Conduct deep jurisprudential analysis. Trace citations and identify statutory splits across High Courts quickly.',
+    features: ['Judicial citation mapping', 'Multi-bench search comparison', 'Statute hierarchy tracking'],
+  },
+];
+
+const roadmapItems = [
+  { quarter: 'Phase 1', label: 'AI Kanoon Search (Current)', status: 'active', desc: 'Case fact understanding, issue extraction, Kanoon API integration, re-ranking, and dynamic judgment summaries.' },
+  { quarter: 'Phase 2', label: 'OCR & Document Upload', status: 'upcoming', desc: 'Optical Character Recognition (OCR) for scanned court PDFs, client folders, and citation recommendation logs.' },
+  { quarter: 'Phase 3', label: 'Proprietary Legal RAG', status: 'upcoming', desc: 'Index public judgments to construct a high-speed vector search database, minimizing external API dependencies.' },
+  { quarter: 'Phase 4', label: 'Fine-tuned Indian Legal LLM', status: 'upcoming', desc: 'Train open-source LLMs on the Indian Constitution, Acts, and judgments for specialized legal reasoning.' },
+];
+
+const practiceAreas = [
+  { name: 'Litigation Chambers', category: 'Chamber Practice' },
+  { name: 'Independent Advocates', category: 'High Court & Bar' },
+  { name: 'Appellate Counsel', category: 'Supreme Court' },
+  { name: 'Trial Court Advocates', category: 'District Courts' },
+];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout
+  title="LawAssist.ai — AI Legal Research Assistant for Indian Lawyers"
+  description="AI-powered legal research assistant built exclusively for Indian advocates. Paste case facts, map Acts and sections, and find similar Supreme Court judgments."
+>
+
+  <!-- =========================================================
+       HERO SECTION
+  ========================================================= -->
+  <section class="relative min-h-[90vh] flex items-center overflow-hidden px-5 md:px-16 pt-28 pb-20" aria-labelledby="hero-heading">
+
+    <!-- Abstract SVG neural graph (replaces Three.js) -->
+    <div class="absolute inset-0 flex items-center justify-end pointer-events-none select-none" aria-hidden="true">
+      <svg class="w-[700px] h-[700px] opacity-[0.07] text-primary" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Orbital rings -->
+        <circle cx="200" cy="200" r="160" stroke="currentColor" stroke-width="0.5" stroke-dasharray="3,8"/>
+        <circle cx="200" cy="200" r="120" stroke="currentColor" stroke-width="0.5" stroke-dasharray="2,6"/>
+        <circle cx="200" cy="200" r="75" stroke="currentColor" stroke-width="0.5"/>
+        <!-- Network lines radiating from center -->
+        <line x1="200" y1="200" x2="360" y2="110" stroke="currentColor" stroke-width="0.8"/>
+        <line x1="200" y1="200" x2="380" y2="260" stroke="currentColor" stroke-width="0.8"/>
+        <line x1="200" y1="200" x2="100" y2="370" stroke="currentColor" stroke-width="0.8"/>
+        <line x1="200" y1="200" x2="40" y2="140" stroke="currentColor" stroke-width="0.8"/>
+        <line x1="200" y1="200" x2="200" y2="30" stroke="currentColor" stroke-width="0.8"/>
+        <line x1="200" y1="200" x2="310" y2="360" stroke="currentColor" stroke-width="0.6" opacity="0.6"/>
+        <line x1="200" y1="200" x2="70" y2="300" stroke="currentColor" stroke-width="0.6" opacity="0.6"/>
+        <!-- Secondary connections -->
+        <line x1="360" y1="110" x2="380" y2="260" stroke="currentColor" stroke-width="0.5" opacity="0.5"/>
+        <line x1="40" y1="140" x2="200" y2="30" stroke="currentColor" stroke-width="0.5" opacity="0.5"/>
+        <line x1="100" y1="370" x2="310" y2="360" stroke="currentColor" stroke-width="0.5" opacity="0.5"/>
+        <!-- Nodes -->
+        <circle cx="200" cy="200" r="6" fill="currentColor"/>
+        <circle cx="200" cy="200" r="12" stroke="currentColor" stroke-width="1" fill="none" opacity="0.4"/>
+        <circle cx="360" cy="110" r="4" fill="currentColor"/>
+        <circle cx="380" cy="260" r="3.5" fill="currentColor" opacity="0.7"/>
+        <circle cx="100" cy="370" r="4.5" fill="currentColor"/>
+        <circle cx="40" cy="140" r="3" fill="currentColor" opacity="0.7"/>
+        <circle cx="200" cy="30" r="5" fill="currentColor"/>
+        <circle cx="310" cy="360" r="3" fill="currentColor" opacity="0.5"/>
+        <circle cx="70" cy="300" r="3" fill="currentColor" opacity="0.5"/>
+      </svg>
+    </div>
+
+    <div class="max-w-screen-xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
+
+      <!-- Text block -->
+      <div class="lg:col-span-7 flex flex-col justify-center">
+        <div class="reveal-on-scroll">
+          <Badge variant="primary" class="mb-6">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary inline-block mr-1.5 animate-pulse"></span>
+            Private Beta Opening Soon
+          </Badge>
+        </div>
+
+        <h1
+          id="hero-heading"
+          class="font-display font-bold text-on-surface leading-[0.95] mb-6 reveal-on-scroll"
+          style="font-size: clamp(3rem, 7vw, 5.25rem); letter-spacing: -0.04em; transition-delay: 60ms;"
+        >
+          Research Indian Law<br />
+          <span class="text-primary">With AI.</span>
+        </h1>
+
+        <p class="text-lg text-on-surface-variant max-w-xl mb-10 leading-relaxed reveal-on-scroll" style="transition-delay: 120ms;">
+          Understand case facts. Extract legal issues. Find relevant Supreme Court and High Court precedents on Indian Kanoon instantly.
+        </p>
+
+        <!-- CTA Row -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 reveal-on-scroll" style="transition-delay: 180ms;">
+          <!-- Primary pill CTA -->
+          <a
+            href="/get-access"
+            class="group inline-flex items-center gap-3 bg-surface-container-lowest rounded-full py-2 pl-2 pr-6
+              shadow-[0_4px_20px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,80,203,0.08)]
+              border border-surface-container-high
+              hover:shadow-[0_8px_30px_rgba(0,80,203,0.12)]
+              transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="bg-primary text-on-primary rounded-full w-11 h-11 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+              </svg>
+            </span>
+            <span class="font-semibold text-sm text-on-surface">Request Waitlist Access</span>
+          </a>
+
+          <a
+            href="/intelligence"
+            class="inline-flex items-center gap-2 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:underline"
+          >
+            Explore Tech Stack
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+
+        <!-- Social proof -->
+        <div class="flex items-center gap-3 mt-10 reveal-on-scroll" style="transition-delay: 240ms;">
+          <p class="text-sm text-on-surface-variant">
+            Built in collaboration with practicing <strong class="text-on-surface font-semibold">Indian Advocates</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Hero Visual: floating UI cards -->
+      <div class="lg:col-span-5 relative min-h-[480px] hidden lg:flex items-center justify-center" aria-hidden="true">
+        <!-- Case analysis card (top left, float-slow) -->
+        <div class="absolute top-8 left-0 glass-panel rounded-2xl p-5 w-64 z-20" style="animation: float 6s ease-in-out infinite;">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-6 h-6 rounded-md bg-primary/10 flex items-center justify-center">
+              <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            </div>
+            <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">AI Fact Understanding</span>
+          </div>
+          <div class="h-2 w-3/4 bg-surface-container-highest rounded-full mb-2"></div>
+          <div class="h-2 w-1/2 bg-surface-container-highest rounded-full mb-4"></div>
+          <div class="text-sm font-semibold text-on-surface">Section 18 RERA Mapped</div>
+          <div class="mt-2 flex items-center gap-1.5">
+            <div class="h-1.5 flex-1 rounded-full bg-surface-container-highest">
+              <div class="h-full w-[98%] rounded-full bg-primary"></div>
+            </div>
+            <span class="text-[10px] text-primary font-bold">98%</span>
+          </div>
+        </div>
+
+        <!-- Citation graph card (bottom right, float-medium) -->
+        <div class="absolute bottom-16 right-0 glass-panel rounded-2xl p-5 w-52 z-20" style="animation: float 4s ease-in-out infinite; animation-delay: -2s;">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">Supreme Court Index</span>
+            <span class="text-xs font-bold text-tertiary">Indexed</span>
+          </div>
+          <div class="flex items-end gap-1.5 h-12 mb-1">
+            {[40, 60, 45, 80, 95, 70, 55].map((h) => (
+              <div
+                class="flex-1 rounded-t-sm bg-primary/30"
+                style={`height: ${h}%`}
+              ></div>
+            ))}
+          </div>
+          <div class="h-px bg-surface-container-highest"></div>
+        </div>
+
+        <!-- Confidence score card (middle top right) -->
+        <div class="absolute top-24 right-4 glass-panel rounded-2xl px-4 py-3 z-20 flex items-center gap-3 backdrop-blur-3xl bg-white/70" style="animation: float 5s ease-in-out infinite; animation-delay: -1s;">
+          <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-[10px] text-on-surface-variant font-medium uppercase tracking-wider">Indian Kanoon RAG</div>
+            <div class="text-lg font-bold text-on-surface leading-none">Aligned</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PRACTICE FOCUS BAR
+  ========================================================= -->
+  <section class="py-12 border-y border-surface-container" aria-label="Built for Indian Advocates">
+    <div class="max-w-screen-xl mx-auto px-5 md:px-16">
+      <p class="text-center text-xs font-semibold text-outline uppercase tracking-[0.2em] mb-8">
+        Designed for Indian Legal Practice
+      </p>
+      <div class="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-50">
+        {practiceAreas.map((area) => (
+          <span class="text-sm font-semibold text-on-surface tracking-wide">{area.name}</span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       THE PROBLEM SECTION
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/30" aria-labelledby="problem-heading">
+    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+      <div class="reveal-on-scroll">
+        <Badge variant="secondary" class="mb-4">The Problem</Badge>
+        <h2 id="problem-heading" class="font-display font-bold text-on-surface mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
+          How Advocates Research Today
+        </h2>
+        <p class="text-on-surface-variant text-sm leading-relaxed mb-8">
+          Legal research in India is repetitive and time-consuming. Because traditional search engines look for literal keywords, advocates spend hours reading irrelevant judgments.
+        </p>
+
+        <div class="space-y-4">
+          {[
+            { step: '01', title: 'Read Client Facts', desc: 'Manually digest case papers to identify dockets and facts.' },
+            { step: '02', title: 'Search Indian Kanoon', desc: 'Enter keywords, filtering through hundreds of identical search hits.' },
+            { step: '03', title: 'Open 40 Rulings', desc: 'Read dozens of judgments across multiple browser tabs to compare fact details.' },
+            { step: '04', title: 'Lose Essential Hours', desc: 'Spend days isolating court holdings and ratios before drafting briefs.' }
+          ].map(item => (
+            <div class="flex items-center gap-4 border border-surface-container p-4 rounded-xl">
+              <span class="text-xs font-bold text-primary bg-primary/10 rounded-full w-8 h-8 flex items-center justify-center shrink-0">{item.step}</span>
+              <div>
+                <h4 class="text-sm font-bold text-on-surface">{item.title}</h4>
+                <p class="text-xs text-on-surface-variant mt-0.5">{item.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Problem vs Solution visual block -->
+      <div class="reveal-on-scroll lg:pl-8" style="transition-delay: 100ms;" aria-hidden="true">
+        <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/60 relative overflow-hidden">
+          <h3 class="font-display font-semibold text-lg text-on-surface mb-6">Why Keyword Search Fails</h3>
+          <div class="space-y-4">
+            <div class="bg-red-500/5 border border-red-500/10 p-4 rounded-xl">
+              <span class="text-[10px] font-bold text-red-500 uppercase tracking-widest block mb-1">Traditional Search</span>
+              <p class="text-xs text-on-surface-variant leading-relaxed">
+                Searching "builder delay flat" misses landmark Supreme Court rulings discussing "non-delivery of possession of the apartment."
+              </p>
+            </div>
+            <div class="bg-primary/5 border border-primary/10 p-4 rounded-xl">
+              <span class="text-[10px] font-bold text-primary uppercase tracking-widest block mb-1">LawAssist.ai</span>
+              <p class="text-xs text-on-surface-variant leading-relaxed font-mono">
+                The AI parses the context, recognizing synonyms and mapping Section 18 of RERA to fetch the exact same precedent instantly.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       HOW LAWASSIST WORKS
+  ========================================================= -->
+  <section id="workflow" class="py-28 px-5 md:px-16 relative" aria-labelledby="workflow-heading">
+    <div class="max-w-screen-xl mx-auto">
+
+      <div class="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
+        <Badge variant="primary" class="mb-4">How it Works</Badge>
+        <h2 id="workflow-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          AI-Powered Research Workflow
+        </h2>
+        <p class="text-on-surface-variant text-lg leading-relaxed">
+          From client facts to matching precedents in six steps. Simple, intuitive, and secure.
+        </p>
+      </div>
+
+      <!-- Step cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative reveal-stagger">
+        <!-- Connecting gradient line (decorative, desktop only) -->
+        <div class="hidden md:block absolute top-[72px] left-[calc(33%+2rem)] right-[calc(33%+2rem)] h-px bg-gradient-to-r from-primary/40 via-secondary/40 to-tertiary/40 z-0" aria-hidden="true"></div>
+
+        {[
+          {
+            step: '01',
+            icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
+            label: 'Paste Case Facts',
+            color: 'primary',
+            bg: 'bg-primary/10',
+            desc: 'Paste client details or raw text. LawAssist parses the context immediately.',
+          },
+          {
+            step: '02',
+            icon: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
+            label: 'Extract Parameters',
+            color: 'secondary',
+            bg: 'bg-secondary/10',
+            desc: 'The model extracts case types, core issues, central Acts, sections, and keywords.',
+          },
+          {
+            step: '03',
+            icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+            label: 'Kanoon Search & Re-ranking',
+            color: 'tertiary',
+            bg: 'bg-tertiary/10',
+            desc: 'Queries are sent to Indian Kanoon. Results are re-ranked by LLM fact similarity.',
+          },
+        ].map(({ step, icon, label, color, bg, desc }) => (
+          <div class={`glass-panel rounded-3xl p-8 flex flex-col items-start relative z-10 bg-surface-container-lowest/80`}>
+            <div class={`w-14 h-14 rounded-2xl ${bg} flex items-center justify-center text-${color} mb-5`}>
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d={icon} />
+              </svg>
+            </div>
+            <div class={`text-xs font-bold text-${color} mb-2 uppercase tracking-widest`}>{step}</div>
+            <h3 class="font-display font-semibold text-xl text-on-surface mb-3">{label}</h3>
+            <p class="text-sm text-on-surface-variant leading-relaxed">{desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       AI CASE UNDERSTANDING PREVIEW
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="understanding-heading">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16 reveal-on-scroll">
+        <Badge variant="primary" class="mb-4">AI Case Understanding</Badge>
+        <h2 id="understanding-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          Realistic Parameter Mapping
+        </h2>
+        <p class="text-on-surface-variant mt-2">See how our model processes a RERA delayed flat possession dispute in Phase 1.</p>
+      </div>
+
+      <div class="glass-panel rounded-3xl border border-surface-container-high/50 p-8 max-w-4xl mx-auto bg-surface-container-lowest relative z-10 reveal-on-scroll">
+        <div class="space-y-6">
+          <div>
+            <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-1.5">Advocate Fact Input</span>
+            <blockquote class="bg-surface-container rounded-2xl p-4 text-sm text-on-surface font-medium border-l-4 border-primary">
+              "Builder delayed possession of flat by four years and refused refund."
+            </blockquote>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-surface-container">
+            <div>
+              <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Mapped Acts & Sections</span>
+              <div class="flex flex-wrap gap-2">
+                <Badge variant="primary" size="sm">Consumer Protection Act</Badge>
+                <Badge variant="primary" size="sm">RERA Act, 2016</Badge>
+                <Badge variant="secondary" size="sm">Section 18 RERA</Badge>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Extracted Issues & Keywords</span>
+              <div class="flex flex-wrap gap-1.5">
+                {['Builder Default', 'Delay in Possession', 'Refund Claims', 'Apartment Delivery'].map(tag => (
+                  <span class="text-xs font-semibold text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full">{tag}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SUPPORTED DOCUMENTS & SEARCH COVERAGE
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16" aria-label="System Coverage">
+    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16">
+      
+      <!-- Document Types -->
+      <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 reveal-on-scroll">
+        <Badge variant="primary" class="mb-4">Document Support</Badge>
+        <h3 class="font-display font-bold text-2xl text-on-surface mb-3">Supported Pleadings</h3>
+        <p class="text-sm text-on-surface-variant leading-relaxed mb-6">
+          Phase 1 supports text parsing for standard court documents. Scanned PDFs and OCR processing belong to Phase 2.
+        </p>
+        <div class="grid grid-cols-2 gap-4">
+          {[
+            { name: 'Petitions', type: 'Active' },
+            { name: 'Complaints', type: 'Active' },
+            { name: 'Legal Notices', type: 'Active' },
+            { name: 'Court Orders', type: 'Active' },
+            { name: 'Written Statements', type: 'Active' },
+            { name: 'FIR Documents', type: 'Active' },
+            { name: 'Scanned PDFs', type: 'Phase 2' },
+            { name: 'DOCX / Images', type: 'Phase 2' }
+          ].map(doc => (
+            <div class="bg-surface-container p-3 rounded-xl flex items-center justify-between">
+              <span class="text-xs font-semibold text-on-surface">{doc.name}</span>
+              <span class={`text-[9px] font-bold px-2 py-0.5 rounded-full ${doc.type === 'Active' ? 'bg-primary/10 text-primary' : 'bg-outline-variant text-outline'}`}>{doc.type}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Court Coverage -->
+      <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 reveal-on-scroll" style="transition-delay: 100ms;">
+        <Badge variant="secondary" class="mb-4">Database Index</Badge>
+        <h3 class="font-display font-bold text-2xl text-on-surface mb-3">Search Coverage</h3>
+        <p class="text-sm text-on-surface-variant leading-relaxed mb-6">
+          Research is conducted across the primary Indian judicial dockets indexed on Indian Kanoon.
+        </p>
+        <div class="space-y-3">
+          {[
+            { court: 'Supreme Court of India', coverage: 'Fully Covered (Phase 1)' },
+            { court: 'All State High Courts', coverage: 'Fully Covered (Phase 1)' },
+            { court: 'National Tribunals (NCLT, NGT, etc.)', coverage: 'Phase 2' },
+            { court: 'District & Consumer Courts', coverage: 'Phase 5' }
+          ].map(item => (
+            <div class="flex items-center justify-between border-b border-surface-container pb-3">
+              <span class="text-sm font-semibold text-on-surface">{item.court}</span>
+              <span class="text-xs text-outline font-medium">{item.coverage}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WHY SEMANTIC SEARCH
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/30" aria-labelledby="semantic-heading">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="mb-14 max-w-2xl reveal-on-scroll">
+        <Badge variant="primary" class="mb-4">Semantic Search</Badge>
+        <h2 id="semantic-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          Designed for Indian Law
+        </h2>
+        <p class="text-on-surface-variant text-lg leading-relaxed">
+          How LawAssist.ai semantic mapping compares to legacy portal keyword searches.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 reveal-stagger">
+        <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80">
+          <Badge variant="default" class="mb-4">Legacy Keywords</Badge>
+          <ul class="space-y-4" role="list">
+            <li class="text-sm text-on-surface-variant flex items-start gap-3">
+              <span class="w-1.5 h-1.5 bg-red-500 rounded-full mt-2 shrink-0"></span>
+              <span>Rigid keyword requirements that miss synonyms.</span>
+            </li>
+            <li class="text-sm text-on-surface-variant flex items-start gap-3">
+              <span class="w-1.5 h-1.5 bg-red-500 rounded-full mt-2 shrink-0"></span>
+              <span>Manual filtering of dockets by date and hits only.</span>
+            </li>
+            <li class="text-sm text-on-surface-variant flex items-start gap-3">
+              <span class="w-1.5 h-1.5 bg-red-500 rounded-full mt-2 shrink-0"></span>
+              <span>Requires reading entire PDF files to find holdings.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-8 border border-primary/20 bg-primary/5">
+          <Badge variant="primary" class="mb-4">LawAssist Semantic AI</Badge>
+          <ul class="space-y-4" role="list">
+            <li class="text-sm text-on-surface flex items-start gap-3 font-semibold">
+              <span class="w-1.5 h-1.5 bg-primary rounded-full mt-2 shrink-0"></span>
+              <span>AI Case Fact understanding that maps semantic meaning.</span>
+            </li>
+            <li class="text-sm text-on-surface flex items-start gap-3 font-semibold">
+              <span class="w-1.5 h-1.5 bg-primary rounded-full mt-2 shrink-0"></span>
+              <span>Re-ranks search results based on fact similarity.</span>
+            </li>
+            <li class="text-sm text-on-surface flex items-start gap-3 font-semibold">
+              <span class="w-1.5 h-1.5 bg-primary rounded-full mt-2 shrink-0"></span>
+              <span>Dynamic AI summaries isolating ratio decidendi.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       BUILT FOR INDIAN ADVOCATES
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16" aria-labelledby="usecases-heading">
+    <div class="max-w-screen-xl mx-auto">
+
+      <div class="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
+        <Badge variant="secondary" class="mb-4">Practice Focus</Badge>
+        <h2 id="usecases-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          Built for Every Chambers
+        </h2>
+        <p class="text-on-surface-variant text-lg leading-relaxed">
+          Leveling the research field for independent bars and junior advocates.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-stagger">
+        {useCases.map(({ icon, label, color, description, features, featured }) => (
+          <div class={`relative flex flex-col gap-5 p-8 rounded-3xl border transition-all duration-300
+            ${featured
+              ? 'bg-on-surface text-surface-container-lowest border-transparent shadow-[0_20px_60px_rgba(0,0,0,0.12)]'
+              : 'glass-panel border-surface-container-high hover:-translate-y-1'
+            }`}>
+
+            {featured && (
+              <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                <Badge variant="primary" class="shadow-[0_4px_12px_rgba(0,80,203,0.3)]">Chambers Favorite</Badge>
+              </div>
+            )}
+
+            <div class={`w-12 h-12 rounded-2xl flex items-center justify-center
+              ${featured ? 'bg-white/10 text-white' : `bg-${color}/10 text-${color}`}`}>
+              <span class="material-symbols-outlined text-xl" aria-hidden="true">{icon}</span>
+            </div>
+
+            <div>
+              <h3 class={`font-display font-bold text-xl mb-2 ${featured ? 'text-white' : 'text-on-surface'}`}>
+                {label}
+              </h3>
+              <p class={`text-sm leading-relaxed ${featured ? 'text-white/70' : 'text-on-surface-variant'}`}>
+                {description}
+              </p>
+            </div>
+
+            <ul class="space-y-2.5 mt-auto" role="list">
+              {features.map((f) => (
+                <li class={`flex items-center gap-2.5 text-sm font-medium ${featured ? 'text-white/80' : 'text-on-surface-variant'}`}>
+                  <svg class={`w-4 h-4 shrink-0 ${featured ? 'text-primary-fixed-dim' : `text-${color}`}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                  </svg>
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECURITY SECTION
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16 bg-on-surface" aria-labelledby="security-heading">
+    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+      <div class="reveal-on-scroll">
+        <Badge class="mb-6 bg-white/10 text-white/70">Data Protocols</Badge>
+        <h2 id="security-heading" class="font-display font-bold text-white mb-5" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          Private Container Security
+        </h2>
+        <p class="text-surface-dim text-lg leading-relaxed mb-10">
+          We implement secure data partitions. Your client fact sheets and dockets are processed inside zero-retention model environments, never stored or shared with training loops.
+        </p>
+
+        <div class="space-y-4">
+          {[
+            { icon: 'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z', title: 'Zero-Retention Architecture', desc: 'Queries are processed in RAM memory and deleted immediately after search.' },
+            { icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', title: 'AES-256 Storage Encryption', desc: 'Temporary docket indexes are encrypted using secure AES-256 standards.' },
+            { icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', title: 'Secure Authentication & Cloudflare', desc: 'Routing through Cloudflare firewall keeps all sessions secure from ddos.' },
+          ].map(({ icon, title, desc }) => (
+            <div class="flex items-start gap-4 border border-white/10 p-5 rounded-2xl hover:border-white/20 transition-colors">
+              <div class="bg-white/10 p-2.5 rounded-xl shrink-0">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d={icon}/>
+                </svg>
+              </div>
+              <div>
+                <h4 class="font-semibold text-white text-sm mb-0.5">{title}</h4>
+                <p class="text-surface-dim text-sm">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Security Visualization -->
+      <div class="flex items-center justify-center relative h-80 lg:h-auto" aria-hidden="true">
+        <div class="relative flex items-center justify-center w-72 h-72">
+          <div class="absolute inset-0 rounded-full border border-white/10" style="animation: spin 25s linear infinite;"></div>
+          <div class="absolute inset-8 rounded-full border border-white/20" style="animation: spin 18s linear infinite reverse;"></div>
+          <div class="absolute inset-16 rounded-full border-2 border-white/40 shadow-[0_0_30px_rgba(255,255,255,0.1)]"></div>
+          <div class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center z-10 backdrop-blur-sm border border-white/20">
+            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ROADMAP
+  ========================================================= -->
+  <section id="roadmap" class="py-28 px-5 md:px-16" aria-labelledby="roadmap-heading">
+    <div class="max-w-4xl mx-auto">
+
+      <div class="text-center mb-16 reveal-on-scroll">
+        <Badge variant="primary" class="mb-4">Timeline</Badge>
+        <h2 id="roadmap-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          Roadmap for Indian Legal AI
+        </h2>
+        <p class="text-on-surface-variant text-lg">Our timeline from search re-ranking to a dedicated Legal LLM.</p>
+      </div>
+
+      <div class="relative">
+        <div class="absolute left-[3.25rem] top-0 bottom-0 w-px bg-surface-container-high md:left-1/2" aria-hidden="true"></div>
+
+        <div class="space-y-8 reveal-stagger">
+          {roadmapItems.map(({ quarter, label, status, desc }, i) => (
+            <div class={`flex items-start gap-6 ${i % 2 === 1 ? 'md:flex-row-reverse' : ''}`}>
+
+              <!-- Dot -->
+              <div class="relative z-10 shrink-0 flex flex-col items-center">
+                <div class={`w-7 h-7 rounded-full border-2 flex items-center justify-center
+                  ${status === 'active' ? 'bg-primary border-primary' : 'bg-surface-container-lowest border-surface-container-high'}`}>
+                  {status === 'active' && (
+                    <div class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
+                  )}
+                </div>
+              </div>
+
+              <div class="glass-panel rounded-2xl p-6 flex-1 max-w-md">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-outline uppercase tracking-wider">{quarter}</span>
+                  <Badge variant={status === 'active' ? 'primary' : 'default'} size="sm">
+                    {status === 'active' ? 'Current MVP' : 'Planned'}
+                  </Badge>
+                </div>
+                <h3 class="font-semibold text-on-surface mb-1">{label}</h3>
+                <p class="text-sm text-on-surface-variant">{desc}</p>
+              </div>
+
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FAQ
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="faq-heading">
+    <div class="max-w-3xl mx-auto">
+
+      <div class="text-center mb-14 reveal-on-scroll">
+        <Badge variant="default" class="mb-4">FAQ</Badge>
+        <h2 id="faq-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+          Frequently Asked Questions
+        </h2>
+      </div>
+
+      <div class="reveal-on-scroll">
+        <Accordion items={faqItems} />
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       BLOG PREVIEW
+  ========================================================= -->
+  <section id="blog" class="py-28 px-5 md:px-16" aria-labelledby="blog-heading">
+    <div class="max-w-screen-xl mx-auto">
+
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-14 gap-4 reveal-on-scroll">
+        <div>
+          <Badge variant="primary" class="mb-3">Research Lab</Badge>
+          <h2 id="blog-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+            From the Research Lab
+          </h2>
+        </div>
+        <a href="/blog" class="text-sm font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 transition-colors outline-none focus-visible:underline shrink-0">
+          View all articles
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+          </svg>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-stagger">
+        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, gradientFrom, gradientTo }) => (
+          <a
+            href={`/blog/${slug}`}
+            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <div class={`h-44 bg-gradient-to-br ${gradientFrom} ${gradientTo} relative overflow-hidden`}>
+              <div class="absolute inset-0 group-hover:scale-105 transition-transform duration-500 opacity-55 bg-gradient-to-br from-white/20 to-transparent"></div>
+            </div>
+            <div class="p-6">
+              <span class={`text-xs font-bold text-${categoryColor} uppercase tracking-wider`}>{category}</span>
+              <h3 class="font-display font-semibold text-lg text-on-surface mt-2 mb-2 leading-snug group-hover:text-primary transition-colors">
+                {title}
+              </h3>
+              <p class="text-sm text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">{excerpt}</p>
+              <div class="flex items-center gap-2 text-xs text-outline">
+                <time>{date}</time>
+                <span aria-hidden="true">·</span>
+                <span>{readTime}</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       NEWSLETTER
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="newsletter-heading">
+    <div class="max-w-screen-md mx-auto text-center reveal-on-scroll">
+      <Badge variant="primary" class="mb-4">Stay Informed</Badge>
+      <h2 id="newsletter-heading" class="font-display font-bold text-on-surface mb-4 text-3xl" style="letter-spacing: -0.02em;">
+        Waitlist Status & Product Updates
+      </h2>
+      <p class="text-on-surface-variant text-sm mb-8 max-w-md mx-auto">
+        Subscribe to receive weekly updates on model parameters, private beta queues, and engineering articles.
+      </p>
+      <form id="newsletter-form" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+        <input
+          type="email"
+          name="email"
+          placeholder="chambers@yourfirm.in"
+          autocomplete="email"
+          required
+          aria-required="true"
+          class="flex-1 h-11 px-4 text-sm text-on-surface bg-surface-container-lowest border border-surface-container-high rounded-xl outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-outline transition-all"
+        />
+        <Button type="submit" variant="primary" size="md">Subscribe</Button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FINAL CTA
+  ========================================================= -->
+  <section class="py-28 px-5 md:px-16" aria-labelledby="cta-heading">
+    <div class="max-w-4xl mx-auto">
+      <div class="glass-panel rounded-[2rem] p-12 md:p-20 text-center relative overflow-hidden border border-primary/10 shadow-[0_0_80px_rgba(0,102,255,0.07)] reveal-on-scroll">
+
+        <!-- Decorative elements -->
+        <div class="absolute top-0 right-0 w-72 h-72 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" aria-hidden="true"></div>
+        <div class="absolute bottom-0 left-0 w-72 h-72 bg-secondary/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" aria-hidden="true"></div>
+
+        <div class="relative z-10 flex flex-col items-center">
+          <Badge variant="primary" class="mb-6">Private Waitlist Open</Badge>
+          <h2 id="cta-heading" class="font-display font-bold text-on-surface mb-5 leading-tight" style="font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -0.03em;">
+            Ready to research<br/>faster with AI?
+          </h2>
+          <p class="text-on-surface-variant text-lg max-w-lg mx-auto mb-10 leading-relaxed">
+            Join the waitlist to secure early private beta access and lifetime adopter pricing.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <Button href="/get-access" variant="primary" size="lg">
+              Join Early Access waitlist
+              <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+              </svg>
+            </Button>
+            <Button href="/pricing" variant="ghost" size="lg">
+              View Plans
+            </Button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</Layout>

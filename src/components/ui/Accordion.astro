@@ -1,0 +1,41 @@
+---
+interface Item {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  items: Item[];
+  class?: string;
+}
+
+const { items, class: extraClass = '' } = Astro.props;
+---
+
+<div class={`space-y-3 ${extraClass}`}>
+  {items.map((item, idx) => (
+    <details class="group bg-surface-container-lowest border border-surface-container-high rounded-2xl overflow-hidden">
+      <summary
+        class="flex items-center justify-between gap-4 px-6 py-5 cursor-pointer list-none font-semibold text-on-surface text-base select-none
+          hover:bg-surface-container-low transition-colors duration-150
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        id={`faq-${idx}-summary`}
+      >
+        <span>{item.question}</span>
+        <!-- Animated chevron -->
+        <svg
+          class="w-5 h-5 text-on-surface-variant shrink-0 transition-transform duration-300 group-open:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <div class="px-6 pb-5 pt-1 text-sm text-on-surface-variant leading-relaxed border-t border-surface-container">
+        {item.answer}
+      </div>
+    </details>
+  ))}
+</div>
