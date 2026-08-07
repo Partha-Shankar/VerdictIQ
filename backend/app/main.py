@@ -138,6 +138,18 @@ def create_app() -> FastAPI:
     from app.api.v1.router import api_router
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
+    # ── Root endpoint ─────────────────────────────────────── #
+    @app.get("/", include_in_schema=False)
+    async def root_index() -> dict[str, Any]:
+        return {
+            "name": settings.app_name,
+            "status": "online",
+            "version": settings.app_version,
+            "environment": settings.app_env,
+            "docsUrl": "/api/docs" if settings.is_development else None,
+            "healthUrl": "/health",
+        }
+
     # ── Health check ──────────────────────────────────────── #
     @app.get("/health", tags=["health"], include_in_schema=False)
     async def health_check() -> dict[str, Any]:
