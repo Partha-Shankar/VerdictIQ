@@ -10,6 +10,7 @@ import {
 import { toast } from 'sonner';
 import { researchApi } from '@/lib/api/research.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
+import { API_BASE_URL } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query/queryClient';
 import {
   formatDate, formatRelativeDate, formatSimilarityScore,
@@ -460,7 +461,7 @@ export function ResearchDetailPage() {
                 </div>
               </div>
               <a
-                href={`http://localhost:8000/api/v1/research/${session.id}/document/download`}
+                href={`${API_BASE_URL}/research/${session.id}/document/download`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-xs font-semibold text-primary transition-colors flex-shrink-0"

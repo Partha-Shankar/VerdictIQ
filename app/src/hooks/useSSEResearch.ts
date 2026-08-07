@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { tokenStore } from '@/lib/api/client';
+import { API_BASE_URL, tokenStore } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query/queryClient';
 import type { ResearchStatus, SSEProgressEvent, SSECompleteEvent } from '@/types';
 
@@ -86,7 +86,7 @@ export function useSSEResearch(sessionId: string | null) {
       if (pollRef.current) return;
       pollRef.current = setInterval(async () => {
         try {
-          const res = await fetch(`/api/research/${id}`, {
+          const res = await fetch(`${API_BASE_URL}/research/${id}`, {
             headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` },
           });
           if (!res.ok) return;
@@ -123,7 +123,7 @@ export function useSSEResearch(sessionId: string | null) {
     // Try SSE
     if (typeof EventSource !== 'undefined') {
       const token = tokenStore.get();
-      const url = `/api/research/${sessionId}/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      const url = `${API_BASE_URL}/research/${sessionId}/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
       const es = new EventSource(url);
       esRef.current = es;
 
