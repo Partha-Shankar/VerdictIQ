@@ -40,8 +40,9 @@ dependencies = [
     # AI providers
     "groq>=0.13.0",
 
-    # PDF parsing
+    # PDF & HTML parsing
     "pymupdf>=1.25.0",
+    "beautifulsoup4>=4.12.0",
 
     # Cloud storage
     "boto3>=1.35.0",             # S3-compatible (Cloudflare R2)
