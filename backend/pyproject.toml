@@ -1,0 +1,130 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lawassist-backend"
+version = "0.1.0"
+description = "LawAssist.ai — AI-powered legal research backend for Indian advocates"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # Web framework
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+
+    # Database
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14.0",
+    "asyncpg>=0.30.0",          # async PostgreSQL driver
+    "psycopg2-binary>=2.9.10",  # sync driver for Alembic CLI
+
+    # Caching / task queue
+    "redis>=5.2.0",
+    "celery[redis]>=5.4.0",
+
+    # Auth & security
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
+    "python-multipart>=0.0.19",
+
+    # Validation
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "email-validator>=2.2.0",
+
+    # HTTP client
+    "httpx>=0.28.0",
+    "tenacity>=9.0.0",           # retries with backoff
+
+    # AI providers
+    "groq>=0.13.0",
+
+    # PDF parsing
+    "pymupdf>=1.25.0",
+
+    # Cloud storage
+    "boto3>=1.35.0",             # S3-compatible (Cloudflare R2)
+
+    # Utilities
+    "python-dotenv>=1.0.1",
+    "structlog>=24.4.0",
+    "ulid-py>=1.1.0",
+    "slowapi>=0.1.9",            # rate limiting
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "httpx>=0.28.0",             # test client
+    "factory-boy>=3.3.0",
+    "faker>=33.0.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "types-passlib>=1.7.7",
+    "types-python-jose>=3.3.4",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+# ── Ruff (linting + formatting) ────────────────────────────── #
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "ANN", "S", "B", "A", "COM", "C4", "DTZ", "T20", "RET", "SIM", "ARG", "PTH", "ERA"]
+ignore = [
+    "ANN204",             # __init__ return type
+    "S101",               # assert in tests
+    "S104",               # 0.0.0.0 binding
+    "S105",               # hardcoded token type string checks
+    "B008",               # FastAPI Depends in function defaults
+    "UP042",              # str, Enum inheritance
+    "COM812",             # trailing comma
+    "ERA001",             # commented-out code
+    "N815",               # mixedCase class attributes for API contracts
+    "N818",               # Error suffix for base exception class (AIException)
+    "N803",               # mixedCase function parameters for API route contracts (sessionId)
+    "A002",               # Function argument shadowing builtin (id path param)
+    "ARG001",             # unused function argument in callbacks/structlog processors
+    "ARG002",             # unused method argument in overridden callbacks (e.g. Celery signals)
+]
+unfixable = ["F401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "S", "ARG"]
+"alembic/**" = ["ANN", "INP001"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ── Mypy ──────────────────────────────────────────────────── #
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+exclude = ["alembic/"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+
+# ── Pytest ────────────────────────────────────────────────── #
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short --cov=app --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["*/migrations/*", "*/tests/*"]

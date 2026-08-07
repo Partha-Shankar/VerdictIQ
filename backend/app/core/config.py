@@ -1,0 +1,202 @@
+"""
+Application configuration via Pydantic Settings.
+All values are loaded from environment variables / .env file.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Environment(str, Enum):
+    DEVELOPMENT = "development"
+    STAGING = "staging"
+    PRODUCTION = "production"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # ── Application ───────────────────────────────────────── #
+    app_env: Environment = Environment.DEVELOPMENT
+    app_name: str = "LawAssist.ai"
+    app_version: str = "0.1.0"
+    debug: bool = False
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+    # ── API ───────────────────────────────────────────────── #
+    api_v1_prefix: str = "/api"
+    host: str = "0.0.0.0"
+    port: int = 8000
+    workers: int = 1
+
+    # ── CORS ──────────────────────────────────────────────────── #
+    # Stored as a comma-separated string in .env; parsed into list here
+    # In production, set CORS_ORIGINS to your Cloudflare Pages URL(s) and
+    # Render backend URL, e.g.:
+    #   https://lawassist.pages.dev,https://lawassist-app.pages.dev
+    cors_origins_raw: str = Field(
+        default=(
+            "http://localhost:5173,"
+            "http://localhost:4321,"
+            "http://127.0.0.1:5173,"
+            "http://127.0.0.1:4321"
+        ),
+        alias="CORS_ORIGINS",
+        validation_alias="cors_origins",
+    )
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins_raw.split(",") if o.strip()]
+
+    # ── Trusted Hosts ──────────────────────────────────────────── #
+    # In production, set ALLOWED_HOSTS to your Render service hostname, e.g.:
+    #   lawassist-api.onrender.com
+    # Comma-separated. Wildcards supported: *.onrender.com
+    allowed_hosts_raw: str = Field(
+        default="localhost,127.0.0.1,0.0.0.0",
+        alias="ALLOWED_HOSTS",
+        validation_alias="allowed_hosts",
+    )
+
+    @property
+    def allowed_hosts(self) -> list[str]:
+        return [h.strip() for h in self.allowed_hosts_raw.split(",") if h.strip()]
+
+    # ── JWT ───────────────────────────────────────────────── #
+    jwt_secret_key: str = Field(
+        default="dev_secret_key_change_this_in_production_min32",
+        min_length=32,
+    )
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
+
+    # ── Cookie ────────────────────────────────────────────── #
+    cookie_name: str = "lawassist_rt"  # HTTP-only refresh token cookie
+    cookie_domain: str | None = None
+    cookie_secure: bool = True
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    cookie_path: str = "/"
+
+    # ── Database ──────────────────────────────────────────── #
+    database_url: str = Field(
+        default="sqlite+aiosqlite:///:memory:",
+        description="Async SQLAlchemy URL (asyncpg/sqlite)",
+    )
+    database_url_sync: str = Field(
+        default="sqlite:///:memory:",
+        description="Sync SQLAlchemy URL for Alembic",
+    )
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    db_pool_timeout: int = 30
+    db_echo: bool = False  # SQL logging — only in dev
+
+    @model_validator(mode="after")
+    def set_db_echo(self) -> Settings:
+        if self.app_env == Environment.DEVELOPMENT:
+            object.__setattr__(self, "db_echo", self.debug)
+        return self
+
+    # ── Redis ─────────────────────────────────────────────── #
+    redis_url: str = "redis://localhost:6379/0"
+
+    # ── Celery ────────────────────────────────────────────── #
+    celery_broker_url: str = "redis://localhost:6379/1"
+    celery_result_backend: str = "redis://localhost:6379/2"
+
+    # ── Groq ──────────────────────────────────────────────── #
+    groq_api_key: str = Field(default="gsk_placeholder", min_length=1)
+    groq_primary_model: str = "llama-3.3-70b-versatile"
+    groq_fallback_model: str = "llama-3.1-8b-instant"
+    groq_max_tokens: int = 8192
+    groq_temperature: float = 0.1
+    groq_timeout_seconds: int = 60
+
+    # ── Indian Kanoon ─────────────────────────────────────── #
+    indian_kanoon_api_key: str = Field(default="placeholder_key", min_length=1)
+    indian_kanoon_base_url: str = "https://api.indiankanoon.org"
+    indian_kanoon_rate_limit_per_minute: int = 30
+    indian_kanoon_max_results: int = 20
+
+    # ── Cloudflare R2 ─────────────────────────────────────────── #
+    # Account ID from: https://b34d0c60e9989b238103fdd066b91e4e.r2.cloudflarestorage.com/lawassist
+    r2_account_id: str = "b34d0c60e9989b238103fdd066b91e4e"
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket_name: str = "lawassist"
+    # Public URL for presigned URLs — leave empty to use endpoint_url
+    r2_public_url: str = ""
+
+    @property
+    def r2_endpoint_url(self) -> str:
+        return f"https://{self.r2_account_id}.r2.cloudflarestorage.com"
+
+    # ── Rate Limiting ─────────────────────────────────────────── #
+    rate_limit_default: str = "60/minute"     # Global default (all routes)
+    rate_limit_auth: str = "5/minute"          # Login / register brute-force guard
+    rate_limit_research: str = "10/minute"    # LLM pipeline abuse prevention
+    rate_limit_analytics: str = "30/minute"   # Analytics polling
+
+    # ── Upload Limits ─────────────────────────────────────────── #
+    max_upload_size_bytes: int = 20 * 1024 * 1024   # 20 MB
+    allowed_upload_mime_types: str = "application/pdf"
+
+    # ── Subscription Plans (credits per plan) ─────────────── #
+    plan_free_credits: int = 100
+    plan_pro_credits: int = 150
+    plan_max_credits: int = 800
+    plan_enterprise_credits: int = 9999
+
+    # ── Computed properties ───────────────────────────────── #
+    @property
+    def is_development(self) -> bool:
+        return self.app_env == Environment.DEVELOPMENT
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == Environment.PRODUCTION
+
+    @property
+    def access_token_expire_seconds(self) -> int:
+        return self.access_token_expire_minutes * 60
+
+    @property
+    def refresh_token_expire_seconds(self) -> int:
+        return self.refresh_token_expire_days * 24 * 60 * 60
+
+    def plan_credits(self, plan: str) -> int:
+        """Return the credit allowance for a given plan name."""
+        mapping = {
+            "free": 100,
+            "trial": 100,
+            "pro": self.plan_pro_credits,
+            "max": self.plan_max_credits,
+            "enterprise": self.plan_enterprise_credits,
+        }
+        return mapping.get(plan, 100)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """
+    Return a cached Settings instance.
+    Use FastAPI's Depends(get_settings) to inject into endpoints.
+    """
+    return Settings()
+
+
+# Module-level convenience — use `settings.x` anywhere in the app
+settings: Settings = get_settings()

@@ -5,18 +5,18 @@ import Button from '../components/ui/Button.astro';
 
 const plans = [
   {
-    name: 'Free',
-    description: 'For independent legal research and evaluation.',
+    name: 'Trial',
+    description: 'Get started instantly with 100 AI research credits upon sign-up.',
     monthlyPrice: 0,
     annualPrice: 0,
     color: 'outline',
     features: [
-      '5 AI case searches / month',
-      'Basic judgment summaries',
-      'Search history tracking',
-      'Saved cases (up to 5)',
+      '100 AI research credits on registration',
+      'Credits decrease as you perform searches',
+      'Supreme Court & High Court search index',
+      'Ratio decidendi & issue extraction',
     ],
-    cta: 'Start Free',
+    cta: 'Start Trial',
     ctaVariant: 'outline',
   },
   {
@@ -44,7 +44,7 @@ const plans = [
     featured: true,
     features: [
       '800 AI case searches / month',
-      'Priority waitlist queue',
+      'Priority customer support',
       'Shared folders & search history',
       'Saved cases (unlimited)',
       'Priority onboarding & support',
@@ -62,7 +62,7 @@ const plans = [
       'Custom monthly searches',
       'Dedicated database instances',
       'Priority support & onboarding',
-      'Early access to Phase 2 (OCR)',
+      'OCR & PDF Analysis included',
       'Direct feedback program access',
     ],
     cta: 'Talk to Founders',
@@ -71,20 +71,20 @@ const plans = [
 ];
 
 const featureMatrix = [
-  { feature: 'AI Case Searches', free: '5 / mo', pro: '150 / mo', firm: '800 / mo', enterprise: 'Custom' },
+  { feature: 'AI Case Searches', free: '100 Credits (Trial)', pro: '150 / mo', firm: '800 / mo', enterprise: 'Custom' },
   { feature: 'Search Coverage', free: 'Supreme & High Courts', pro: 'Supreme & High Courts', firm: 'Supreme & High Courts', enterprise: 'Full index + custom dockets' },
   { feature: 'Case Upload Type', free: 'Plain text facts', pro: 'Plain text + PDFs', firm: 'Plain text + PDFs', enterprise: 'Plain text + PDFs' },
   { feature: 'Judgment Summaries', free: 'Basic overview', pro: 'Full dynamic summaries', firm: 'Full dynamic summaries', enterprise: 'Full dynamic summaries' },
   { feature: 'Saved Cases Limit', free: '5 cases', pro: '50 cases', firm: 'Unlimited', enterprise: 'Unlimited' },
   { feature: 'Search History', free: '10 queries', pro: 'Unlimited', firm: 'Unlimited (Shared)', enterprise: 'Unlimited (Shared)' },
-  { feature: 'Early Access features', free: '—', pro: '—', firm: 'Priority waitlist', enterprise: 'Instant activation' },
+  { feature: 'Onboarding Support', free: 'Self-serve', pro: 'Standard', firm: 'Priority', enterprise: 'Instant setup' },
   { feature: 'Customer Support', free: 'Self-serve', pro: 'Email support', proColor: 'outline', firm: 'Priority support', enterprise: 'Dedicated onboarding' },
 ];
 ---
 
 <Layout
   title="Pricing — Transparent Plans for LawAssist.ai"
-  description="Choose a plan that aligns with your chambers' research needs. Early waitlist subscribers secure lifetime beta pricing."
+  description="Choose a plan that aligns with your chambers' research needs. Get instant access to AI legal research for Indian law."
 >
 
   <!-- =========================================================
@@ -100,9 +100,17 @@ const featureMatrix = [
       >
         Choose Your <span class="text-primary">Research Tier</span>
       </h1>
-      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto mb-12">
+      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto mb-6">
         Simple, predictable pricing for Indian advocates. All plans feature baseline AI case understanding.
       </p>
+
+      <div class="mb-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/8 border border-primary/20 text-sm text-on-surface">
+        <span class="font-medium text-on-surface-variant">Already purchased a plan?</span>
+        <a href="/login" class="font-semibold text-primary hover:underline inline-flex items-center gap-1">
+          Sign in to your account &rarr;
+        </a>
+      </div>
+
 
       <!-- Toggle Switch matching Stitch specification -->
       <div class="inline-flex items-center gap-4 bg-surface-container-low p-2 rounded-full glass-panel mx-auto select-none">
@@ -163,7 +171,7 @@ const featureMatrix = [
             </div>
 
             <Button
-              href={name === 'Enterprise' ? '/get-access?type=enterprise' : '/get-access'}
+              href={name === 'Enterprise' ? '/contact' : '/register'}
               variant={featured ? 'primary' : ctaVariant as any}
               fullWidth={true}
               size="md"
@@ -232,10 +240,11 @@ const featureMatrix = [
       </div>
       <div class="space-y-3 reveal-on-scroll">
         {[
-          { q: 'Do I need a credit card to join the waitlist?', a: 'No. Registering for early access is completely free and requires only basic professional details. No card information is collected.' },
-          { q: 'How does the annual billing discount work?', a: 'When we launch public subscriptions, opting for annual billing will provide a 20% discount across Pro and Max plans, billed upfront.' },
+          { q: 'How do Trial Plan credits work?', a: 'Every advocate receives 100 AI research credits immediately upon registration. Credits decrease with each search query performed. Once your trial credits expire, you can upgrade to a Pro or Max plan to continue.' },
+          { q: 'Can I change or cancel my plan later?', a: 'Yes. You can upgrade, downgrade, or update your subscription plan at any time directly from your account settings.' },
+          { q: 'How does the annual billing discount work?', a: 'Opting for annual billing provides a 20% discount across Pro and Max plans, billed upfront.' },
           { q: 'What is a shared folder?', a: 'Under the Max plan, multiple advocates within a chamber can collaborate on search histories, save references to a shared bookmark board, and coordinate research files.' },
-          { q: 'How secure is my data?', a: 'Extremely secure. We run on zero-retention architectures, encrypting all dockets at rest (AES-256) and in transit (TLS 1.3). Your pleadings are never used to train LLMs.' },
+          { q: 'How secure is my data?', a: 'Extremely secure. We run on zero-retention architectures, encrypting all dockets at rest (AES-256) and in transit (TLS 1.3). Your pleadings are never used to train shared LLMs.' },
         ].map(({ q, a }) => (
           <details class="group bg-surface-container-lowest border border-surface-container-high rounded-2xl overflow-hidden">
             <summary class="flex items-center justify-between gap-4 px-6 py-5 cursor-pointer list-none font-semibold text-on-surface text-sm select-none hover:bg-surface-container-low transition-colors">

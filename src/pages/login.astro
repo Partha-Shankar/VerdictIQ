@@ -1,0 +1,52 @@
+---
+/**
+ * Astro login page — thin shell that redirects to the React app's /auth/login.
+ * 
+ * Why keep this in Astro?  So that the marketing site's /login URL works correctly
+ * and shares the same Layout wrapper, nav, and meta tags. The actual form lives
+ * in the React app served at /app/ (or a separate port in dev).
+ */
+const APP_BASE = import.meta.env.PUBLIC_APP_URL ?? (
+  import.meta.env.DEV ? 'http://localhost:5173' : '/app'
+);
+
+// In production: both sites share the same domain via reverse-proxy rewrites.
+// /login       → Astro  (this page — instant JS redirect)
+// /app/*       → React  (Vite build at /app)
+// /api/*       → FastAPI
+
+const sessionExpired = Astro.url.searchParams.get('session') === 'expired';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — LawAssist.ai</title>
+  <meta name="description" content="Sign in to your LawAssist.ai account to start AI-powered legal research." />
+  <meta name="robots" content="noindex, nofollow" />
+
+  <!-- Immediate redirect to React app's auth route -->
+  <script define:vars={{ APP_BASE, sessionExpired }}>
+    const dest = APP_BASE + '/auth/login' + (sessionExpired ? '?session=expired' : '');
+    // Use replace() so back button returns to marketing site, not this page
+    window.location.replace(dest);
+  </script>
+
+  <!-- Fallback noscript link -->
+</head>
+<body style="background:#f8f9fb;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui,sans-serif;">
+  <div style="text-align:center;padding:2rem;">
+    <p style="color:#6b7280;font-size:0.875rem;margin-bottom:1rem;">Redirecting to sign in…</p>
+    <a href={`${APP_BASE}/auth/login`} style="color:#0050cb;font-weight:600;font-size:0.875rem;text-decoration:none;">
+      Click here if you are not redirected →
+    </a>
+    {sessionExpired && (
+      <p style="margin-top:1rem;color:#dc2626;font-size:0.875rem;font-weight:500;">
+        Your session has expired. Please sign in again.
+      </p>
+    )}
+  </div>
+</body>
+</html>

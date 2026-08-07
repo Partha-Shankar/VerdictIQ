@@ -68,7 +68,7 @@ const faqItems = [
   },
   {
     question: 'What is the pricing model?',
-    answer: 'We offer Free, Pro, Max, and Enterprise tiers. Early waitlist signups secure lifetime beta pricing once public subscriptions launch.',
+    answer: 'We offer Free, Pro, Max, and Enterprise tiers. Simply sign up for your preferred plan to get instant access to the LawAssist AI workbench.',
   },
   {
     question: 'Can my junior associates access my search history?',
@@ -76,15 +76,15 @@ const faqItems = [
   },
   {
     question: 'Can I search for district court judgments?',
-    answer: 'District court indexes are planned for future phases (Phase 5). Phase 1 covers the Supreme Court and High Courts of India.',
+    answer: 'LawAssist.ai currently indexing covers the Supreme Court and High Courts of India.',
   },
   {
-    question: 'What happens after I join the waitlist?',
-    answer: 'You will receive a confirmation email. We release private beta slots in weekly cohorts based on waitlist queues, offering onboarding walkthroughs to active testers.',
+    question: 'How quickly can I access the platform?',
+    answer: 'Access is instant. Once you register your account and choose a plan, you can immediately begin inputting case facts and extracting precedents.',
   },
   {
     question: 'How do I get in touch with the founders?',
-    answer: 'You can email Aravind and Meera directly at founders@lawassist.ai or use our contact form for inquiries.'
+    answer: 'You can email founders Shishir Rao (raoshishira@gmail.com) and Partha Shankar (parthashankaer21@gmail.com) directly or use our contact page.'
   }
 ];
 
@@ -210,12 +210,7 @@ const practiceAreas = [
 
       <!-- Text block -->
       <div class="lg:col-span-7 flex flex-col justify-center">
-        <div class="reveal-on-scroll">
-          <Badge variant="primary" class="mb-6">
-            <span class="w-1.5 h-1.5 rounded-full bg-primary inline-block mr-1.5 animate-pulse"></span>
-            Private Beta Opening Soon
-          </Badge>
-        </div>
+
 
         <h1
           id="hero-heading"
@@ -234,7 +229,7 @@ const practiceAreas = [
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 reveal-on-scroll" style="transition-delay: 180ms;">
           <!-- Primary pill CTA -->
           <a
-            href="/get-access"
+            href="/register"
             class="group inline-flex items-center gap-3 bg-surface-container-lowest rounded-full py-2 pl-2 pr-6
               shadow-[0_4px_20px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,80,203,0.08)]
               border border-surface-container-high
@@ -246,7 +241,7 @@ const practiceAreas = [
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
               </svg>
             </span>
-            <span class="font-semibold text-sm text-on-surface">Request Waitlist Access</span>
+            <span class="font-semibold text-sm text-on-surface">Get Started Now</span>
           </a>
 
           <a
@@ -344,8 +339,7 @@ const practiceAreas = [
   <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/30" aria-labelledby="problem-heading">
     <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
       <div class="reveal-on-scroll">
-        <Badge variant="secondary" class="mb-4">The Problem</Badge>
-        <h2 id="problem-heading" class="font-display font-bold text-on-surface mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
+        <h2 id="howitworks-heading" class="font-display font-bold text-on-surface text-3xl md:text-4xl mb-4" style="letter-spacing: -0.02em;">
           How Advocates Research Today
         </h2>
         <p class="text-on-surface-variant text-sm leading-relaxed mb-8">
@@ -509,8 +503,7 @@ const practiceAreas = [
       
       <!-- Document Types -->
       <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 reveal-on-scroll">
-        <Badge variant="primary" class="mb-4">Document Support</Badge>
-        <h3 class="font-display font-bold text-2xl text-on-surface mb-3">Supported Pleadings</h3>
+        <h3 class="font-display font-bold text-2xl md:text-3xl text-on-surface mb-4">Supported Pleadings</h3>
         <p class="text-sm text-on-surface-variant leading-relaxed mb-6">
           Phase 1 supports text parsing for standard court documents. Scanned PDFs and OCR processing belong to Phase 2.
         </p>
@@ -535,8 +528,7 @@ const practiceAreas = [
 
       <!-- Court Coverage -->
       <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 reveal-on-scroll" style="transition-delay: 100ms;">
-        <Badge variant="secondary" class="mb-4">Database Index</Badge>
-        <h3 class="font-display font-bold text-2xl text-on-surface mb-3">Search Coverage</h3>
+        <h3 class="font-display font-bold text-2xl md:text-3xl text-on-surface mb-4">Search Coverage</h3>
         <p class="text-sm text-on-surface-variant leading-relaxed mb-6">
           Research is conducted across the primary Indian judicial dockets indexed on Indian Kanoon.
         </p>
@@ -620,8 +612,7 @@ const practiceAreas = [
     <div class="max-w-screen-xl mx-auto">
 
       <div class="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
-        <Badge variant="secondary" class="mb-4">Practice Focus</Badge>
-        <h2 id="usecases-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+        <h2 id="problem-heading" class="font-display font-bold text-on-surface mb-5" style="font-size: clamp(2rem, 4vw, 3.25rem); letter-spacing: -0.03em;">
           Built for Every Chambers
         </h2>
         <p class="text-on-surface-variant text-lg leading-relaxed">
@@ -681,8 +672,7 @@ const practiceAreas = [
     <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
 
       <div class="reveal-on-scroll">
-        <Badge class="mb-6 bg-white/10 text-white/70">Data Protocols</Badge>
-        <h2 id="security-heading" class="font-display font-bold text-white mb-5" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
+        <h2 id="security-heading" class="font-display font-bold text-white mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
           Private Container Security
         </h2>
         <p class="text-surface-dim text-lg leading-relaxed mb-10">
@@ -784,7 +774,6 @@ const practiceAreas = [
     <div class="max-w-3xl mx-auto">
 
       <div class="text-center mb-14 reveal-on-scroll">
-        <Badge variant="default" class="mb-4">FAQ</Badge>
         <h2 id="faq-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
           Frequently Asked Questions
         </h2>
@@ -851,12 +840,11 @@ const practiceAreas = [
   ========================================================= -->
   <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="newsletter-heading">
     <div class="max-w-screen-md mx-auto text-center reveal-on-scroll">
-      <Badge variant="primary" class="mb-4">Stay Informed</Badge>
       <h2 id="newsletter-heading" class="font-display font-bold text-on-surface mb-4 text-3xl" style="letter-spacing: -0.02em;">
-        Waitlist Status & Product Updates
+        Product Updates & Legal Tech Insights
       </h2>
       <p class="text-on-surface-variant text-sm mb-8 max-w-md mx-auto">
-        Subscribe to receive weekly updates on model parameters, private beta queues, and engineering articles.
+        Subscribe to receive weekly updates on model parameters, legal research features, and engineering articles.
       </p>
       <form id="newsletter-form" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
         <input
@@ -885,22 +873,21 @@ const practiceAreas = [
         <div class="absolute bottom-0 left-0 w-72 h-72 bg-secondary/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" aria-hidden="true"></div>
 
         <div class="relative z-10 flex flex-col items-center">
-          <Badge variant="primary" class="mb-6">Private Waitlist Open</Badge>
-          <h2 id="cta-heading" class="font-display font-bold text-on-surface mb-5 leading-tight" style="font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -0.03em;">
+          <h2 id="cta-heading" class="font-display font-bold text-on-surface mb-6 leading-tight" style="font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -0.03em;">
             Ready to research<br/>faster with AI?
           </h2>
           <p class="text-on-surface-variant text-lg max-w-lg mx-auto mb-10 leading-relaxed">
-            Join the waitlist to secure early private beta access and lifetime adopter pricing.
+            LawAssist.ai is fully launched. Sign in or register now to start analyzing case facts and retrieving precedents.
           </p>
           <div class="flex flex-col sm:flex-row items-center gap-4">
-            <Button href="/get-access" variant="primary" size="lg">
-              Join Early Access waitlist
+            <Button href="/register" variant="primary" size="lg">
+              Get Started Now
               <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
               </svg>
             </Button>
-            <Button href="/pricing" variant="ghost" size="lg">
-              View Plans
+            <Button href="/login" variant="ghost" size="lg">
+              Sign In
             </Button>
           </div>
         </div>

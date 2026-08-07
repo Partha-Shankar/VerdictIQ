@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
 import Button from '../components/ui/Button.astro';
 import Input from '../components/ui/Input.astro';
 
@@ -11,8 +10,8 @@ const breadcrumbItems = [
 ---
 
 <Layout
-  title="Contact Us — Inquiries & Support"
-  description="Reach out to the LawAssist.ai team. Contact us for private beta support, waitlist status, or media inquiries."
+  title="Contact Us — LawAssist.ai Founders & Engineering"
+  description="Reach out to the LawAssist.ai founders and engineering team for customer support, enterprise integration, or inquiries."
   breadcrumbItems={breadcrumbItems}
 >
 
@@ -20,24 +19,22 @@ const breadcrumbItems = [
     
     <!-- Left: Info -->
     <div class="reveal-on-scroll">
-      <Badge variant="primary" class="mb-6">Get in Touch</Badge>
       <h1 class="font-display font-bold text-on-surface mb-5 leading-tight" style="font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: -0.03em;">
         We'd love to hear<br/>
         <span class="text-primary">From You.</span>
       </h1>
       <p class="text-on-surface-variant text-lg leading-relaxed mb-10">
-        Have questions about our public roadmap, private beta queue, or model security? Drop us a line. We reply within one business day.
+        Have questions about our AI search engine, platform subscription, or custom chamber integration? Drop us a line. We reply directly to every advocate query.
       </p>
 
       <div class="space-y-6">
         {[
-          { label: 'General & Support Email', val: 'support@lawassist.ai' },
-          { label: 'Founders Direct', val: 'founders@lawassist.ai' },
-          { label: 'Office Address', val: 'New Delhi, India (Hybrid Startup)' }
+          { label: 'Shishir Rao (Founder & Product)', val: 'raoshishira@gmail.com' },
+          { label: 'Partha Shankar (Founder & AI)', val: 'parthashankaer21@gmail.com' },
         ].map(item => (
           <div>
             <span class="text-xs font-bold text-outline uppercase tracking-wider block mb-1">{item.label}</span>
-            <span class="text-base font-semibold text-on-surface">{item.val}</span>
+            <a href={`mailto:${item.val}`} class="text-base font-semibold text-primary hover:underline">{item.val}</a>
           </div>
         ))}
       </div>

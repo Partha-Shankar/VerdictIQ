@@ -58,22 +58,29 @@ const currentPath = Astro.url.pathname;
       </ul>
 
       <!-- CTA + Mobile Toggle -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
         <a
           href="/research-lab"
-          class="hidden md:inline-flex items-center text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2 py-1"
+          class="hidden lg:inline-flex items-center text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2 py-1"
         >
           Research Lab
         </a>
         <a
-          href="/get-access"
+          href="/login"
+          class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-on-surface bg-surface-container/60 hover:bg-surface-container hover:text-primary transition-all duration-200 rounded-full border border-surface-container-high/80 hover:border-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          title="Sign in to your LawAssist account"
+        >
+          Sign In
+        </a>
+        <a
+          href="/register"
           class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-on-primary bg-primary rounded-full
             hover:bg-primary-hover active:scale-95
             transition-all duration-200 shadow-[0_2px_8px_rgba(0,80,203,0.25)]
             hover:shadow-[0_4px_16px_rgba(0,80,203,0.35)]
             outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
-          Get Access
+          Get Started Now
         </a>
 
         <!-- Mobile hamburger -->
@@ -125,12 +132,18 @@ const currentPath = Astro.url.pathname;
       >
         Research Lab
       </a>
-      <div class="pt-2 mt-2 border-t border-surface-container">
+      <div class="pt-2 mt-2 border-t border-surface-container flex flex-col gap-2">
         <a
-          href="/get-access"
+          href="/login"
+          class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-surface bg-surface-container hover:bg-surface-container-high rounded-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Sign In (Existing Members)
+        </a>
+        <a
+          href="/register"
           class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-primary bg-primary rounded-xl hover:bg-primary-hover transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          Get Access
+          Get Started Now
         </a>
       </div>
     </nav>

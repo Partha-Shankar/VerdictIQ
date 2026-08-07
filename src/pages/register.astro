@@ -1,0 +1,27 @@
+---
+const APP_BASE = import.meta.env.PUBLIC_APP_URL ?? (
+  import.meta.env.DEV ? 'http://localhost:5173' : '/app'
+);
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — LawAssist.ai</title>
+  <meta name="description" content="Create your LawAssist.ai account and start AI-powered legal research for Indian advocates." />
+  <meta name="robots" content="noindex, nofollow" />
+  <script define:vars={{ APP_BASE }}>
+    window.location.replace(APP_BASE + '/auth/register');
+  </script>
+</head>
+<body style="background:#f8f9fb;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui,sans-serif;">
+  <div style="text-align:center;padding:2rem;">
+    <p style="color:#6b7280;font-size:0.875rem;margin-bottom:1rem;">Redirecting to registration…</p>
+    <a href={`${APP_BASE}/auth/register`} style="color:#0050cb;font-weight:600;font-size:0.875rem;text-decoration:none;">
+      Click here if you are not redirected →
+    </a>
+  </div>
+</body>
+</html>

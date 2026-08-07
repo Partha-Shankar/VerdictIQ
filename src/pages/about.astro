@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
 import Card from '../components/ui/Card.astro';
 import Button from '../components/ui/Button.astro';
 
@@ -21,7 +20,6 @@ const breadcrumbItems = [
   ========================================================= -->
   <section class="pt-36 pb-20 px-5 md:px-16 text-center" aria-labelledby="about-heading">
     <div class="max-w-4xl mx-auto reveal-on-scroll">
-      <Badge variant="primary" class="mb-5">Our Mission</Badge>
       <h1
         id="about-heading"
         class="font-display font-bold text-on-surface mb-6 leading-tight"
@@ -44,7 +42,6 @@ const breadcrumbItems = [
   <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="story-heading">
     <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
       <div class="reveal-on-scroll">
-        <Badge variant="secondary" class="mb-4">Why We Started</Badge>
         <h2 id="story-heading" class="font-display font-bold text-on-surface mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
           The Hour-Loss in Indian Advocacy
         </h2>
@@ -90,37 +87,39 @@ const breadcrumbItems = [
   <section class="py-20 px-5 md:px-16" aria-labelledby="team-heading">
     <div class="max-w-screen-xl mx-auto">
       <div class="text-center max-w-2xl mx-auto mb-16 reveal-on-scroll">
-        <Badge variant="tertiary" class="mb-4">The Founders</Badge>
         <h2 id="team-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Built by Engineers and Advocates
+          Built by Software & AI Engineers
         </h2>
-        <p class="text-on-surface-variant mt-3">We are a lean, pre-launch startup combining deep machine learning expertise with active court practice.</p>
+        <p class="text-on-surface-variant mt-3">We are a dedicated tech team combining deep machine learning expertise with high-performance software engineering for Indian advocates.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto reveal-stagger">
         {[
           {
-            name: 'Aravind K. Sharma',
-            role: 'Co-Founder & Chief Architect',
-            bio: 'Former ML researcher. Specialized in domain-specific retrieval-augmented generation (RAG) and open-source LLM alignment.',
-            initials: 'AS',
+            name: 'Shishir Rao',
+            role: 'Founder & Product Architect',
+            email: 'raoshishira@gmail.com',
+            bio: 'Software engineer specializing in domain-specific product architecture, user interfaces, and high-performance search systems.',
+            initials: 'SR',
             color: 'bg-primary'
           },
           {
-            name: 'Meera G. Swaminathan',
-            role: 'Co-Founder & Legal Counsel',
-            bio: 'Advocate at the High Court of Madras. Focused on civil litigation, commercial disputes, and constitutional law research.',
-            initials: 'MS',
+            name: 'Partha Shankar',
+            role: 'Founder & AI Systems Engineer',
+            email: 'parthashankaer21@gmail.com',
+            bio: 'AI systems engineer focused on retrieval-augmented generation (RAG), vector embeddings, and large language model inference.',
+            initials: 'PS',
             color: 'bg-secondary'
           }
-        ].map(({ name, role, bio, initials, color }) => (
+        ].map(({ name, role, email, bio, initials, color }) => (
           <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 flex items-start gap-5">
             <div class={`w-14 h-14 ${color} rounded-2xl flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-md`}>
               {initials}
             </div>
             <div>
               <h3 class="font-display font-semibold text-lg text-on-surface">{name}</h3>
-              <p class="text-xs text-primary font-bold uppercase tracking-wider mt-0.5 mb-3">{role}</p>
+              <p class="text-xs text-primary font-bold uppercase tracking-wider mt-0.5 mb-1">{role}</p>
+              <a href={`mailto:${email}`} class="text-xs text-on-surface-variant hover:text-primary transition-colors mb-3 block">{email}</a>
               <p class="text-sm text-on-surface-variant leading-relaxed">{bio}</p>
             </div>
           </div>
@@ -135,14 +134,14 @@ const breadcrumbItems = [
   <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50">
     <div class="max-w-2xl mx-auto text-center reveal-on-scroll">
       <h2 class="font-display font-bold text-on-surface mb-5 text-3xl" style="letter-spacing: -0.02em;">
-        Shape the future of legal tech in India
+        Transform Your Legal Research Today
       </h2>
       <p class="text-on-surface-variant mb-8 leading-relaxed">
-        We are currently in private beta and actively refining our models with feedback from practicing Indian advocates. Secure your spot in the early access program today.
+        LawAssist.ai is fully launched and live. Create your account, choose your research plan, and instantly query Supreme Court and High Court precedents.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
-        <Button href="/get-access" variant="primary" size="lg">Join Waitlist</Button>
-        <Button href="/roadmap" variant="outline" size="lg">View Public Roadmap</Button>
+        <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
+        <Button href="/login" variant="outline" size="lg">Sign In to Account</Button>
       </div>
     </div>
   </section>
