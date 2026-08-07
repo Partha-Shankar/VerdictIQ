@@ -53,6 +53,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         debug=settings.debug,
     )
 
+    # Initialize DB tables automatically on startup
+    try:
+        import app.models  # noqa: F401
+        from app.db.base import Base
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("Database tables initialized successfully")
+    except Exception as exc:
+        logger.warning("Database initialization failed", error=str(exc))
+
     # Initialize Redis connection pool
     try:
         await init_redis()
