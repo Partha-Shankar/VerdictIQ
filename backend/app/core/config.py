@@ -92,11 +92,11 @@ class Settings(BaseSettings):
 
     # ── Database ──────────────────────────────────────────── #
     database_url: str = Field(
-        default="sqlite+aiosqlite:///:memory:",
+        default="sqlite+aiosqlite:///./lawassist.db",
         description="Async SQLAlchemy URL (asyncpg/sqlite)",
     )
     database_url_sync: str = Field(
-        default="sqlite:///:memory:",
+        default="sqlite:///./lawassist.db",
         description="Sync SQLAlchemy URL for Alembic",
     )
     db_pool_size: int = 10
@@ -105,9 +105,12 @@ class Settings(BaseSettings):
     db_echo: bool = False  # SQL logging — only in dev
 
     @model_validator(mode="after")
-    def set_db_echo(self) -> Settings:
+    def set_production_defaults(self) -> Settings:
         if self.app_env == Environment.DEVELOPMENT:
             object.__setattr__(self, "db_echo", self.debug)
+        if self.app_env == Environment.PRODUCTION:
+            object.__setattr__(self, "cookie_samesite", "none")
+            object.__setattr__(self, "cookie_secure", True)
         return self
 
     # ── Redis ─────────────────────────────────────────────── #

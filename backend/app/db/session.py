@@ -5,6 +5,7 @@ SQLAlchemy 2.0 async engine and session factory.
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
+from typing import Any
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -26,16 +27,22 @@ db_url = settings.database_url
 if "?" in db_url:
     db_url = db_url.split("?")[0]
 
-engine = create_async_engine(
-    db_url,
-    echo=settings.db_echo,
-    future=True,
-    pool_pre_ping=True,          # detect stale connections
-    pool_size=settings.db_pool_size,
-    max_overflow=settings.db_max_overflow,
-    pool_timeout=settings.db_pool_timeout,
-    connect_args={"ssl": True} if "neon.tech" in settings.database_url else {},
-)
+is_sqlite = "sqlite" in db_url
+engine_kwargs: dict[str, Any] = {
+    "echo": settings.db_echo,
+    "future": True,
+}
+if not is_sqlite:
+    engine_kwargs.update({
+        "pool_pre_ping": True,
+        "pool_size": settings.db_pool_size,
+        "max_overflow": settings.db_max_overflow,
+        "pool_timeout": settings.db_pool_timeout,
+    })
+if "neon.tech" in db_url:
+    engine_kwargs["connect_args"] = {"ssl": True}
+
+engine = create_async_engine(db_url, **engine_kwargs)
 
 # ── Session factory ────────────────────────────────────────── #
 AsyncSessionLocal = async_sessionmaker(
