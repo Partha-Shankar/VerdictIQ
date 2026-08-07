@@ -445,16 +445,29 @@ export function ResearchDetailPage() {
 
           {/* PDF document */}
           {session.uploadedDocument && (
-            <div className="card-surface rounded-xl p-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <FileText size={16} className="text-primary" />
+            <div className="card-surface rounded-xl p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <FileText size={16} className="text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-on-surface truncate">
+                    {session.uploadedDocument.fileName}
+                  </p>
+                  <p className="text-xs text-on-surface-variant">
+                    PDF document • {(session.uploadedDocument.fileSize / 1024).toFixed(0)} KB
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-on-surface truncate">
-                  {session.uploadedDocument.fileName}
-                </p>
-                <p className="text-xs text-on-surface-variant">PDF upload</p>
-              </div>
+              <a
+                href={`http://localhost:8000/api/v1/research/${session.id}/document/download`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-xs font-semibold text-primary transition-colors flex-shrink-0"
+              >
+                <ExternalLink size={13} />
+                Open PDF
+              </a>
             </div>
           )}
 

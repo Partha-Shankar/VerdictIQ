@@ -220,7 +220,7 @@ class ResearchSession(UUIDMixin, TimestampMixin, Base):
                 "fileSize": doc.file_size,
                 "mimeType": doc.mime_type,
                 "uploadedAt": doc.created_at.isoformat() if doc.created_at else "",
-                "storageUrl": f"/api/documents/{doc.id}/download",
+                "storageUrl": f"/api/v1/research/{self.id}/document/download",
                 "extractedText": doc.extracted_text,
             }
 

@@ -11,6 +11,7 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
@@ -173,6 +174,33 @@ async def get_research_session(
         )
 
     return ResearchSessionDetailSchema.model_validate(session.to_dict())
+
+
+@router.get(
+    "/{sessionId}/document/download",
+    summary="Get presigned Cloudflare R2 URL for uploaded PDF document",
+)
+async def download_research_document(
+    sessionId: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    storage_service: StorageService = Depends(get_storage_service),
+) -> RedirectResponse:
+    """Redirect to temporary presigned Cloudflare R2 GET URL for uploaded PDF."""
+    session = await ResearchSession.get_by_id_and_user(
+        db,
+        session_id=sessionId,
+        user_id=current_user.id,
+    )
+    if session is None or not session.uploaded_document:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Uploaded document not found for this research session",
+        )
+
+    doc = session.uploaded_document
+    url = storage_service.generate_presigned_url(doc.storage_key, expiration_seconds=3600)
+    return RedirectResponse(url=url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 
 @router.get(
