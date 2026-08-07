@@ -37,7 +37,11 @@ export function LoginPage() {
 
   const onSubmit = async (values: LoginFormValues) => {
     try {
-      await login(values);
+      await login({
+        email: values.email,
+        password: values.password,
+        rememberMe: values.rememberMe,
+      });
       toast.success('Welcome back!');
       navigate(from, { replace: true });
     } catch (err) {

@@ -139,9 +139,19 @@ def create_app() -> FastAPI:
             error=str(exc),
             exc_info=True,
         )
+        origin = request.headers.get("origin")
+        response_headers: dict[str, str] = {}
+        if origin:
+            response_headers["Access-Control-Allow-Origin"] = origin
+            response_headers["Access-Control-Allow-Credentials"] = "true"
+
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"message": "An internal server error occurred"},
+            content={
+                "message": "An internal server error occurred",
+                "detail": str(exc),
+            },
+            headers=response_headers,
         )
 
     # ── Routers ───────────────────────────────────────────── #

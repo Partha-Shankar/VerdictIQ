@@ -5,6 +5,7 @@ All values are loaded from environment variables / .env file.
 
 from __future__ import annotations
 
+import sys
 from enum import Enum
 from functools import lru_cache
 from typing import Literal
@@ -92,11 +93,19 @@ class Settings(BaseSettings):
 
     # ── Database ──────────────────────────────────────────── #
     database_url: str = Field(
-        default="sqlite+aiosqlite:///./lawassist.db",
+        default_factory=lambda: (
+            "sqlite+aiosqlite:///" + (
+                "/tmp/lawassist.db" if sys.platform != "win32" else "./lawassist.db"  # noqa: S108
+            )
+        ),
         description="Async SQLAlchemy URL (asyncpg/sqlite)",
     )
     database_url_sync: str = Field(
-        default="sqlite:///./lawassist.db",
+        default_factory=lambda: (
+            "sqlite:///" + (
+                "/tmp/lawassist.db" if sys.platform != "win32" else "./lawassist.db"  # noqa: S108
+            )
+        ),
         description="Sync SQLAlchemy URL for Alembic",
     )
     db_pool_size: int = 10
