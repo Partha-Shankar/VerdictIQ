@@ -1,0 +1,102 @@
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+
+// ── Token store (in-memory — never in localStorage) ────────── //
+let accessToken: string | null = null;
+
+export const tokenStore = {
+  get: () => accessToken,
+  set: (token: string) => { accessToken = token; },
+  clear: () => { accessToken = null; },
+};
+
+// ── Axios instance ─────────────────────────────────────────── //
+export const apiClient = axios.create({
+  baseURL: '/api',           // proxied to FastAPI via Vite config
+  withCredentials: true,     // send HTTP-only refresh token cookie
+  headers: { 'Content-Type': 'application/json' },
+});
+
+// ── Request interceptor: attach Bearer token ───────────────── //
+apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = tokenStore.get();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// ── Track refresh state to prevent infinite loops ──────────── //
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (token: string) => void;
+  reject: (err: unknown) => void;
+}> = [];
+
+function processQueue(error: unknown, token: string | null) {
+  failedQueue.forEach((prom) => {
+    if (error) prom.reject(error);
+    else prom.resolve(token!);
+  });
+  failedQueue = [];
+}
+
+// ── Response interceptor: silent token refresh on 401 ─────── //
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & {
+      _retry?: boolean;
+    };
+
+    // Only attempt refresh on 401, not on the refresh endpoint itself
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      originalRequest.url !== '/auth/refresh' &&
+      originalRequest.url !== '/auth/login'
+    ) {
+      if (isRefreshing) {
+        // Queue request until refresh completes
+        return new Promise<string>((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            return apiClient(originalRequest);
+          })
+          .catch((err) => Promise.reject(err));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const { data } = await apiClient.post<{ accessToken: string }>('/auth/refresh');
+        tokenStore.set(data.accessToken);
+        processQueue(null, data.accessToken);
+        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
+        tokenStore.clear();
+        // Redirect to login — refresh cookie is invalid/expired
+        window.location.href = '/login?session=expired';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// ── Helper to extract error message ───────────────────────── //
+export function extractApiError(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { message?: string; detail?: string } | undefined;
+    return data?.message ?? data?.detail ?? error.message ?? 'An unexpected error occurred';
+  }
+  if (error instanceof Error) return error.message;
+  return 'An unexpected error occurred';
+}

@@ -38,7 +38,7 @@ develop-eggs/
 downloads/
 eggs/
 .eggs/
-lib/
+# lib/ and lib64/ are Python venv patterns — do NOT add here as they break app/src/lib/
 lib64/
 parts/
 sdist/
