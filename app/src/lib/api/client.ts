@@ -10,8 +10,12 @@ export const tokenStore = {
 };
 
 // ── Axios instance ─────────────────────────────────────────── //
+// VITE_API_URL = e.g. https://lawassist-backend-5vfj.onrender.com/api  (set in Cloudflare Pages env)
+// Falls back to /api for local dev (proxied to FastAPI via Vite config)
+const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
+
 export const apiClient = axios.create({
-  baseURL: '/api',           // proxied to FastAPI via Vite config
+  baseURL: BASE_URL,
   withCredentials: true,     // send HTTP-only refresh token cookie
   headers: { 'Content-Type': 'application/json' },
 });
