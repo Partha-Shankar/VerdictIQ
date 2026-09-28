@@ -5,6 +5,12 @@ Uses async SQLite (aiosqlite) in-memory database for fast, isolated test runs.
 
 from __future__ import annotations
 
+import os
+
+# Ensure test environment uses development settings (HTTP cookies, etc.)
+os.environ["APP_ENV"] = "development"
+os.environ["COOKIE_SECURE"] = "false"
+
 from collections.abc import AsyncGenerator
 
 import pytest_asyncio

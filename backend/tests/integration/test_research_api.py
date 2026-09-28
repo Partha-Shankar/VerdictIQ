@@ -57,7 +57,7 @@ async def test_list_research_sessions(
     response = await client.get("/api/research?page=1&limit=10", headers=auth_headers)
     assert response.status_code == 200
     data = response.json()
-    assert "items" in data
+    assert "data" in data
     assert "total" in data
     assert "page" in data
     assert data["page"] == 1

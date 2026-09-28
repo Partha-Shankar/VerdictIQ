@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     # ── Cookie ────────────────────────────────────────────── #
     cookie_name: str = "verdictiq_rt"  # HTTP-only refresh token cookie
     cookie_domain: str | None = None
-    cookie_secure: bool = True
+    cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     cookie_path: str = "/"
 

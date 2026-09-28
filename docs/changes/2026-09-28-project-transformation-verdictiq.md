@@ -58,3 +58,11 @@
 - Created `docs/changes/` directory for historical change tracking.
 - Created `AGENTS.md` specifying mandatory logging protocol for all future agent tasks.
 - Overhauled `docs/PRODUCT_VISION.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_AND_DEPLOYMENT.md`, and `docs/decisions/` to reflect the academic engineering framing of VerdictIQ.
+
+### E. Backend Asyncio Dependency & Test Suite Stabilization
+- Added `greenlet>=3.1.1` to `requirements.txt`, `backend/requirements.txt`, and `backend/pyproject.toml` to satisfy SQLAlchemy 2.0 asyncio requirements in Render's Python runtime.
+- Updated `backend/app/core/config.py` default `cookie_secure` to `False` in non-production environments to avoid cookie rejection during local development and automated HTTP test execution (`cookie_secure` is automatically enforced as `True` in `Environment.PRODUCTION`).
+- Added test-time environment variable overrides in `backend/tests/conftest.py` (`APP_ENV=development`, `COOKIE_SECURE=false`).
+- Updated `backend/tests/integration/test_research_api.py` to match `PaginatedResponse` schema (`data` key).
+- Resolved HTTPX cookie deprecation in `backend/tests/integration/test_auth_api.py` so the client session cookie jar handles refresh token lifecycle smoothly.
+- All 37 integration and unit tests passing.

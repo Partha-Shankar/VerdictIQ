@@ -134,8 +134,8 @@ async def test_refresh_token_flow(client: AsyncClient) -> None:
     }
     reg_res = await client.post("/api/auth/register", json=register_payload)
 
-    # Call /auth/refresh with the cookie received from registration
-    response = await client.post("/api/auth/refresh", cookies=reg_res.cookies)
+    # Call /auth/refresh with the session cookie received from registration
+    response = await client.post("/api/auth/refresh")
     assert response.status_code == 200
     data = response.json()
     assert "accessToken" in data
