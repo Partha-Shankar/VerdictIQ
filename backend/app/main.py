@@ -106,6 +106,12 @@ def create_app() -> FastAPI:
         expose_headers=["X-Request-ID"],
     )
 
+    # ── Request state initialization for rate limiting ────── #
+    @app.middleware("http")
+    async def init_request_state(request: Request, call_next: Any) -> Any:  # noqa: ANN401
+        request.state.view_rate_limit = None
+        return await call_next(request)
+
     # ── Request ID tracing ────────────────────────────────── #
     app.add_middleware(RequestIDMiddleware)
 
