@@ -34,10 +34,14 @@ logger = get_logger(__name__)
 
 
 # ── Rate limiter (shared across all endpoints) ───────────── #
+_storage_uri = "memory://" if (settings.is_production and "localhost" in settings.redis_url) else (
+    settings.redis_url if settings.redis_url.startswith(("redis://", "rediss://")) else "memory://"
+)
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[settings.rate_limit_default],
-    storage_uri=settings.redis_url if settings.redis_url.startswith(("redis://", "rediss://")) else "memory://",
+    storage_uri=_storage_uri,
+    swallow_errors=True,
 )
 
 
@@ -47,7 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Startup and shutdown lifecycle events."""
     configure_logging()
     logger.info(
-        "LawAssist.ai backend starting",
+        "VerdictIQ backend starting",
         env=settings.app_env,
         version=settings.app_version,
         debug=settings.debug,
@@ -71,15 +75,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield  # Application runs here
 
-    logger.info("LawAssist.ai backend shutting down")
+    logger.info("VerdictIQ backend shutting down")
     await close_redis()
 
 
 # ── Application factory ───────────────────────────────────── #
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="LawAssist.ai API",
-        description="AI-powered legal research API for Indian advocates",
+        title="VerdictIQ API",
+        description="AI-powered legal research and precedent analysis API for Indian law",
         version=settings.app_version,
         docs_url="/api/docs" if settings.is_development else None,
         redoc_url="/api/redoc" if settings.is_development else None,
