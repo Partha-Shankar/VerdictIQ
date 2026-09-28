@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     # ── Application ───────────────────────────────────────── #
     app_env: Environment = Environment.DEVELOPMENT
-    app_name: str = "LawAssist.ai"
+    app_name: str = "VerdictIQ"
     app_version: str = "0.1.0"
     debug: bool = False
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
 
     # ── Cookie ────────────────────────────────────────────── #
-    cookie_name: str = "lawassist_rt"  # HTTP-only refresh token cookie
+    cookie_name: str = "verdictiq_rt"  # HTTP-only refresh token cookie
     cookie_domain: str | None = None
     cookie_secure: bool = True
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
@@ -95,7 +95,7 @@ class Settings(BaseSettings):
     database_url: str = Field(
         default_factory=lambda: (
             "sqlite+aiosqlite:///" + (
-                "/tmp/lawassist.db" if sys.platform != "win32" else "./lawassist.db"  # noqa: S108
+                "/tmp/verdictiq.db" if sys.platform != "win32" else "./verdictiq.db"  # noqa: S108
             )
         ),
         description="Async SQLAlchemy URL (asyncpg/sqlite)",
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     database_url_sync: str = Field(
         default_factory=lambda: (
             "sqlite:///" + (
-                "/tmp/lawassist.db" if sys.platform != "win32" else "./lawassist.db"  # noqa: S108
+                "/tmp/verdictiq.db" if sys.platform != "win32" else "./verdictiq.db"  # noqa: S108
             )
         ),
         description="Sync SQLAlchemy URL for Alembic",

@@ -42,8 +42,8 @@ export async function GET(context) {
     <item>
       <title><![CDATA[${post.title}]]></title>
       <description><![CDATA[${post.description}]]></description>
-      <link>${new URL(post.link, context.site || 'https://lawassist.ai').href}</link>
-      <guid>${new URL(post.link, context.site || 'https://lawassist.ai').href}</guid>
+      <link>${new URL(post.link, context.site || 'https://verdictiq.pages.dev').href}</link>
+      <guid>${new URL(post.link, context.site || 'https://verdictiq.pages.dev').href}</guid>
       <pubDate>${post.pubDate.toUTCString()}</pubDate>
     </item>
   `).join('');
@@ -51,10 +51,10 @@ export async function GET(context) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>LawAssist.ai Blog</title>
-    <description>AI-powered legal research assistant built for Indian lawyers.</description>
-    <link>${context.site || 'https://lawassist.ai/'}</link>
-    <atom:link href="${new URL('/rss.xml', context.site || 'https://lawassist.ai/').href}" rel="self" type="application/rss+xml"/>
+    <title>VerdictIQ Blog</title>
+    <description>AI-powered legal research and precedent retrieval assistant for Indian law.</description>
+    <link>${context.site || 'https://verdictiq.pages.dev/'}</link>
+    <atom:link href="${new URL('/rss.xml', context.site || 'https://verdictiq.pages.dev/').href}" rel="self" type="application/rss+xml"/>
     ${itemsXml}
   </channel>
 </rss>`;

@@ -1,7 +1,7 @@
 services:
   # ── Web Service (FastAPI) ──────────────────────────────────
   - type: web
-    name: lawassist-backend
+    name: verdictiq-backend
     env: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
@@ -30,7 +30,7 @@ services:
       - key: R2_ACCOUNT_ID
         value: b34d0c60e9989b238103fdd066b91e4e
       - key: R2_BUCKET_NAME
-        value: lawassist
+        value: verdictiq
       - key: R2_ACCESS_KEY_ID
         sync: false
       - key: R2_SECRET_ACCESS_KEY
@@ -38,7 +38,7 @@ services:
 
   # ── Background Worker (Celery) ────────────────────────────
   - type: worker
-    name: lawassist-celery-worker
+    name: verdictiq-celery-worker
     env: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
@@ -61,7 +61,7 @@ services:
       - key: R2_ACCOUNT_ID
         value: b34d0c60e9989b238103fdd066b91e4e
       - key: R2_BUCKET_NAME
-        value: lawassist
+        value: verdictiq
       - key: R2_ACCESS_KEY_ID
         sync: false
       - key: R2_SECRET_ACCESS_KEY

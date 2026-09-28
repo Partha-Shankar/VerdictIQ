@@ -1,7 +1,7 @@
 {
-  "name": "LawAssist.ai",
-  "short_name": "LawAssist",
-  "description": "AI-powered legal research. Navigate case law with fluid, AI-driven comprehension.",
+  "name": "VerdictIQ",
+  "short_name": "VerdictIQ",
+  "description": "AI-powered legal research. Navigate Indian case law with fluid, AI-driven comprehension.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f9fa",

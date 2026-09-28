@@ -39,7 +39,7 @@ const roadmapPhases = [
 
 <Layout
   title="Intelligence — The Architecture of Indian Legal AI"
-  description="Explore the processing pipeline behind LawAssist.ai: local Qwen parameter extraction, Indian Kanoon API search, and LLM re-ranking."
+  description="Explore the processing pipeline behind VerdictIQ: local parameter extraction, Indian Kanoon API search, and LLM re-ranking."
 >
 
   <!-- =========================================================
@@ -59,7 +59,7 @@ const roadmapPhases = [
         </span>
       </h1>
       <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto mb-10">
-        Discover the workflow powering LawAssist.ai. We combine self-hosted open-source LLMs with real-time statutory indexes to retrieve precedents with absolute precision.
+        Discover the workflow powering VerdictIQ. We combine self-hosted open-source LLMs with real-time statutory indexes to retrieve precedents with absolute precision.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
         <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
@@ -328,7 +328,7 @@ const roadmapPhases = [
             <tr class="border-b-2 border-surface-container-high">
               <th scope="col" class="py-4 px-5 font-display font-semibold text-base text-on-surface w-1/3">Feature</th>
               <th scope="col" class="py-4 px-5 font-display font-semibold text-base text-on-surface-variant opacity-60 w-1/3">Traditional Search</th>
-              <th scope="col" class="py-4 px-5 font-display font-semibold text-base text-primary w-1/3 bg-primary/5 rounded-t-2xl">LawAssist.ai</th>
+              <th scope="col" class="py-4 px-5 font-display font-semibold text-base text-primary w-1/3 bg-primary/5 rounded-t-2xl">VerdictIQ</th>
             </tr>
           </thead>
           <tbody>
@@ -339,11 +339,11 @@ const roadmapPhases = [
               ['Re-ranking Engine', 'Sorted by date or hits only', 'Re-ranked by fact similarity to case facts'],
               ['Interface design', 'Cluttered portals', 'Modern, focused, clean workspace'],
               ['Data Security', 'Shared data indexing', 'Zero-retention data pipeline commitment'],
-            ].map(([feature, legacy, lawassist], i, arr) => (
+            ].map(([feature, legacy, verdictiq], i, arr) => (
               <tr class={`border-b border-surface-container ${i === arr.length - 1 ? 'border-b-0' : ''}`}>
                 <td class="py-4 px-5 font-medium text-on-surface">{feature}</td>
                 <td class="py-4 px-5 text-on-surface-variant">{legacy}</td>
-                <td class={`py-4 px-5 text-on-surface font-medium bg-primary/5 ${i === arr.length - 1 ? 'rounded-b-2xl' : ''}`}>{lawassist}</td>
+                <td class={`py-4 px-5 text-on-surface font-medium bg-primary/5 ${i === arr.length - 1 ? 'rounded-b-2xl' : ''}`}>{verdictiq}</td>
               </tr>
             ))}
           </tbody>
@@ -360,7 +360,7 @@ const roadmapPhases = [
       <h2 class="font-display font-bold text-on-surface mb-5 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
         Ready to Experience AI Legal Research?
       </h2>
-      <p class="text-on-surface-variant mb-8 leading-relaxed">LawAssist.ai is live and fully functional. Register your account and start discovering Supreme Court and High Court precedents in seconds.</p>
+      <p class="text-on-surface-variant mb-8 leading-relaxed">VerdictIQ is live and fully functional. Register your account and start discovering Supreme Court and High Court precedents in seconds.</p>
       <div class="flex flex-wrap justify-center gap-4">
         <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
         <Button href="/login" variant="outline" size="lg">Sign In</Button>

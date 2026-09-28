@@ -52,8 +52,7 @@ export function Logo({ size = 'md', collapsed = false, className }: LogoProps) {
             className={cn('font-bold text-on-surface tracking-tight', text)}
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            LawAssist
-            <span className="text-primary">.ai</span>
+            Verdict<span className="text-primary">IQ</span>
           </span>
         </div>
       )}

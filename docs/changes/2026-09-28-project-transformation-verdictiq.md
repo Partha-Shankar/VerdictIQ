@@ -1,0 +1,56 @@
+# Change Record: 2026-09-28 — Transition to VerdictIQ (College Major Project)
+
+## 1. User Prompts Summary
+1. **Initial Context**:
+   > *"see reading the docs you may feel like this is for startup yes it is there but now i am doing it for major project of our college almost i am carrying same idea but differnt perspective should be there first run the project locally next i will tell what to do"*
+2. **Project Identity & Remote**:
+   > *"name it as verdictiq https://github.com/Partha-Shankar/VerdictIQ.git push it here remove shishira name and name Partha Shankar as Team lead also prepare to push to backend i think i have to deploy the backend in the render and frotnedn in cloudflare"*
+3. **Render Authentication**:
+   > *"login to render ok via cli and create deploymetn in the name of verdictiq"*
+4. **Documentation & Process Governance**:
+   > *"create a agent.md for it whatever user gives the prompt and whatever the action and changes performed must be noted in changes folder of docs folder if changes folder is not there, create it also ask it to record and update the docs folder as well over time to time now remove the startup thing and update the docs folder now and also decisions folder"*
+
+---
+
+## 2. Strategic Shift: Startup to Academic Major Project
+- **Former Perspective**: Commercial legal SaaS startup targeted at monetizing Indian advocates with pricing tiers, seed-stage marketing copy, and venture-oriented founder references.
+- **New Perspective**: College Major Project / Capstone Engineering Project titled **VerdictIQ** — an advanced Artificial Intelligence and Retrieval-Augmented Generation (RAG) platform tailored for Indian Jurisprudence, statutory mapping, and precedent similarity analysis.
+- **Leadership**: Partha Shankar appointed as **Team Lead & AI Systems Engineer**. All references to previous co-founder Shishir Rao removed.
+
+---
+
+## 3. Actions & Modifications Executed
+
+### A. Branding & Identity (VerdictIQ)
+- **Root `package.json`**: Name updated to `"verdictiq"`.
+- **Frontend `app/package.json`**: Name updated to `"verdictiq-app"`.
+- **Frontend `app/index.html`**: Title updated to `"VerdictIQ — AI Legal Research for Indian Advocates"`.
+- **Frontend `app/src/components/shared/Logo.tsx`**: Updated wordmark to `VerdictIQ`.
+- **Frontend `app/src/components/shared/PageLoader.tsx`**: Updated loader text to `VerdictIQ`.
+- **Frontend `app/src/pages/HelpPage.tsx`**: Updated zero-retention architecture description.
+- **Astro Marketing & Portal Components**:
+  - `src/components/icons/Logo.astro`: Updated to `VerdictIQ`.
+  - `src/components/navigation/Footer.astro`: Updated brand name, copyright, and removed Shishira Rao.
+  - `src/pages/about.astro`: Reframed founding story to VerdictIQ academic project initiative, set Partha Shankar as Team Lead, and removed Shishira Rao.
+  - `src/pages/contact.astro`: Set Partha Shankar as single primary contact (Team Lead).
+  - `src/pages/index.astro`: Updated FAQ contact and branding.
+  - `src/pages/press.astro`: Updated media/academic project inquiry contact to Partha Shankar.
+- **Backend**:
+  - `backend/app/core/config.py`: Default `app_name` updated to `"VerdictIQ"`.
+  - `backend/pyproject.toml`: Package name updated to `"verdictiq-backend"`.
+  - `backend/render.yaml` & root `render.yaml`: Configured web service (`verdictiq-backend`) and Celery worker (`verdictiq-celery-worker`).
+
+### B. Version Control & Repository
+- **Git Remote**: Updated origin to `https://github.com/Partha-Shankar/VerdictIQ.git`.
+- **Git Tracking (`.gitignore`)**: Removed `docs/` from `.gitignore` so technical documentation and decision logs remain version-controlled. Added `*.db` and `backend/lawassist.db` to prevent local database artifacts from being committed.
+
+### C. Render CLI & Deployment Integration
+- Render CLI v2.28.0 installed via `winget`.
+- User authenticated via Render Dashboard device authorization (`usr-d4294hpr0fns7391s08g`, Partha Shankar).
+- Workspace selected: `tea-d4294hpr0fns7391s070` (Partha Shankar's workspace).
+- Render deployment blueprint (`render.yaml`) created with service name `verdictiq-backend` and background worker `verdictiq-celery-worker`.
+
+### D. Documentation System (`docs/`)
+- Created `docs/changes/` directory for historical change tracking.
+- Created `AGENTS.md` specifying mandatory logging protocol for all future agent tasks.
+- Overhauled `docs/PRODUCT_VISION.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_AND_DEPLOYMENT.md`, and `docs/decisions/` to reflect the academic engineering framing of VerdictIQ.

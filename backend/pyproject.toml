@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "lawassist-backend"
+name = "verdictiq-backend"
 version = "0.1.0"
-description = "LawAssist.ai — AI-powered legal research backend for Indian advocates"
+description = "VerdictIQ — AI-powered legal research and precedent retrieval backend for Indian law"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

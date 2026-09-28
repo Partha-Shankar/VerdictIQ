@@ -1,6 +1,6 @@
-# LawAssist.ai Backend
+# VerdictIQ Backend
 
-Production-grade FastAPI backend for LawAssist.ai — AI-powered legal research for Indian advocates.
+FastAPI backend for VerdictIQ — AI-powered legal precedent retrieval and jurisprudential reasoning for Indian law.
 
 ## Setup
 

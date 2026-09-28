@@ -75,12 +75,11 @@ clear_sessions.py
 generate_sample_pdfs.py
 sample_pdfs/
 
-# Docs folder
-docs/
-
 # Alembic migration temp files
 backend/alembic.ini.bak
 
-# Test artifacts
+# Database files
 *.sqlite
 *.sqlite3
+*.db
+backend/lawassist.db

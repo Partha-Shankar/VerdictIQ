@@ -11,7 +11,7 @@ const breadcrumbItems = [
 
 <Layout
   title="About Us — Our Mission & Vision for Indian Legal AI"
-  description="Learn about LawAssist.ai, a platform built by engineers and lawyers to democratize legal research for Indian advocates."
+  description="Learn about VerdictIQ, a platform built to democratize intelligent legal research and precedent retrieval for Indian advocates."
   breadcrumbItems={breadcrumbItems}
 >
 
@@ -52,7 +52,7 @@ const breadcrumbItems = [
           This manual workflow creates an asymmetrical advantage for large firms with massive associate pools. Junior advocates and independent practitioners are forced to lose nights to repetitive research before they can even begin drafting arguments.
         </p>
         <p class="text-on-surface-variant text-sm leading-relaxed">
-          LawAssist.ai was founded to bridge this gap. By deploying open-source Large Language Models (LLMs) tuned for Indian legal reasoning, we enable advocates to understand the core legal issues of a case and retrieve jurisprudential siblings within seconds.
+          VerdictIQ was founded to bridge this gap. By deploying open-source Large Language Models (LLMs) tuned for Indian legal reasoning, we enable advocates to understand the core legal issues of a case and retrieve jurisprudential siblings within seconds.
         </p>
       </div>
 
@@ -88,31 +88,23 @@ const breadcrumbItems = [
     <div class="max-w-screen-xl mx-auto">
       <div class="text-center max-w-2xl mx-auto mb-16 reveal-on-scroll">
         <h2 id="team-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Built by Software & AI Engineers
+          Project Leadership & Engineering
         </h2>
-        <p class="text-on-surface-variant mt-3">We are a dedicated tech team combining deep machine learning expertise with high-performance software engineering for Indian advocates.</p>
+        <p class="text-on-surface-variant mt-3">Combining deep machine learning expertise with high-performance software engineering for Indian legal research.</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto reveal-stagger">
+      <div class="max-w-xl mx-auto reveal-on-scroll">
         {[
           {
-            name: 'Shishir Rao',
-            role: 'Founder & Product Architect',
-            email: 'raoshishira@gmail.com',
-            bio: 'Software engineer specializing in domain-specific product architecture, user interfaces, and high-performance search systems.',
-            initials: 'SR',
-            color: 'bg-primary'
-          },
-          {
             name: 'Partha Shankar',
-            role: 'Founder & AI Systems Engineer',
+            role: 'Team Lead & AI Systems Engineer',
             email: 'parthashankaer21@gmail.com',
-            bio: 'AI systems engineer focused on retrieval-augmented generation (RAG), vector embeddings, and large language model inference.',
+            bio: 'Team Lead and AI systems engineer focused on retrieval-augmented generation (RAG), vector embeddings, and large language model inference for legal reasoning.',
             initials: 'PS',
-            color: 'bg-secondary'
+            color: 'bg-primary'
           }
         ].map(({ name, role, email, bio, initials, color }) => (
-          <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 flex items-start gap-5">
+          <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 flex items-start gap-5 shadow-lg">
             <div class={`w-14 h-14 ${color} rounded-2xl flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-md`}>
               {initials}
             </div>
@@ -137,7 +129,7 @@ const breadcrumbItems = [
         Transform Your Legal Research Today
       </h2>
       <p class="text-on-surface-variant mb-8 leading-relaxed">
-        LawAssist.ai is fully launched and live. Create your account, choose your research plan, and instantly query Supreme Court and High Court precedents.
+        VerdictIQ is fully launched and live. Create your account, choose your research plan, and instantly query Supreme Court and High Court precedents.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
         <Button href="/register" variant="primary" size="lg">Get Started Now</Button>

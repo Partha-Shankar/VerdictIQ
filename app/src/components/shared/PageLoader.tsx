@@ -49,7 +49,7 @@ export function PageLoader() {
           className="text-xs font-medium tracking-widest uppercase"
           style={{ color: 'var(--color-on-surface-variant)', fontFamily: 'var(--font-caption)' }}
         >
-          LawAssist.ai
+          VerdictIQ
         </p>
       </motion.div>
     </div>

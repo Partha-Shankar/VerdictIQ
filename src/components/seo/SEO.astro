@@ -50,7 +50,7 @@ const {
   blogPostData,
 } = Astro.props;
 
-const siteName = 'LawAssist.ai';
+const siteName = 'VerdictIQ';
 const fullTitle = title === siteName ? title : `${title} — ${siteName}`;
 const ogImageAbsolute = new URL(ogImage, Astro.url.origin).href;
 
@@ -58,21 +58,20 @@ const ogImageAbsolute = new URL(ogImage, Astro.url.origin).href;
 const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  "name": "LawAssist.ai",
+  "name": "VerdictIQ",
   "url": Astro.url.origin,
   "logo": new URL("/favicon.svg", Astro.url.origin).href,
   "sameAs": [
-    "https://twitter.com/LawAssistAI",
-    "https://linkedin.com/company/lawassistai"
+    "https://github.com/Partha-Shankar/VerdictIQ"
   ]
 };
 
 const softwareApplicationSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "LawAssist.ai",
+  "name": "VerdictIQ",
   "url": Astro.url.origin,
-  "description": "AI-powered legal research assistant built for Indian lawyers. Formulate legal queries, retrieve case law, and summarize judgments.",
+  "description": "AI-powered legal research and precedent retrieval assistant built for Indian jurisprudence.",
   "applicationCategory": "LegalApplication",
   "operatingSystem": "Web",
   "offers": {
@@ -110,8 +109,8 @@ const faqSchema = faqItems ? {
 const pricingSchema = pricingTiers ? {
   "@context": "https://schema.org",
   "@type": "Product",
-  "name": "LawAssist.ai Subscriptions",
-  "description": "Subscription plans for LawAssist.ai - AI Legal Research Assistant for India",
+  "name": "VerdictIQ Access Plans",
+  "description": "Access tiers for VerdictIQ - AI Legal Research Assistant for India",
   "offers": pricingTiers.map(tier => ({
     "@type": "Offer",
     "name": tier.name,
@@ -132,7 +131,7 @@ const blogPostSchema = (isBlogPost && blogPostData) ? {
   "dateModified": blogPostData.dateModified || blogPostData.datePublished,
   "author": {
     "@type": "Organization",
-    "name": "LawAssist.ai Editorial Team",
+    "name": "VerdictIQ Research Team",
     "url": Astro.url.origin
   },
   "publisher": organizationSchema,
@@ -171,7 +170,7 @@ const blogPostSchema = (isBlogPost && blogPostData) ? {
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:site" content="@LawAssistAI" />
+<meta name="twitter:site" content="@VerdictIQ" />
 <meta name="twitter:title" content={fullTitle} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImageAbsolute} />
