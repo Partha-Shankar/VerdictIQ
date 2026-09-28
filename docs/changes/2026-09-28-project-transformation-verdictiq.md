@@ -61,8 +61,19 @@
 
 ### E. Backend Asyncio Dependency & Test Suite Stabilization
 - Added `greenlet>=3.1.1` to `requirements.txt`, `backend/requirements.txt`, and `backend/pyproject.toml` to satisfy SQLAlchemy 2.0 asyncio requirements in Render's Python runtime.
+- Added `aiosqlite>=0.20.0` as fallback async database driver when running without an external PostgreSQL instance.
 - Updated `backend/app/core/config.py` default `cookie_secure` to `False` in non-production environments to avoid cookie rejection during local development and automated HTTP test execution (`cookie_secure` is automatically enforced as `True` in `Environment.PRODUCTION`).
 - Added test-time environment variable overrides in `backend/tests/conftest.py` (`APP_ENV=development`, `COOKIE_SECURE=false`).
 - Updated `backend/tests/integration/test_research_api.py` to match `PaginatedResponse` schema (`data` key).
 - Resolved HTTPX cookie deprecation in `backend/tests/integration/test_auth_api.py` so the client session cookie jar handles refresh token lifecycle smoothly.
 - All 37 integration and unit tests passing.
+
+### F. Local Development Execution & Runtime Resilience
+- Identified port 8000 conflict occupied by a local Docker container (`tia-production-reference-api-1`); assigned VerdictIQ local backend to port 8002.
+- Updated `app/vite.config.ts` to configure Vite reverse proxy dynamically targeting `process.env.VITE_BACKEND_URL || 'http://127.0.0.1:8002'`.
+- Fixed Starlette 0.40+ `AttributeError: 'State' object has no attribute 'view_rate_limit'` in `backend/app/main.py` by adding `init_request_state` middleware and safe in-memory rate-limiter fallback (`swallow_errors=True`).
+- All 3 local services currently active and running:
+  - **Portal & Documentation**: `http://localhost:4321/` (Astro preview server)
+  - **Web Application**: `http://localhost:5173/` (Vite dev server)
+  - **Backend API**: `http://127.0.0.1:8002/` (FastAPI / Uvicorn server)
+
