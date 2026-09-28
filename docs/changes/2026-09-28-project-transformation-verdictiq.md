@@ -9,6 +9,8 @@
    > *"login to render ok via cli and create deploymetn in the name of verdictiq"*
 4. **Documentation & Process Governance**:
    > *"create a agent.md for it whatever user gives the prompt and whatever the action and changes performed must be noted in changes folder of docs folder if changes folder is not there, create it also ask it to record and update the docs folder as well over time to time now remove the startup thing and update the docs folder now and also decisions folder"*
+5. **Separate Render Service**:
+   > *"no no create another backedn don't removbe the lawasssit backedn"*
 
 ---
 
@@ -46,9 +48,11 @@
 
 ### C. Render CLI & Deployment Integration
 - Render CLI v2.28.0 installed via `winget`.
-- User authenticated via Render Dashboard device authorization (`usr-d4294hpr0fns7391s08g`, Partha Shankar).
+- User authenticated via Render Dashboard device authorization (`usr-d4294hpr0fns7391s070`, Partha Shankar).
 - Workspace selected: `tea-d4294hpr0fns7391s070` (Partha Shankar's workspace).
-- Render deployment blueprint (`render.yaml`) created with service name `verdictiq-backend` and background worker `verdictiq-celery-worker`.
+- Preserved existing service `lawassist-backend` (`srv-d9qniuvavr4c73fv4jl0`).
+- Created brand new independent web service on Render: **`verdictiq-backend`** (`srv-dat3dj942hec73fb8ub0`, URL: `https://verdictiq-backend-s5xo.onrender.com`) on the Free plan.
+- Configured root `render.yaml` Blueprint for automated deployment.
 
 ### D. Documentation System (`docs/`)
 - Created `docs/changes/` directory for historical change tracking.

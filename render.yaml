@@ -2,6 +2,7 @@ services:
   # ── Web Service (FastAPI) ──────────────────────────────────
   - type: web
     name: verdictiq-backend
+    plan: free
     env: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
@@ -27,37 +28,6 @@ services:
         sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: R2_ACCOUNT_ID
-        value: b34d0c60e9989b238103fdd066b91e4e
-      - key: R2_BUCKET_NAME
-        value: verdictiq
-      - key: R2_ACCESS_KEY_ID
-        sync: false
-      - key: R2_SECRET_ACCESS_KEY
-        sync: false
-
-  # ── Background Worker (Celery) ────────────────────────────
-  - type: worker
-    name: verdictiq-celery-worker
-    env: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m celery -A app.workers.celery_app worker --loglevel=info
-    envVars:
-      - key: APP_ENV
-        value: production
-      - key: DATABASE_URL
-        sync: false
-      - key: REDIS_URL
-        sync: false
-      - key: CELERY_BROKER_URL
-        sync: false
-      - key: CELERY_RESULT_BACKEND
-        sync: false
-      - key: GROQ_API_KEY
-        sync: false
-      - key: INDIAN_KANOON_API_KEY
-        sync: false
       - key: R2_ACCOUNT_ID
         value: b34d0c60e9989b238103fdd066b91e4e
       - key: R2_BUCKET_NAME
