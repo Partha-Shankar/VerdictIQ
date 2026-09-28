@@ -1,4 +1,4 @@
-# LawAssist.ai — Full Frontend API Contract Specification
+# VerdictIQ — Full Frontend API Contract Specification
 
 This document defines the exact contract between the React application (`/app`) and the FastAPI backend (`/api`). The React application is the source of truth.
 
@@ -50,7 +50,7 @@ This document defines the exact contract between the React application (`/app`) 
     }
   }
   ```
-- **Cookie Behavior**: Sets HTTP-only refresh token cookie (`lawassist_rt`).
+- **Cookie Behavior**: Sets HTTP-only refresh token cookie (`verdictiq_rt`).
 
 ### 2.2 `POST /api/auth/login`
 - **Auth required**: No

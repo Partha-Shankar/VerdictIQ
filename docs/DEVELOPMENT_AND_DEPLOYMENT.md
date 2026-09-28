@@ -13,9 +13,10 @@ node ./node_modules/astro/bin/astro.mjs dev --background
 cd c:\Users\ParthaShankar\Projects\LawAssist-clone\app
 npm.cmd run dev
 
-# 3. FastAPI Python Backend (Port 8000)
+# 3. FastAPI Python Backend (Port 8002)
 cd c:\Users\ParthaShankar\Projects\LawAssist-clone\backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8002
+# (Note: Port 8002 is used to avoid local collision with Docker container on port 8000).
 
 # 4. Celery Background Worker (Optional for local async testing)
 cd c:\Users\ParthaShankar\Projects\LawAssist-clone\backend
@@ -70,7 +71,7 @@ Both the React application and the Astro portal are hosted on **Cloudflare Pages
 - **Build Command**: `npm run build`
 - **Build Output Directory**: `dist`
 - **Environment Variables**:
-  - `VITE_API_BASE_URL`: `https://verdictiq-backend.onrender.com/api`
+  - `VITE_API_BASE_URL`: `https://verdictiq-backend-s5xo.onrender.com/api`
 
 ### Service 2: Research Portal & Documentation (`/`)
 - **Project Name**: `verdictiq-portal`

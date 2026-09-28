@@ -1,129 +1,93 @@
-# 🚀 LawAssist.ai — Production Deployment Architecture & Recommendations
+# 🚀 VerdictIQ — Production Deployment Architecture & Infrastructure Guide
 
-## 1. Cloudflare Feasibility Analysis
+## 1. System Overview & Deployment Mapping
 
-| Component | Target Environment | Feasible on Cloudflare? | Recommendation |
-| :--- | :--- | :---: | :--- |
-| **Astro Marketing Site** (`D:\LawAssist\`) | **Cloudflare Pages** | **YES (100%)** | 🌟 **Best Choice**: Deploy to Cloudflare Pages (Free, static/SSR, global edge CDN). |
-| **React Web Application** (`D:\LawAssist\app\`) | **Cloudflare Pages** | **YES (100%)** | 🌟 **Best Choice**: Deploy SPA build (`dist/`) to Cloudflare Pages. |
-| **FastAPI Backend Gateway** (`D:\LawAssist\backend\`) | **Cloudflare Workers** | **NO / Not Recommended** | Workers use JS/Wasm runtime (Pyodide). Python C-extensions (PyMuPDF), raw sockets (AsyncPG), and long tasks fail on Workers. |
-| **Celery Background Worker** (`app.workers`) | **Cloudflare Workers** | **NO** | Celery requires a persistent daemon process listening to Redis queues. |
-
----
-
-## 2. Recommended Production Cloud Topology
+VerdictIQ is an academic engineering capstone system designed for legal precedent retrieval, ratio decidendi extraction, and jurisprudential analysis under Indian law.
 
 ```mermaid
 graph TD
-    Client[Advocate Browser / Mobile] -->|1. Visit Marketing Site| CF_Marketing[Cloudflare Pages: lawassist.ai]
-    Client -->|2. App Interface| CF_React[Cloudflare Pages: app.lawassist.ai]
-    CF_React -->|3. HTTPS API Requests| API_Gateway[FastAPI Backend: api.lawassist.ai on Render / Railway]
+    Client[User / Browser] -->|1. Research & Portal Site| CF_Portal[Cloudflare Pages: verdictiq.pages.dev]
+    Client -->|2. Web App Interface| CF_App[Cloudflare Pages: verdictiq-app.pages.dev]
+    CF_App -->|3. REST / SSE API| Render_API[FastAPI Backend: verdictiq-backend on Render]
     
-    subgraph Cloud PaaS Backend (Render / Railway / AWS App Runner)
-        API_Gateway -->|4. Push Research Task| Redis[Upstash Redis Broker]
-        Worker[Celery Background Worker] -->|5. Poll & Execute 6-Stage Pipeline| Redis
-        Worker -->|6. LLM Invocations| Groq[Groq Cloud AI]
-        Worker -->|7. Legal Search| Kanoon[Indian Kanoon REST API]
-        Worker -->|8. Store PDF Files| R2[Cloudflare R2 Storage]
-        Worker -->|9. Save Results| Neon[Neon PostgreSQL DB]
-        API_Gateway -->|10. Query Sessions| Neon
+    subgraph Render PaaS Backend
+        Render_API -->|Tasks| Redis[Redis Broker]
+        Worker[Celery Background Worker] -->|Poll| Redis
+        Worker -->|LLM Inference| Groq[Groq AI Llama 3.3]
+        Worker -->|Precedent Search| Kanoon[Indian Kanoon REST API]
+        Worker -->|Artifacts & PDFs| R2[Cloudflare R2 Storage]
+        Render_API -->|Session Persistence| DB[(PostgreSQL / SQLite fallback)]
     end
 ```
 
 ---
 
-## 3. Best Deployment Strategy & Platforms
+## 2. Infrastructure Inventory
 
-### Option A: Cloudflare Pages + Render (Recommended & Fastest Setup)
-
-- **Frontends (Astro & React)**: **Cloudflare Pages** (Free Tier)
-  - Connect your GitHub repo `Partha-Shankar/LawAssist`.
-  - Automatic SSL, global edge caching, zero maintenance.
-- **Backend & Worker**: **Render.com** or **Railway.app**
-  - Deploy 2 services from your `backend/` folder:
-    1. **Web Service (FastAPI)**: `$ uvicorn app.main:app --host 0.0.0.0 --port 8000`
-    2. **Background Worker (Celery)**: `$ celery -A app.workers.celery_app worker --loglevel=info --pool=solo`
-
-### Option B: Cloudflare Pages + AWS App Runner / ECS Fargate (Enterprise Scale)
-
-- Use Cloudflare Pages for frontends, and **AWS App Runner** / **AWS ECS Fargate** to run Docker containers for FastAPI and Celery.
+| Component | Technology | Target Host | Live URL / Config | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Research & Docs Portal** | Astro 7 (Static) | **Cloudflare Pages** | `https://verdictiq.pages.dev` | Ready to build (`npm run build`, output: `dist/`) |
+| **Web Application** | React 19 / Vite | **Cloudflare Pages** | `https://verdictiq-app.pages.dev` | Ready to build (`npm run build`, root: `app`, output: `dist/`) |
+| **Backend API Gateway** | FastAPI / Uvicorn | **Render (Free Tier)** | `https://verdictiq-backend-s5xo.onrender.com` | **Live** (`srv-dat3dj942hec73fb8ub0`) |
+| **Legacy / Original Backend** | FastAPI | **Render** | `https://lawassist-backend-5vfj.onrender.com` | **Preserved Untouched** (`srv-d9qniuvavr4c73fv4jl0`) |
+| **Source Repositories** | Git / GitHub | **GitHub** | `https://github.com/Partha-Shankar/VerdictIQ.git` | Primary repo (`main` branch) |
+| **Deployment Bridge** | Git / GitHub | **GitHub** | `https://github.com/Partha-Shankar/LawAssist.git` | Bridge repo (`verdictiq` branch) |
 
 ---
 
-## 4. Step-by-Step Production Deployment Guide
+## 3. Cloudflare Pages Deployment Guide
 
-### Step 1: Deploy Astro Marketing Site on Cloudflare Pages
-1. Go to **Cloudflare Dashboard** → **Workers & Pages** → **Create Application** → **Pages** → **Connect to Git**.
-2. Select repository `LawAssist`.
-3. Configure build settings:
+### A. Academic Portal & Methodology Site (`/`)
+1. Log in to Cloudflare Dashboard → **Compute (Workers & Pages)** → **Create application** → **Pages** → **Connect to Git**.
+2. Select repository: `Partha-Shankar/VerdictIQ`.
+3. Configure settings:
+   - **Project Name**: `verdictiq`
    - **Framework Preset**: `Astro`
    - **Build Command**: `npm run build`
    - **Build Output Directory**: `dist`
    - **Root Directory**: `/`
-4. Click **Save and Deploy**. (Custom Domain: `lawassist.ai`).
+4. Click **Save and Deploy**. Target URL: `https://verdictiq.pages.dev`.
 
-### Step 2: Deploy React Web App on Cloudflare Pages
-1. In Cloudflare Pages, click **Create Application** → **Pages** → **Connect to Git**.
-2. Configure build settings:
+### B. Web Application Interface (`app/`)
+1. In Cloudflare Pages, click **Create application** → **Pages** → **Connect to Git**.
+2. Select repository: `Partha-Shankar/VerdictIQ`.
+3. Configure settings:
+   - **Project Name**: `verdictiq-app`
    - **Framework Preset**: `Vite`
    - **Build Command**: `npm run build`
    - **Build Output Directory**: `dist`
    - **Root Directory**: `app`
    - **Environment Variables**:
-     - `VITE_API_BASE_URL`: `https://api.lawassist.ai/api/v1`
-3. Click **Save and Deploy**. (Custom Domain: `app.lawassist.ai`).
+     - `VITE_API_BASE_URL`: `https://verdictiq-backend-s5xo.onrender.com/api`
+4. Click **Save and Deploy**. Target URL: `https://verdictiq-app.pages.dev`.
 
-### Step 3: Deploy FastAPI Backend & Celery Worker on Render
-1. Create a `render.yaml` or create 2 services manually on [Render.com](https://render.com):
+---
 
-#### **Service 1: Web Service (FastAPI)**
-- **Name**: `lawassist-backend`
+## 4. Render Cloud Backend Deployment (`backend/`)
+
+The live Render service is actively running on the Free tier:
+- **Service ID**: `srv-dat3dj942hec73fb8ub0`
+- **Dashboard**: [Render Dashboard](https://dashboard.render.com/web/srv-dat3dj942hec73fb8ub0)
+- **Live URL**: `https://verdictiq-backend-s5xo.onrender.com`
 - **Root Directory**: `backend`
-- **Environment**: `Python 3.12`
 - **Build Command**: `pip install -r requirements.txt`
 - **Start Command**: `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Environment Variables**: Copy all variables from `backend/.env` (`DATABASE_URL`, `REDIS_URL`, `GROQ_API_KEY`, `INDIAN_KANOON_API_KEY`, `S3_ENDPOINT_URL`, etc.).
+- **Auto-Deploy**: Enabled on branch `verdictiq` of `https://github.com/Partha-Shankar/LawAssist.git`.
 
-#### **Service 2: Background Worker (Celery)**
-- **Name**: `lawassist-celery-worker`
-- **Root Directory**: `backend`
-- **Environment**: `Python 3.12`
-- **Build Command**: `pip install -r requirements.txt`
-- **Start Command**: `python -m celery -A app.workers.celery_app worker --loglevel=info`
-- **Environment Variables**: Same `.env` variables as Web Service.
-
----
-
-## 5. Ready-to-Use Dockerfile for Backend (`backend/Dockerfile`)
-
-```dockerfile
-FROM python:3.12-slim
-
-WORKDIR /app
-
-# Install system dependencies for PyMuPDF and SSL
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY . .
-
-EXPOSE 8000
-
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
+### Key Environment Variables Configured:
+- `APP_ENV`: `production`
+- `DATABASE_URL`: Optional (falls back automatically to async SQLite via `aiosqlite`)
+- `GROQ_API_KEY`: Groq inference API key
+- `INDIAN_KANOON_API_KEY`: Legal search query API key
+- `ALLOWED_HOSTS`: `verdictiq-backend-s5xo.onrender.com,localhost,127.0.0.1`
+- `CORS_ORIGINS`: `https://verdictiq.pages.dev,https://verdictiq-app.pages.dev,http://localhost:5173,http://localhost:4321`
 
 ---
 
-## 6. Summary Comparison
+## 5. Local Development Ports
 
-| Platform Pair | Frontend Cost | Backend Cost | Maintenance Effort | Scalability |
-| :--- | :---: | :---: | :---: | :---: |
-| **Cloudflare Pages + Render** *(Recommended)* | **$0 / mo** | **~$7 - $14 / mo** | ⭐ Low (Git auto-deploy) | 🚀 High |
-| **Cloudflare Pages + Railway** | **$0 / mo** | **~$5 - $10 / mo** | ⭐ Low | 🚀 High |
-| **Cloudflare Pages + AWS ECS** | **$0 / mo** | **~$25+ / mo** | 🔧 Medium-High | 🏢 Enterprise |
+When developing locally on Windows PowerShell:
+- **Portal**: `http://localhost:4321/` (`npm run preview -- --port 4321` or `npm run dev`)
+- **Web App**: `http://localhost:5173/` (`cd app && npm run dev`)
+- **Backend API**: `http://127.0.0.1:8002/` (`cd backend && .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8002`)
+  *(Port 8002 used to avoid collision with Docker container on 8000).*
