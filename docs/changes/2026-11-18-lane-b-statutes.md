@@ -13,7 +13,11 @@ Execute **only** the "Prompt A deliverables" section of `docs/parallel/CURSOR_TA
 - `StatuteService` + GET `/api/statutes/{act}/{number}`, `/search`, `/map`. One `include_router` in `router.py`.
 - Unit + integration tests (`test_statute*.py`, `test_statutes_api.py`).
 
-Prompt B files (`normalizer.py`, `transition_engine.py`, POST `/transition`) were **not** added.
+## Prompt B (completed in the same session)
+
+- `normalizer.extract_provisions` with 40+ table-driven cases (`test_normalizer.py`).
+- Pure `which_code_applies` using a rules table citing BNS s.358(2), BNSS s.531(2)(a), BSA s.170(2) and BSA s.1(2). New FIR after 1 July 2024 for a pre-commencement offence returns BNSS **plus** a High Court-conflict warning. Unsettled points are warnings, not invented holdings.
+- `POST /api/statutes/transition` + schemas. 15+ scenario tests in `test_transition_engine.py`.
 
 ## Dependencies for Lane A at merge
 

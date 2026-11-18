@@ -51,3 +51,35 @@ class MapSectionEndpointResponse(BaseModel):
     source: str
 
     model_config = {"populate_by_name": True}
+
+
+class TransitionRequest(BaseModel):
+    offence_date: str
+    fir_date: str | None = None
+    proceeding_stage: str
+    proceeding_started_on: str | None = None
+    sections: list[str] = Field(default_factory=list)
+
+
+class ConvertedSection(BaseModel):
+    from_: str = Field(alias="from")
+    to: list[dict]
+    verified: bool
+
+    model_config = {"populate_by_name": True}
+
+
+class TransitionReasoning(BaseModel):
+    rule: str
+    provision: str
+    explanation: str
+
+
+class TransitionResponse(BaseModel):
+    substantive_law: str
+    procedural_law: str
+    evidence_law: str
+    converted_sections: list[dict]
+    dual_citation_text: str
+    reasoning: list[TransitionReasoning]
+    warnings: list[str]

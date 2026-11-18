@@ -134,3 +134,25 @@ async def test_search_endpoint(client: AsyncClient, db_session: AsyncSession) ->
     data = response.json()
     assert data["count"] >= 1
     assert any(r["number"] == "21" for r in data["results"])
+
+
+@pytest.mark.asyncio
+async def test_transition_endpoint_old_offence_new_fir(client: AsyncClient, db_session: AsyncSession) -> None:
+    await seed_statutes(db_session)
+    response = await client.post(
+        "/api/statutes/transition",
+        json={
+            "offence_date": "2023-11-01",
+            "fir_date": "2024-08-15",
+            "proceeding_stage": "investigation",
+            "proceeding_started_on": "2024-08-15",
+            "sections": ["ipc:302", "u/s 438 Cr.P.C."],
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["substantive_law"] == "ipc"
+    assert data["procedural_law"] == "bnss"
+    assert data["evidence_law"] == "bsa"
+    assert data["warnings"]
+    assert any(row["from"] == "ipc:302" for row in data["converted_sections"])
