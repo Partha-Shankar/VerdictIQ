@@ -102,3 +102,6 @@ neonapikey
 
 # fastembed ONNX model cache
 .fastembed_cache/
+
+# Production env values for pasting into Render (never commit)
+deploy.env.local
