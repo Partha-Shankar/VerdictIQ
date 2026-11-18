@@ -35,6 +35,8 @@ dependencies = [
 
     # HTTP client
     "httpx>=0.28.0",
+    "fastembed>=0.4.0",
+    "qdrant-client>=1.12.0",
     "tenacity>=9.0.0",           # retries with backoff
 
     # AI providers

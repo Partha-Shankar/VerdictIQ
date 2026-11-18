@@ -306,6 +306,13 @@ Rules: never invent a case, citation, date or section number. If no retrieved pr
         judgments = list(session.judgments or [])
         issues, sections = session_issue_context(session)
         results = score_precedents(session.case_facts or "", issues, sections, [precedent_text(j) for j in judgments])
+        # Prefer the scores measured by the pipeline (embedding-based for index cases) when stored.
+        for idx, j in enumerate(judgments):
+            stored = _loads(getattr(j, "similarity_json", None), None)
+            if isinstance(stored, dict) and isinstance(stored.get("scores"), dict):
+                from app.services.scoring.similarity import SimilarityResult
+
+                results[idx] = SimilarityResult(scores=stored["scores"], composite=float(stored.get("composite", 0.0)), evidence=stored.get("evidence") or {})
 
         rows = []
         for j, r in zip(judgments, results, strict=True):
@@ -328,9 +335,10 @@ Rules: never invent a case, citation, date or section number. If no retrieved pr
             "dimensions": dimensions,
             "matrix": rows,
             "totalJudgments": len(rows),
-            "method": "lexical-interim-v1",
-            "methodNote": "Scores are measured from the stored text of each judgment (TF-IDF overlap, shared statutory "
-            "provisions, procedural stage and relief cues). 'n/a' means the dimension could not be measured.",
+            "method": "mixed" if len({r["evidence"].get("method") for r in rows}) > 1 else (rows[0]["evidence"].get("method") if rows else "none"),
+            "methodNote": "Factual and ratio scores use embedding similarity between your facts/issues and each judgment's "
+            "FACTS/RATIO passages (VerdictIQ index); Kanoon-sourced judgments use lexical overlap. Statutory = shared provisions; "
+            "procedural/relief = stage and remedy cues. 'n/a' means the dimension could not be measured.",
         }
 
     @staticmethod

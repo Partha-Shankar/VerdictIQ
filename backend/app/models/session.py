@@ -208,6 +208,7 @@ class ResearchSession(UUIDMixin, TimestampMixin, Base):
                     "legalIssues": issues,
                     "whyItMatches": j.why_it_matches,
                     "indianKanoonUrl": j.indian_kanoon_url,
+                    "source": getattr(j, "source", None) or "kanoon",
                     "bookmarked": False,
                 })
 
@@ -294,6 +295,10 @@ class Judgment(UUIDMixin, TimestampMixin, Base):
     important_paragraphs_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     legal_issues_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     why_it_matches: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    # v3: where the precedent came from ("case_index" = VerdictIQ SC index, "kanoon" = live Indian Kanoon)
+    source: Mapped[str] = mapped_column(String(20), default="kanoon", server_default="kanoon", nullable=False)
+    # v3: measured 5-D similarity {scores: {...}, composite, evidence, method} computed by the pipeline
+    similarity_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # ── Relationships ─────────────────────────────────────── #
     session: Mapped[ResearchSession] = relationship(back_populates="judgments")

@@ -32,6 +32,7 @@ class JudgmentSchema(BaseModel):
     legalIssues: list[str]
     whyItMatches: str
     indianKanoonUrl: str
+    source: str = "kanoon"          # "case_index" (VerdictIQ SC index) | "kanoon" (live Indian Kanoon)
     bookmarked: bool = False        # Computed per-user at query time
 
     model_config = {"from_attributes": True}

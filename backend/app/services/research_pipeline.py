@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import dataclass, field
 from typing import Any, cast
 
 from app.core.logging import get_logger
@@ -41,7 +42,8 @@ STAGE_PROGRESS: dict[str, tuple[int, str]] = {
 }
 TERMINAL = {"complete", "error"}
 MAX_CANDIDATES = 20
-MAX_JUDGMENTS = 5
+MAX_JUDGMENTS = 6
+INDEX_CASES = 8
 
 _running: set[asyncio.Task[Any]] = set()
 
@@ -97,7 +99,60 @@ RELEVANCE_RANK = {"high": 2, "medium": 1, "low": 0}
 FETCH_COUNT = 7  # fetch a few extra so clearly irrelevant judgments can be dropped
 
 
+@dataclass
+class Candidate:
+    """A precedent candidate from either source, normalised for scoring/summarising."""
+
+    source: str                      # "case_index" | "kanoon"
+    key: str                         # stored as Judgment.kanoon_id ("sc:<case_id>" for index hits)
+    title: str
+    court: str
+    date: str
+    citation: str = ""
+    judges: list[str] = field(default_factory=list)
+    url: str = ""
+    paragraphs: list[dict[str, Any]] = field(default_factory=list)  # {paragraph_number, text, relevance_note, role}
+    provisions: list[str] = field(default_factory=list)
+    semantic: dict[str, float | None] | None = None
+    headline: str = ""
+
+
+ROLE_NOTES = {
+    "facts": "Facts", "issues": "Issues", "arguments": "Arguments", "analysis": "Court's analysis",
+    "ratio": "Ratio (court's holding)", "ruling": "Operative order", "headnote": "Headnote", "other": "Passage",
+}
+
+
+def _from_index(hit: Any) -> Candidate:
+    order = {"facts": 0, "issues": 1, "ratio": 2, "analysis": 3, "ruling": 4, "headnote": 5}
+    passages = sorted(hit.passages, key=lambda ps: order.get(ps.chunk_type, 9))
+    return Candidate(
+        source="case_index",
+        key=f"sc:{hit.case_id}",
+        title=hit.title,
+        court=hit.court or "Supreme Court of India",
+        date=hit.decision_date,
+        citation=hit.citation,
+        judges=hit.judges,
+        url=hit.kanoon_search_url,
+        paragraphs=[
+            {"paragraph_number": i + 1, "text": ps.text[:1500], "relevance_note": ROLE_NOTES.get(ps.chunk_type, "Passage"), "role": ps.chunk_type}
+            for i, ps in enumerate(passages)
+        ],
+        provisions=hit.provisions,
+    )
+
+
+def _excerpt(cand: Candidate) -> str:
+    lines = []
+    for pp in cand.paragraphs:
+        label = f" ({pp['relevance_note']})" if cand.source == "case_index" else ""
+        lines.append(f"[{pp['paragraph_number']}]{label} {pp['text'][:700]}")
+    return "\n".join(lines)[:4500]
+
+
 async def run_research_pipeline(session_id: str) -> dict[str, Any]:
+    from app.services.search.case_index_service import CaseIndexUnavailable, case_index_service
     from app.services.search.kanoon_service import IndianKanoonService
 
     ai = create_ai_provider()
@@ -143,6 +198,8 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
             session.ai_analysis_json = json.dumps(analysis)
             if analysis.get("caseType"):
                 session.title = str(analysis.get("caseType"))[:120] + " — " + facts[:60].rstrip() + "..."
+            issues_text = " ".join(str(x) for x in (analysis.get("legalIssues") or []) + (analysis.get("keywords") or []))
+            sections = [str(x) for x in (analysis.get("relevantSections") or []) + (analysis.get("relevantActs") or [])]
 
             # ── Querying ────────────────────────────────────────────── #
             await stage("querying")
@@ -151,88 +208,100 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
                 kw = [str(k) for k in (analysis.get("keywords") or [])][:4]
                 if kw:
                     queries = [" ".join(kw)]
-            if not queries:
-                return await fail("Could not formulate a search query from the facts.")
 
-            # ── Searching ───────────────────────────────────────────── #
+            # ── Searching: VerdictIQ SC index first, Indian Kanoon as supplement ── #
             await stage("searching")
-            candidates: dict[str, Any] = {}
-            search_errors = 0
-            for q in queries:
+            candidates: list[Candidate] = []
+            index_ok = False
+            if case_index_service.is_configured():
+                try:
+                    hits = await case_index_service.search(f"{facts[:1500]} {issues_text}", limit_cases=INDEX_CASES)
+                    candidates += [_from_index(h) for h in hits]
+                    index_ok = True
+                except CaseIndexUnavailable as exc:
+                    logger.warning("Case index unavailable; using Indian Kanoon only", error=str(exc)[:200])
+
+            kanoon_items: dict[str, Any] = {}
+            kanoon_errors = 0
+            for q in (queries if len(candidates) < 6 else queries[:1]):
                 try:
                     for item in await kanoon.search(query=q, pagenum=0):
-                        candidates.setdefault(item.kanoon_id, item)
+                        kanoon_items.setdefault(item.kanoon_id, item)
                 except Exception as exc:  # noqa: BLE001
-                    search_errors += 1
+                    kanoon_errors += 1
                     logger.warning("Kanoon search failed", query=q, error=str(exc)[:200])
-                if len(candidates) >= MAX_CANDIDATES:
-                    break
-            if not candidates:
-                if search_errors == len(queries):
-                    return await fail("The case-law search service could not be reached. Please retry shortly.")
+                    break  # one failure is enough: don't stall the user on a slow/down service
+            if not candidates and not kanoon_items:
+                if not index_ok and kanoon_errors:
+                    return await fail("The case-law search services could not be reached. Please retry shortly.")
                 session.status = cast(Any, "complete")
                 session.judgment_count = 0
-                session.error_message = "No judgments matched the generated queries."
+                session.error_message = "No judgments matched this matter."
                 await db.commit()
                 return {"status": "complete", "judgmentCount": 0}
 
-            # Pre-rank candidates on title + headline (cheap, measured) before fetching full documents.
-            issues_text = " ".join(str(x) for x in (analysis.get("legalIssues") or []) + (analysis.get("keywords") or []))
-            sections = [str(x) for x in (analysis.get("relevantSections") or []) + (analysis.get("relevantActs") or [])]
-            cand_list = list(candidates.values())[:MAX_CANDIDATES]
-            pre = score_precedents(
-                facts, issues_text, sections,
-                [PrecedentText(id=c.kanoon_id, title=c.title, body=f"{c.title} {c.headline}", holding=c.headline, court=c.court) for c in cand_list],
-            )
-            ranked = sorted(zip(cand_list, pre, strict=True), key=lambda x: (x[1].composite, "supreme court" in x[0].court.lower(), x[0].num_cited_by), reverse=True)
-            chosen = [c for c, _ in ranked[:FETCH_COUNT]]
-
-            # ── Retrieving ──────────────────────────────────────────── #
+            # ── Retrieving: fetch the best few Kanoon documents (index hits already carry passages) ── #
             await stage("retrieving")
             sem = asyncio.Semaphore(2)  # free-tier LLM/Kanoon limits: keep bursts small
+            if kanoon_items:
+                k_list = list(kanoon_items.values())[:MAX_CANDIDATES]
+                pre = score_precedents(
+                    facts, issues_text, sections,
+                    [PrecedentText(id=c.kanoon_id, title=c.title, body=f"{c.title} {c.headline}", holding=c.headline, court=c.court) for c in k_list],
+                )
+                ranked = sorted(
+                    zip(k_list, pre, strict=True),
+                    key=lambda x: (x[1].composite, "supreme court" in x[0].court.lower(), x[0].num_cited_by),
+                    reverse=True,
+                )
+                n_fetch = max(2, FETCH_COUNT - len(candidates))
 
-            async def fetch(c: Any) -> tuple[Any, Any]:
-                async with sem:
-                    try:
-                        return c, await kanoon.fetch_document(c.kanoon_id)
-                    except Exception as exc:  # noqa: BLE001
-                        logger.warning("Kanoon document fetch failed", kanoon_id=c.kanoon_id, error=str(exc)[:200])
-                        return c, None
+                async def fetch(c: Any) -> Candidate:
+                    async with sem:
+                        try:
+                            doc = await kanoon.fetch_document(c.kanoon_id)
+                        except Exception as exc:  # noqa: BLE001
+                            logger.warning("Kanoon document fetch failed", kanoon_id=c.kanoon_id, error=str(exc)[:200])
+                            doc = None
+                    paras = [pp.model_dump() for pp in (doc.paragraphs if doc else [])]
+                    return Candidate(
+                        source="kanoon",
+                        key=c.kanoon_id,
+                        title=(doc.title if doc else c.title),
+                        court=((doc.court if doc else "") or c.court or "Court not stated"),
+                        date=((doc.decision_date if doc else "") or c.decision_date),
+                        citation=(doc.citation if doc else ""),
+                        judges=(doc.judges if doc else ([c.bench] if c.bench else [])),
+                        url=c.doc_url,
+                        paragraphs=paras,
+                        headline=c.headline,
+                    )
 
-            fetched = await asyncio.gather(*(fetch(c) for c in chosen))
+                candidates += await asyncio.gather(*(fetch(c) for c, _ in ranked[:n_fetch]))
 
-            # ── Ranking: pick the most fact-relevant paragraphs per judgment ── #
+            # ── Ranking: embedding similarity facts↔FACTS, issues↔RATIO for index passages ── #
             await stage("ranking")
             fact_terms = set(tokenize(facts + " " + issues_text))
-            prepared: list[dict[str, Any]] = []
-            for cand, doc in fetched:
-                paras = [p.model_dump() for p in (doc.paragraphs if doc else [])]
-                scored_paras = sorted(paras, key=lambda p: len(fact_terms & set(tokenize(p["text"]))), reverse=True)
-                prepared.append({
-                    "cand": cand,
-                    "doc": doc,
-                    "paras": paras,
-                    "top_paras": sorted(scored_paras[:3], key=lambda p: p["paragraph_number"]),
-                })
+            for cand in candidates:
+                if cand.source == "kanoon" and cand.paragraphs:
+                    top = sorted(cand.paragraphs, key=lambda pp: len(fact_terms & set(tokenize(pp["text"]))), reverse=True)[:3]
+                    head = cand.paragraphs[:4]
+                    cand.paragraphs = head + [pp for pp in top if pp not in head] + [pp for pp in cand.paragraphs[-3:] if pp not in head and pp not in top]
+            await asyncio.to_thread(_attach_semantic, candidates, facts, issues_text)
 
             # ── Summarizing ─────────────────────────────────────────── #
             await stage("summarizing")
 
-            async def summarise(item: dict[str, Any]) -> dict[str, Any]:
-                cand, doc, paras = item["cand"], item["doc"], item["paras"]
-                if not paras:
+            async def summarise(cand: Candidate) -> dict[str, Any]:
+                if not cand.paragraphs:
                     return {}
-                excerpt_paras = paras[:4] + [p for p in item["top_paras"] if p not in paras[:4]] + paras[-3:]
-                excerpt = "\n".join(f"[{p['paragraph_number']}] {p['text'][:600]}" for p in excerpt_paras)[:4500]
                 async with sem:
                     try:
                         return await ai.generate_json(
                             AIRequest(
                                 prompt=SUMMARY_PROMPT.format(
-                                    facts=facts[:1200], title=cand.title,
-                                    court=(doc.court if doc else cand.court) or "court n/a",
-                                    date=(doc.decision_date if doc else cand.decision_date) or "date n/a",
-                                    paras=excerpt,
+                                    facts=facts[:1200], title=cand.title, court=cand.court or "court n/a",
+                                    date=cand.date or "date n/a", paras=_excerpt(cand),
                                 ),
                                 system_prompt="You summarise Indian judgments faithfully. Output valid JSON only.",
                                 temperature=0.1,
@@ -241,46 +310,61 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
                             )
                         )
                     except Exception as exc:  # noqa: BLE001
-                        logger.warning("Judgment summary failed", kanoon_id=cand.kanoon_id, error=str(exc)[:200])
+                        logger.warning("Judgment summary failed", key=cand.key, error=str(exc)[:200])
                         return {}
 
-            summaries = await asyncio.gather(*(summarise(it) for it in prepared))
+            summaries = await asyncio.gather(*(summarise(c) for c in candidates))
 
-            judgments: list[Judgment] = []
-            for item, summ in zip(prepared, summaries, strict=True):
-                cand, doc, paras = item["cand"], item["doc"], item["paras"]
-                by_no = {p["paragraph_number"]: p for p in paras}
-                key_nos = [n for n in (summ.get("keyParagraphs") or []) if isinstance(n, int) and n in by_no][:3]
-                key_paras = [by_no[n] for n in key_nos] or item["top_paras"]
-                judgments.append(
-                    Judgment(
-                        session_id=session.id,
-                        kanoon_id=cand.kanoon_id,
-                        title=(doc.title if doc else cand.title)[:1000],
-                        court=((doc.court if doc else "") or cand.court or "Court not stated")[:300],
-                        judges_json=json.dumps(doc.judges if doc else ([cand.bench] if cand.bench else [])),
-                        citation=(doc.citation if doc else "")[:500],
-                        decision_date=((doc.decision_date if doc else "") or cand.decision_date)[:30],
-                        indian_kanoon_url=cand.doc_url,
-                        similarity_score=0.0,
-                        ai_summary=str(summ.get("aiSummary") or (cand.headline[:600] if cand.headline else "")),
-                        important_paragraphs_json=json.dumps(
-                            [{"paragraph_number": p["paragraph_number"], "text": p["text"][:1500]} for p in key_paras]
-                        ),
-                        legal_issues_json=json.dumps([str(x) for x in (summ.get("legalIssues") or [])][:3]),
-                        why_it_matches=str(summ.get("whyItMatches") or ""),
-                    )
+            # Measured 5-D similarity on the text we store (embedding-based where passages exist).
+            body_roles = (None, "facts", "issues", "headnote", "analysis", "arguments", "other")
+            hold_roles = (None, "ratio", "ruling")
+            stored_texts = [
+                PrecedentText(
+                    id=c.key,
+                    title=c.title,
+                    body=f"{summ.get('aiSummary', '')} " + " ".join(pp["text"] for pp in c.paragraphs if pp.get("role") in body_roles),
+                    holding=f"{summ.get('whyItMatches', '')} " + " ".join(pp["text"] for pp in c.paragraphs if pp.get("role") in hold_roles),
+                    court=c.court,
                 )
+                for c, summ in zip(candidates, summaries, strict=True)
+            ]
+            scored = score_precedents(
+                facts, issues_text, sections, stored_texts,
+                semantic=[c.semantic for c in candidates],
+                extra_provisions=[c.provisions for c in candidates],
+            )
 
-            # Measured similarity on exactly the text we store (same method as the heatmap).
-            from app.services.legal_intel_service import precedent_text
-
-            scored = score_precedents(facts, issues_text, sections, [precedent_text(j) for j in judgments])
             rows = []
-            for j, r, summ in zip(judgments, scored, summaries, strict=True):
-                j.similarity_score = r.composite
-                rows.append((RELEVANCE_RANK.get(str(summ.get("relevance", "")).lower(), 1), r.composite, j))
-            # Drop judgments the reviewer marked "low" when enough relevant ones exist; then keep the best few.
+            for cand, summ, res in zip(candidates, summaries, scored, strict=True):
+                by_no = {pp["paragraph_number"]: pp for pp in cand.paragraphs}
+                key_nos = [n for n in (summ.get("keyParagraphs") or []) if isinstance(n, int) and n in by_no][:3]
+                if cand.source == "case_index":
+                    key_paras = cand.paragraphs  # facts / ratio / ruling passages, already short and labelled
+                else:
+                    key_paras = [by_no[n] for n in key_nos] or cand.paragraphs[:3]
+                j = Judgment(
+                    session_id=session.id,
+                    kanoon_id=cand.key[:100],
+                    title=cand.title[:1000],
+                    court=(cand.court or "Court not stated")[:300],
+                    judges_json=json.dumps(cand.judges[:7]),
+                    citation=(cand.citation or "")[:500],
+                    decision_date=(cand.date or "")[:30],
+                    indian_kanoon_url=cand.url[:500],
+                    similarity_score=res.composite,
+                    ai_summary=str(summ.get("aiSummary") or (cand.headline[:600] if cand.headline else "")),
+                    important_paragraphs_json=json.dumps([
+                        {"paragraph_number": pp["paragraph_number"], "text": pp["text"][:1500], "relevance_note": pp.get("relevance_note", "")}
+                        for pp in key_paras
+                    ]),
+                    legal_issues_json=json.dumps([str(x) for x in (summ.get("legalIssues") or [])][:3]),
+                    why_it_matches=str(summ.get("whyItMatches") or ""),
+                    source=cand.source,
+                    similarity_json=json.dumps({"scores": res.scores, "composite": res.composite, "evidence": res.evidence}),
+                )
+                rows.append((RELEVANCE_RANK.get(str(summ.get("relevance", "")).lower(), 1), res.composite, j))
+
+            # Drop judgments the reviewer marked "low" when enough relevant ones exist; keep the best few.
             relevant = [row for row in rows if row[0] > 0]
             pool = relevant if len(relevant) >= 3 else rows
             pool.sort(key=lambda row: (row[0], row[1]), reverse=True)
@@ -292,10 +376,43 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
             session.judgment_count = len(judgments)
             session.error_message = None
             await db.commit()
-            logger.info("Research pipeline complete", session_id=session_id, judgments=len(judgments))
+            logger.info(
+                "Research pipeline complete",
+                session_id=session_id,
+                judgments=len(judgments),
+                from_index=sum(1 for j in judgments if j.source == "case_index"),
+            )
             return {"status": "complete", "judgmentCount": len(judgments)}
 
         except Exception as exc:  # noqa: BLE001
             logger.error("Research pipeline crashed", session_id=session_id, error=str(exc), exc_info=True)
             await db.rollback()
             return await fail("An unexpected error occurred while researching. Please retry.")
+
+
+def _attach_semantic(candidates: list[Candidate], facts: str, issues_text: str) -> None:
+    """cos(user facts, FACTS passage) and cos(user issues, RATIO passage) with the index's dense model."""
+    from app.services.search.case_index_service import _cosine, case_index_service
+
+    jobs: list[tuple[int, str, str]] = []
+    for i, c in enumerate(candidates):
+        if c.source != "case_index":
+            continue
+        for role, dim in (("facts", "factual"), ("ratio", "ratio")):
+            pp = next((x for x in c.paragraphs if x.get("role") == role), None)
+            if pp:
+                jobs.append((i, dim, pp["text"]))
+    if not jobs:
+        return
+    try:
+        vecs = case_index_service.embed_dense([facts[:2000], (issues_text or facts)[:2000]] + [t for _, _, t in jobs])
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Dense embedding failed; lexical scoring only", error=str(exc)[:200])
+        return
+    if not vecs:
+        return
+    f_vec, i_vec = vecs[0], vecs[1]
+    for (i, dim, _), v in zip(jobs, vecs[2:], strict=True):
+        sem = candidates[i].semantic or {}
+        sem[dim] = _cosine(f_vec if dim == "factual" else i_vec, v)
+        candidates[i].semantic = sem

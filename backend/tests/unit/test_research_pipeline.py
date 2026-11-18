@@ -46,6 +46,40 @@ async def test_pipeline_completes_and_ranks_relevant_first(pipeline_env: None, d
 
 
 @pytest.mark.asyncio
+async def test_pipeline_uses_case_index_with_embedding_scores(pipeline_env: None, monkeypatch, db_session: AsyncSession, test_user) -> None:
+    from app.services.search import case_index_service as cis
+
+    class FakeIndex:
+        def is_configured(self) -> bool:
+            return True
+
+        async def search(self, query: str, limit_cases: int = 8, year_from=None):
+            return [cis.CaseHit(
+                case_id="SC-2014-1", title="ARNESH KUMAR versus STATE OF BIHAR", court="Supreme Court of India",
+                decision_date="2014-07-02", citation="(2014) 8 SCC 273", judges=["C.K. Prasad"], disposal="allowed",
+                provisions=["ipc:498a", "crpc:41", "crpc:438"], precedents_cited=[], rrf_score=1.0,
+                passages=[cis.CasePassage("facts", "The appellant apprehends arrest under Section 498A IPC and Section 4 Dowry Prohibition Act."),
+                          cis.CasePassage("ratio", "Police shall not automatically arrest when a case under Section 498A IPC is registered.")],
+            )]
+
+        def embed_dense(self, texts):
+            return [[1.0, 0.0] if i < 2 else [0.9, 0.1] for i, _ in enumerate(texts)]  # cos ≈ 0.994
+
+    monkeypatch.setattr(cis, "case_index_service", FakeIndex())
+    sid = await _new_session(db_session, test_user.id)
+    result = await research_pipeline.run_research_pipeline(sid)
+    assert result["status"] == "complete"
+    async with TestAsyncSessionLocal() as db:
+        session = await ResearchSession.get_by_id(db, session_id=sid)
+        idx = [j for j in session.judgments if j.source == "case_index"]
+        assert idx and idx[0].citation == "(2014) 8 SCC 273" and idx[0].kanoon_id == "sc:SC-2014-1"
+        import json as _json
+        sim = _json.loads(idx[0].similarity_json)
+        assert sim["evidence"]["method"] == "embedding-v1" and sim["scores"]["factual"] == 1.0
+        assert "ipc:498a" in sim["evidence"]["sharedProvisions"]
+
+
+@pytest.mark.asyncio
 async def test_pipeline_errors_honestly_when_ai_down(
     pipeline_env: None, use_unavailable_llm: None, db_session: AsyncSession, test_user
 ) -> None:

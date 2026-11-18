@@ -167,13 +167,30 @@ class SimilarityResult:
     evidence: dict[str, Any] = field(default_factory=dict)
 
 
+def calibrate_cosine(cos: float) -> float:
+    """
+    Map bge-small-en-v1.5 cosine to 0–1. Empirically on Indian SC passages: unrelated ≈ 0.45–0.60,
+    same-topic ≈ 0.65–0.80, near-duplicate ≥ 0.85. Linear map of [0.55, 0.85] → [0, 1], clamped.
+    """
+    return max(0.0, min(1.0, (cos - 0.55) / 0.30))
+
+
 def score_precedents(
     facts: str,
     issues_text: str,
     analysis_sections: list[str],
     precedents: list[PrecedentText],
+    semantic: list[dict[str, float | None] | None] | None = None,
+    extra_provisions: list[list[str]] | None = None,
 ) -> list[SimilarityResult]:
-    """Score each precedent against the user's facts on the 5 dimensions (0–1 each, or None)."""
+    """
+    Score each precedent against the user's facts on the 5 dimensions (0–1 each, or None).
+
+    semantic[i] (optional): {"factual": cos(user facts, precedent FACTS passage),
+                             "ratio": cos(user issues, precedent RATIO passage)} from the dense model —
+    when given, these replace the lexical measures for that precedent (method "embedding-v1").
+    extra_provisions[i] (optional): provision IDs extracted offline by NER for that precedent.
+    """
     fact_tokens = tokenize(facts)
     issue_tokens = tokenize(issues_text) or fact_tokens
     docs = [fact_tokens, issue_tokens] + [tokenize(p.body + " " + p.holding) for p in precedents]
@@ -185,24 +202,28 @@ def score_precedents(
     user_relief = _classify(facts, _RELIEFS)
 
     results: list[SimilarityResult] = []
-    for p in precedents:
+    for i, p in enumerate(precedents):
         full = f"{p.title} {p.body} {p.holding}"
+        sem = (semantic[i] if semantic and i < len(semantic) else None) or {}
         v_body, v_hold = tfidf.vec(tokenize(p.body or full)), tfidf.vec(tokenize(p.holding or full))
 
         factual_cos = tfidf.cosine(v_facts, v_body)
         ratio_cos = tfidf.cosine(v_issues, v_hold)
-        prec_provs = extract_provisions(full)
-        statutory = (len(user_provs & prec_provs) / len(user_provs | prec_provs)) if (user_provs and prec_provs) else None
+        prec_provs = extract_provisions(full) | set((extra_provisions[i] if extra_provisions and i < len(extra_provisions) else []) or [])
+        # Coverage: what share of the user's provisions this precedent actually deals with.
+        statutory = (len(user_provs & prec_provs) / len(user_provs)) if (user_provs and prec_provs) else None
         prec_stage = _classify(full, _STAGES)
         prec_relief = _classify(full, _RELIEFS)
 
+        sem_f, sem_r = sem.get("factual"), sem.get("ratio")
         scores: dict[str, float | None] = {
-            "factual": round(_scale(factual_cos), 3) if fact_tokens else None,
+            "factual": round(calibrate_cosine(sem_f), 3) if sem_f is not None else (round(_scale(factual_cos), 3) if fact_tokens else None),
             "statutory": round(statutory, 3) if statutory is not None else None,
             "procedural": _label_score(user_stage, prec_stage, _BAIL_FAMILY),
             "relief": _label_score(user_relief, prec_relief),
-            "ratio": round(_scale(ratio_cos), 3) if issue_tokens else None,
+            "ratio": round(calibrate_cosine(sem_r), 3) if sem_r is not None else (round(_scale(ratio_cos), 3) if issue_tokens else None),
         }
+        method = "embedding-v1" if (sem_f is not None or sem_r is not None) else "lexical-interim-v1"
         measured = {k: v for k, v in scores.items() if v is not None}
         wsum = sum(WEIGHTS[k] for k in measured)
         composite = round(100 * sum(WEIGHTS[k] * v for k, v in measured.items()) / wsum, 1) if wsum else 0.0
@@ -212,7 +233,9 @@ def score_precedents(
                 scores=scores,
                 composite=composite,
                 evidence={
-                    "method": "lexical-interim-v1",
+                    "method": method,
+                    "factualCosine": None if sem_f is None else round(sem_f, 4),
+                    "ratioCosine": None if sem_r is None else round(sem_r, 4),
                     "sharedTerms": _top_shared(v_facts, v_body),
                     "sharedProvisions": sorted(user_provs & prec_provs),
                     "userProvisions": sorted(user_provs),

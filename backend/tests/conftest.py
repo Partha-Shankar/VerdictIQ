@@ -12,6 +12,9 @@ os.environ["APP_ENV"] = "development"
 os.environ["COOKIE_SECURE"] = "false"
 # Tests must never call real LLM providers (paid / network): no provider is configured.
 os.environ["LLM_PROVIDERS"] = "none"
+# ...and never the real case index (Qdrant Cloud): tests use FakeCaseIndex where needed.
+os.environ["QDRANT_URL"] = ""
+os.environ["QDRANT_API_KEY"] = ""
 
 from collections.abc import AsyncGenerator
 

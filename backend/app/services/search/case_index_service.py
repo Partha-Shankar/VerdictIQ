@@ -1,0 +1,191 @@
+"""
+Case index search — VerdictIQ's own Supreme Court corpus in Qdrant (collection sc_judgments_v1).
+
+Hybrid retrieval: dense `BAAI/bge-small-en-v1.5` (384-d, fastembed/ONNX, same model as the
+offline indexer) + sparse BM25 (`Qdrant/bm25`), fused with Reciprocal Rank Fusion inside
+Qdrant, then grouped by case. Returns each case's best FACTS / RATIO passages and the
+dense cosine of those passages to the query (used for measured similarity).
+
+Degrades honestly: if the dense model can't load, it runs BM25-only; if Qdrant is not
+configured or unreachable, `search()` raises CaseIndexUnavailable and callers fall back.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import math
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any
+from urllib.parse import quote_plus
+
+from app.core.config import settings
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
+
+DENSE_MODEL = "BAAI/bge-small-en-v1.5"
+SPARSE_MODEL = "Qdrant/bm25"
+DENSE_NAME, SPARSE_NAME = "dense", "bm25"
+
+
+class CaseIndexUnavailable(RuntimeError):
+    """Index not configured / unreachable."""
+
+
+@dataclass
+class CasePassage:
+    chunk_type: str
+    text: str
+    dense_cosine: float | None = None
+
+
+@dataclass
+class CaseHit:
+    case_id: str
+    title: str
+    court: str
+    decision_date: str
+    citation: str
+    judges: list[str]
+    disposal: str
+    provisions: list[str]
+    precedents_cited: list[str]
+    rrf_score: float
+    passages: list[CasePassage] = field(default_factory=list)
+
+    def passage(self, kind: str) -> CasePassage | None:
+        return next((p for p in self.passages if p.chunk_type == kind), None)
+
+    @property
+    def kanoon_search_url(self) -> str:
+        """Public link a lawyer can open (Kanoon search by exact title)."""
+        return "https://indiankanoon.org/search/?formInput=" + quote_plus(f'"{self.title}"')
+
+
+@lru_cache(maxsize=1)
+def _dense_model() -> Any | None:
+    try:
+        from fastembed import TextEmbedding
+
+        return TextEmbedding(model_name=DENSE_MODEL, threads=2)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Dense model unavailable; case index will use BM25 only", error=str(exc)[:200])
+        return None
+
+
+@lru_cache(maxsize=1)
+def _sparse_model() -> Any:
+    from fastembed import SparseTextEmbedding
+
+    return SparseTextEmbedding(model_name=SPARSE_MODEL)
+
+
+@lru_cache(maxsize=1)
+def _client() -> Any:
+    from qdrant_client import QdrantClient
+
+    return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None, timeout=20)
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a)) or 1.0
+    nb = math.sqrt(sum(y * y for y in b)) or 1.0
+    return dot / (na * nb)
+
+
+class CaseIndexService:
+    def is_configured(self) -> bool:
+        return bool(settings.qdrant_url and settings.qdrant_api_key)
+
+    def embed_dense(self, texts: list[str]) -> list[list[float]] | None:
+        model = _dense_model()
+        if model is None:
+            return None
+        return [list(map(float, v)) for v in model.embed(texts)]
+
+    async def search(self, query: str, limit_cases: int = 12, year_from: int | None = None) -> list[CaseHit]:
+        if not self.is_configured():
+            raise CaseIndexUnavailable("Case index (Qdrant) is not configured")
+        try:
+            return await asyncio.to_thread(self._search_sync, query, limit_cases, year_from)
+        except CaseIndexUnavailable:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Case index search failed", error=str(exc)[:300])
+            raise CaseIndexUnavailable(str(exc)[:200]) from exc
+
+    def _search_sync(self, query: str, limit_cases: int, year_from: int | None) -> list[CaseHit]:
+        from qdrant_client import models
+
+        client = _client()
+        sparse = next(iter(_sparse_model().query_embed(query)))
+        sparse_vec = models.SparseVector(indices=list(map(int, sparse.indices)), values=list(map(float, sparse.values)))
+        dense = self.embed_dense([query])
+        flt = (
+            models.Filter(must=[models.FieldCondition(key="year", range=models.Range(gte=year_from))])
+            if year_from else None
+        )
+        prefetch = [models.Prefetch(query=sparse_vec, using=SPARSE_NAME, limit=80, filter=flt)]
+        if dense:
+            prefetch.append(models.Prefetch(query=dense[0], using=DENSE_NAME, limit=80, filter=flt))
+        result = client.query_points(
+            collection_name=settings.case_index_collection,
+            prefetch=prefetch,
+            query=models.FusionQuery(fusion=models.Fusion.RRF),
+            limit=limit_cases * 6,
+            with_payload=True,
+            with_vectors=[DENSE_NAME] if dense else False,
+        )
+        cases: dict[str, CaseHit] = {}
+        for point in result.points:
+            p = point.payload or {}
+            cid = str(p.get("case_id", ""))
+            if not cid:
+                continue
+            hit = cases.get(cid)
+            if hit is None:
+                if len(cases) >= limit_cases:
+                    continue
+                hit = cases[cid] = CaseHit(
+                    case_id=cid,
+                    title=str(p.get("title", "")),
+                    court=str(p.get("court", "Supreme Court of India")),
+                    decision_date=str(p.get("decision_date", "")),
+                    citation=str(p.get("citation", "")),
+                    judges=list(p.get("judges") or []),
+                    disposal=str(p.get("disposal", "unknown")),
+                    provisions=list(p.get("provisions") or []),
+                    precedents_cited=list(p.get("precedents_cited") or []),
+                    rrf_score=float(point.score or 0.0),
+                )
+            kind = str(p.get("chunk_type", "other"))
+            if hit.passage(kind) is None:
+                vec = None
+                if dense and isinstance(point.vector, dict) and DENSE_NAME in point.vector:
+                    vec = _cosine(dense[0], point.vector[DENSE_NAME])
+                hit.passages.append(CasePassage(chunk_type=kind, text=str(p.get("text", "")), dense_cosine=vec))
+        return list(cases.values())
+
+    async def fetch_case_passages(self, case_id: str) -> list[CasePassage]:
+        """All stored passages of one case (for reading / grounding)."""
+        if not self.is_configured():
+            raise CaseIndexUnavailable("Case index (Qdrant) is not configured")
+
+        def _scroll() -> list[CasePassage]:
+            from qdrant_client import models
+
+            points, _ = _client().scroll(
+                collection_name=settings.case_index_collection,
+                scroll_filter=models.Filter(must=[models.FieldCondition(key="case_id", match=models.MatchValue(value=case_id))]),
+                limit=32,
+                with_payload=True,
+            )
+            ordered = sorted(points, key=lambda pt: (str(pt.payload.get("chunk_type")), int(pt.payload.get("chunk_index", 0))))
+            return [CasePassage(chunk_type=str(pt.payload.get("chunk_type")), text=str(pt.payload.get("text", ""))) for pt in ordered]
+
+        return await asyncio.to_thread(_scroll)
+
+
+case_index_service = CaseIndexService()

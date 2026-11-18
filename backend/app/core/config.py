@@ -158,6 +158,11 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     openai_models: str = "gpt-4o-mini"
 
+    # ── Case index (Qdrant Cloud; built offline by /indexer) ── #
+    qdrant_url: str = ""
+    qdrant_api_key: str = ""
+    case_index_collection: str = "sc_judgments_v1"
+
     # ── Indian Kanoon ─────────────────────────────────────── #
     indian_kanoon_api_key: str = Field(default="placeholder_key", min_length=1)
     indian_kanoon_base_url: str = "https://api.indiankanoon.org"
