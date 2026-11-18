@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner';
 import { chatApi, type CourtMemoResponse } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
+import { describeApiError } from '@/lib/utils/apiError';
 
 interface CourtMemoModalProps {
   sessionId: string;
@@ -41,11 +42,13 @@ export function CourtMemoModal({
     isLoading,
     isFetching,
     refetch,
+    error,
   } = useQuery({
     queryKey: ['courtMemo', sessionId, courtType, partySide],
     queryFn: () => chatApi.getCourtMemo(sessionId, { courtType, partySide }),
     enabled: isOpen && !!sessionId,
     staleTime: 1000 * 60 * 15, // 15 min cache
+    retry: false,
   });
 
   const handleCopy = () => {
@@ -191,6 +194,12 @@ export function CourtMemoModal({
               </div>
             ) : memo ? (
               <div className="max-w-3xl mx-auto space-y-6 text-on-surface leading-relaxed text-sm bg-surface p-6 md:p-10 rounded-xl shadow-sm border border-outline-variant/60 print:border-none print:shadow-none print:p-0">
+                {memo.warnings && memo.warnings.length > 0 && (
+                  <div className="font-sans text-xs rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3 space-y-1 print:hidden">
+                    <p className="font-semibold">Check before filing:</p>
+                    {memo.warnings.map((w) => (<p key={w}>• {w}</p>))}
+                  </div>
+                )}
                 {/* Court Heading */}
                 <div className="text-center space-y-1.5 border-b-2 border-on-surface/20 pb-4">
                   <h3 className="text-base font-bold uppercase tracking-wider">
@@ -327,6 +336,14 @@ export function CourtMemoModal({
                     </div>
                   </div>
                 </div>
+              </div>
+            ) : error ? (
+              <div className="py-16 max-w-md mx-auto text-center space-y-3 font-sans">
+                <p className="text-sm font-semibold text-on-surface">No submissions were generated.</p>
+                <p className="text-xs text-on-surface-variant">{describeApiError(error)}</p>
+                <button onClick={() => refetch()} className="px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold hover:bg-surface-container">
+                  Retry
+                </button>
               </div>
             ) : null}
           </div>

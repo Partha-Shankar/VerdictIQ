@@ -47,8 +47,8 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
         valA = a.compositeScore;
         valB = b.compositeScore;
       } else {
-        valA = a.scores[sortField];
-        valB = b.scores[sortField];
+        valA = a.scores[sortField] ?? -1; // unmeasured sorts last
+        valB = b.scores[sortField] ?? -1;
       }
       return sortAsc ? valA - valB : valB - valA;
     });
@@ -63,13 +63,16 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
     }
   };
 
-  const getHeatBg = (score: number) => {
-    if (score >= 90) return 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
-    if (score >= 80) return 'bg-teal-500/15 text-teal-700 dark:text-teal-400 border-teal-500/30';
-    if (score >= 70) return 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30';
-    if (score >= 60) return 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
+  // Bands tuned for measured scores (lexical overlap rarely exceeds ~70 even for close matches).
+  const getHeatBg = (score: number | null) => {
+    if (score === null) return 'bg-transparent text-on-surface-variant border-dashed border-outline-variant';
+    if (score >= 75) return 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
+    if (score >= 55) return 'bg-teal-500/15 text-teal-700 dark:text-teal-400 border-teal-500/30';
+    if (score >= 40) return 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30';
+    if (score >= 25) return 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
     return 'bg-slate-500/10 text-slate-700 dark:text-slate-400 border-slate-500/20';
   };
+  const fmtScore = (score: number | null) => (score === null ? 'n/a' : `${score}%`);
 
   if (isLoading) {
     return (
@@ -243,35 +246,35 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
                       {/* Factual */}
                       <td className="p-3 text-center">
                         <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-[11px] border', getHeatBg(row.scores.factual))}>
-                          {row.scores.factual}%
+                          {fmtScore(row.scores.factual)}
                         </span>
                       </td>
 
                       {/* Statutory */}
                       <td className="p-3 text-center">
                         <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-[11px] border', getHeatBg(row.scores.statutory))}>
-                          {row.scores.statutory}%
+                          {fmtScore(row.scores.statutory)}
                         </span>
                       </td>
 
                       {/* Procedural */}
                       <td className="p-3 text-center">
                         <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-[11px] border', getHeatBg(row.scores.procedural))}>
-                          {row.scores.procedural}%
+                          {fmtScore(row.scores.procedural)}
                         </span>
                       </td>
 
                       {/* Relief */}
                       <td className="p-3 text-center">
                         <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-[11px] border', getHeatBg(row.scores.relief))}>
-                          {row.scores.relief}%
+                          {fmtScore(row.scores.relief)}
                         </span>
                       </td>
 
                       {/* Ratio */}
                       <td className="p-3 text-center">
                         <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-[11px] border', getHeatBg(row.scores.ratio))}>
-                          {row.scores.ratio}%
+                          {fmtScore(row.scores.ratio)}
                         </span>
                       </td>
 
@@ -301,7 +304,7 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
                                 </p>
                               </div>
                               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-secondary/10 text-secondary whitespace-nowrap">
-                                Controlling Ratio Score: {row.scores.ratio}%
+                                Controlling Ratio Score: {fmtScore(row.scores.ratio)}
                               </span>
                             </div>
 
@@ -360,12 +363,12 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
                   <div key={item.label} className="space-y-0.5">
                     <div className="flex justify-between text-[11px] text-on-surface-variant">
                       <span>{item.label}</span>
-                      <span className="font-semibold text-on-surface">{item.score}%</span>
+                      <span className="font-semibold text-on-surface">{fmtScore(item.score)}</span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                       <div
                         className={cn('h-full rounded-full', item.color)}
-                        style={{ width: `${item.score}%` }}
+                        style={{ width: `${item.score ?? 0}%` }}
                       />
                     </div>
                   </div>

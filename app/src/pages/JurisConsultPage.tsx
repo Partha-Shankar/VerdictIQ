@@ -32,6 +32,7 @@ import {
 } from '@/lib/api/chat.api';
 import { researchApi } from '@/lib/api/research.api';
 import { cn } from '@/lib/utils/cn';
+import { describeApiError } from '@/lib/utils/apiError';
 
 interface ExtendedChatMessage extends ChatMessage {
   detectedCases?: string[];
@@ -126,7 +127,7 @@ export function JurisConsultPage() {
             title: selectedPrecedent.title,
             citation: selectedPrecedent.citation,
             court: selectedPrecedent.court,
-            ratioDecidendi: selectedPrecedent.ratioDecidendi || selectedPrecedent.aiSummary,
+            ratioDecidendi: selectedPrecedent.aiSummary,
             whyItMatches: selectedPrecedent.whyItMatches,
           }
         : undefined;
@@ -150,14 +151,9 @@ export function JurisConsultPage() {
 
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
-      toast.error('Failed to get answer from JurisConsult AI');
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'An error occurred during jurisprudential analysis. Please retry your inquiry.',
-        },
-      ]);
+      const reason = describeApiError(err);
+      toast.error(reason);
+      setMessages((prev) => [...prev, { role: 'assistant', content: `⚠️ ${reason}` }]);
     } finally {
       setIsLoading(false);
     }
@@ -320,7 +316,7 @@ export function JurisConsultPage() {
               </span>
             </div>
             <p className="text-[11px] text-on-surface-variant line-clamp-1 mt-0.5">
-              {selectedPrecedent.ratioDecidendi || selectedPrecedent.aiSummary}
+              {selectedPrecedent.aiSummary}
             </p>
           </div>
 

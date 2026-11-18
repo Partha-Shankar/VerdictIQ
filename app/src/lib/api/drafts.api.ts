@@ -59,7 +59,7 @@ export const draftsApi = {
   },
 
   generateDraft: async (payload: DraftGenerateRequest): Promise<DraftModel> => {
-    const res = await apiClient.post<DraftModel>('/drafts/generate', payload, { timeout: 60000 });
+    const res = await apiClient.post<DraftModel>('/drafts/generate', payload, { timeout: 90000 });
     return res.data;
   },
 

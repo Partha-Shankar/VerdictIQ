@@ -1,5 +1,8 @@
 import { apiClient } from './client';
 
+/** AI calls can take tens of seconds when the free LLM tier rate-limits; don't abort at 8 s. */
+const AI_TIMEOUT_MS = 90_000;
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -75,6 +78,8 @@ export interface CourtMemoResponse {
   }>;
   prayer: string;
   fullDraftMarkdown: string;
+  warnings?: string[];
+  modelUsed?: string;
 }
 
 export interface SimilarityMatrixDimension {
@@ -91,14 +96,22 @@ export interface SimilarityMatrixRow {
   court: string;
   judgmentDate: string | null;
   compositeScore: number;
+  /** 0–100 measured score; null = could not be measured from the stored text */
   scores: {
-    factual: number;
-    statutory: number;
-    procedural: number;
-    relief: number;
-    ratio: number;
+    factual: number | null;
+    statutory: number | null;
+    procedural: number | null;
+    relief: number | null;
+    ratio: number | null;
   };
   keyDistinction: string;
+  evidence?: {
+    method: string;
+    sharedTerms: string[];
+    sharedProvisions: string[];
+    userStage: string[];
+    precedentStage: string[];
+  };
 }
 
 export interface SimilarityMatrixResponse {
@@ -107,6 +120,8 @@ export interface SimilarityMatrixResponse {
   dimensions: SimilarityMatrixDimension[];
   matrix: SimilarityMatrixRow[];
   totalJudgments: number;
+  method?: string;
+  methodNote?: string;
 }
 
 export interface GroundedRAGChatResponse {
@@ -134,7 +149,7 @@ export const chatApi = {
     sessionId?: string;
     focusPrecedent?: Record<string, any> | string;
   }): Promise<JurisConsultResponse> => {
-    const { data } = await apiClient.post<JurisConsultResponse>('/chat', payload);
+    const { data } = await apiClient.post<JurisConsultResponse>('/chat', payload, { timeout: AI_TIMEOUT_MS });
     return data;
   },
 
@@ -144,15 +159,13 @@ export const chatApi = {
   ): Promise<CourtMemoResponse> => {
     const { data } = await apiClient.post<CourtMemoResponse>(
       `/research/${sessionId}/court-memo`,
-      params || {}
-    );
+      params || {}, { timeout: AI_TIMEOUT_MS });
     return data;
   },
 
   getSimilarityMatrix: async (sessionId: string): Promise<SimilarityMatrixResponse> => {
     const { data } = await apiClient.get<SimilarityMatrixResponse>(
-      `/research/${sessionId}/similarity-matrix`
-    );
+      `/research/${sessionId}/similarity-matrix`, { timeout: AI_TIMEOUT_MS });
     return data;
   },
 
@@ -162,8 +175,7 @@ export const chatApi = {
   ): Promise<GroundedRAGChatResponse> => {
     const { data } = await apiClient.post<GroundedRAGChatResponse>(
       `/research/${sessionId}/chat`,
-      payload
-    );
+      payload, { timeout: AI_TIMEOUT_MS });
     return data;
   },
 

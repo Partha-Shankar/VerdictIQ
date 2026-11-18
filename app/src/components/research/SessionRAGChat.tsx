@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { chatApi, type ChatMessage, type StatutoryProvisionItem } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
+import { describeApiError } from '@/lib/utils/apiError';
 
 interface SessionRAGChatProps {
   sessionId: string;
@@ -89,14 +90,9 @@ export function SessionRAGChat({ sessionId, sessionTitle }: SessionRAGChatProps)
 
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
-      toast.error('Failed to get answer from precedent RAG');
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'An error occurred while querying retrieved precedents. Please retry your inquiry.',
-        },
-      ]);
+      const reason = describeApiError(err);
+      toast.error(reason);
+      setMessages((prev) => [...prev, { role: 'assistant', content: `⚠️ ${reason}` }]);
     } finally {
       setIsLoading(false);
     }

@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { chatApi, type ChatMessage } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
+import { describeApiError } from '@/lib/utils/apiError';
 
 export function FloatingCopilot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -56,15 +57,10 @@ export function FloatingCopilot() {
         ...prev,
         { role: 'assistant', content: res.answer },
       ]);
-    } catch {
-      toast.error('JurisConsult AI query failed');
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'An error occurred during legal retrieval. Please retry.',
-        },
-      ]);
+    } catch (err) {
+      const reason = describeApiError(err);
+      toast.error(reason);
+      setMessages((prev) => [...prev, { role: 'assistant', content: `⚠️ ${reason}` }]);
     } finally {
       setIsLoading(false);
     }

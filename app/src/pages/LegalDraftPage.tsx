@@ -23,6 +23,8 @@ import {
 import { draftsApi, DraftModel, DraftTemplateInfo, ChronologyEntry } from '@/lib/api/drafts.api';
 import { researchApi } from '@/lib/api/research.api';
 import { cn } from '@/lib/utils/cn';
+import { toast } from 'sonner';
+import { describeApiError } from '@/lib/utils/apiError';
 
 export function LegalDraftPage() {
   const [searchParams] = useSearchParams();
@@ -88,16 +90,16 @@ export function LegalDraftPage() {
 
   useEffect(() => {
     if (sessionDetail) {
-      if (sessionDetail.case_facts) {
-        setCaseFacts(sessionDetail.case_facts);
+      if (sessionDetail.caseFacts) {
+        setCaseFacts(sessionDetail.caseFacts);
       }
-      if (sessionDetail.judgments && sessionDetail.judgments.length > 0) {
-        const detectedSections = sessionDetail.judgments
-          .flatMap((j) => j.legal_issues || [])
-          .slice(0, 3)
+      {
+        // Sections identified from the user's own facts (not from the precedents' issues).
+        const detectedSections = (sessionDetail.aiAnalysis?.relevantSections ?? [])
+          .slice(0, 4)
           .join(', ');
         if (detectedSections) {
-          setStatutorySections((prev) => `${prev}, ${detectedSections}`);
+          setStatutorySections((prev) => (prev.trim() ? `${prev}, ${detectedSections}` : detectedSections));
         }
       }
     }
@@ -131,6 +133,7 @@ export function LegalDraftPage() {
       setViewMode('editor');
     } catch (err) {
       console.error('Failed to generate draft', err);
+      toast.error(describeApiError(err));
     } finally {
       setIsGenerating(false);
     }
@@ -145,6 +148,7 @@ export function LegalDraftPage() {
       draftsApi.downloadPdfBlob(blob, filename);
     } catch (err) {
       console.error('Failed to export PDF', err);
+      toast.error(describeApiError(err, 'Could not create the PDF. Please retry.'));
     } finally {
       setIsDownloadingPdf(false);
     }
