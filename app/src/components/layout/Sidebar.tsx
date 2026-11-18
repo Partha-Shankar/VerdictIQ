@@ -1,4 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { ShieldCheck, ArrowRightLeft, BookOpen } from 'lucide-react';
 import {
   LayoutDashboard,
   Plus,
@@ -39,6 +40,9 @@ const navItems: NavItem[] = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/chat',          icon: Sparkles,        label: 'JurisConsult AI' },
   { to: '/drafts',        icon: FileText,        label: 'Legal Drafts' },
+  { to: '/verify',        icon: ShieldCheck,     label: 'Verify Citations' },
+  { to: '/tools/bns-converter', icon: ArrowRightLeft, label: 'BNS Converter' },
+  { to: '/statutes',      icon: BookOpen,        label: 'Statutes' },
   { to: '/research/new',  icon: Plus,            label: 'New Research' },
   { to: '/history',       icon: History,         label: 'History' },
   { to: '/bookmarks',     icon: Bookmark,        label: 'Bookmarks' },

@@ -22,6 +22,8 @@ import {
 import { cn } from '@/lib/utils/cn';
 import { RESEARCH_STATUS_PROGRESS, RESEARCH_STATUS_MESSAGES } from '@/types';
 import type { Judgment, AIAnalysis, ResearchStatus } from '@/types';
+import { CitationNetworkPanel, AdversePrecedentsPanel, ComparePanel } from '@/components/research/InsightsPanels';
+import { GitBranch, ShieldAlert, Columns3 } from 'lucide-react';
 
 // ── Skeleton ───────────────────────────────────────────────── //
 function DetailSkeleton() {
@@ -351,7 +353,7 @@ export function ResearchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'judgments' | 'heatmap' | 'ragChat'>('judgments');
+  const [activeTab, setActiveTab] = useState<'judgments' | 'heatmap' | 'ragChat' | 'network' | 'adverse' | 'compare'>('judgments');
   const [isMemoOpen, setIsMemoOpen] = useState(false);
 
   const { data: session, isLoading, error } = useQuery({
@@ -506,6 +508,42 @@ export function ResearchDetailPage() {
           <MessageSquare size={14} />
           <span>Precedent RAG Chat</span>
         </button>
+        <button
+          onClick={() => setActiveTab('network')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all',
+            activeTab === 'network'
+              ? 'bg-surface text-primary font-bold shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          )}
+        >
+          <GitBranch size={14} />
+          <span>Citation Network</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('adverse')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all',
+            activeTab === 'adverse'
+              ? 'bg-surface text-primary font-bold shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          )}
+        >
+          <ShieldAlert size={14} />
+          <span>Adverse Precedents</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('compare')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all',
+            activeTab === 'compare'
+              ? 'bg-surface text-primary font-bold shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          )}
+        >
+          <Columns3 size={14} />
+          <span>Compare</span>
+        </button>
       </div>
 
       {/* ── Tab 1: Classic Judgments & AI Insights ──────────── */}
@@ -590,6 +628,10 @@ export function ResearchDetailPage() {
       {activeTab === 'ragChat' && (
         <SessionRAGChat sessionId={session.id} sessionTitle={session.title} />
       )}
+
+      {activeTab === 'network' && <CitationNetworkPanel sessionId={session.id} judgments={judgments} />}
+      {activeTab === 'adverse' && <AdversePrecedentsPanel sessionId={session.id} />}
+      {activeTab === 'compare' && <ComparePanel sessionId={session.id} judgments={judgments} />}
 
       {/* ── Court-Ready Written Submissions Modal ───────────── */}
       <CourtMemoModal

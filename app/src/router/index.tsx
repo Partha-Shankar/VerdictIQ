@@ -20,6 +20,9 @@ const AnalyticsPage     = lazy(() => import('@/pages/AnalyticsPage'));
 const HelpPage          = lazy(() => import('@/pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const JurisConsultPage  = lazy(() => import('@/pages/JurisConsultPage').then(m => ({ default: m.JurisConsultPage })));
 const LegalDraftPage    = lazy(() => import('@/pages/LegalDraftPage').then(m => ({ default: m.LegalDraftPage })));
+const VerifyPage        = lazy(() => import('@/pages/VerifyPage'));
+const BnsConverterPage  = lazy(() => import('@/pages/BnsConverterPage'));
+const StatutesPage      = lazy(() => import('@/pages/StatutesPage'));
 
 export function AppRouter() {
   return (
@@ -44,6 +47,10 @@ export function AppRouter() {
             <Route path="/legal-drafts"      element={<Navigate to="/drafts" replace />} />
             <Route path="/legal-draft"       element={<Navigate to="/drafts" replace />} />
             <Route path="/analytics"         element={<AnalyticsPage />} />
+            <Route path="/verify"            element={<VerifyPage />} />
+            <Route path="/tools/bns-converter" element={<BnsConverterPage />} />
+            <Route path="/bns"               element={<Navigate to="/tools/bns-converter" replace />} />
+            <Route path="/statutes"          element={<StatutesPage />} />
             <Route path="/research/new"      element={<NewResearchPage />} />
             <Route path="/research/:id"      element={<ResearchDetailPage />} />
             <Route path="/history"           element={<HistoryPage />} />
