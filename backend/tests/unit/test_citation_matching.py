@@ -41,3 +41,11 @@ def test_fragment_starting_with_filler_is_not_a_case_name() -> None:
 
     names = extract_case_names("In **Sushila Aggarwal & Ors. v. State** the Court held...")
     assert all(not n.lower().startswith("ors") for n in names)
+
+
+def test_case_name_stops_at_sentence_but_not_at_abbreviations() -> None:
+    from app.services.legal_intel_service import extract_case_names
+
+    names = extract_case_names("We rely on Nathu Singh v. State of Uttar Pradesh. Reliance is also placed on Sushila Aggarwal & Ors. v. State of Delhi.")
+    assert "Nathu Singh v. State of Uttar Pradesh" in names
+    assert any(n.startswith("Sushila Aggarwal") and "State of Delhi" in n for n in names)

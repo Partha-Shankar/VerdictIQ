@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -115,6 +115,19 @@ def parent_number(number: str) -> str | None:
     return None
 
 
+_SEARCH_STOP = {"the", "and", "for", "with", "under", "section", "act", "code", "of"}
+_SEARCH_SYNONYMS = {
+    "anticipatory bail": "apprehending arrest",
+    "cheque bounce": "dishonour cheque",
+    "cheque dishonour": "dishonour cheque",
+    "quash": "inherent powers",
+    "dowry death": "dowry death",
+    "right to life": "life personal liberty",
+    "personal liberty": "life personal liberty",
+    "domestic violence": "cruelty husband relative",
+}
+
+
 class StatuteService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -142,10 +155,19 @@ class StatuteService:
         limit = max(1, min(limit, 100))
         like = f"%{query}%"
         heading_rank = case((Provision.heading.ilike(like), 0), else_=1)
+
+        def all_words(phrase: str) -> Any:
+            words = [w for w in re.findall(r"[a-z0-9]+", phrase.lower()) if len(w) > 2 and w not in _SEARCH_STOP]
+            if not words:
+                return or_(Provision.heading.ilike(f"%{phrase}%"), Provision.text.ilike(f"%{phrase}%"))
+            return and_(*[or_(Provision.heading.ilike(f"%{w}%"), Provision.text.ilike(f"%{w}%")) for w in words])
+
+        # Lawyers' terms vs statutory wording (e.g. "anticipatory bail" = "bail to person apprehending arrest").
+        phrases = [query] + [syn for key, syn in _SEARCH_SYNONYMS.items() if key in query.lower()]
         stmt = (
             select(Provision)
             .options(selectinload(Provision.act))
-            .where(or_(Provision.heading.ilike(like), Provision.text.ilike(like)))
+            .where(or_(*[all_words(p) for p in phrases]))
             .order_by(heading_rank, func.length(Provision.heading), Provision.act_id, Provision.number)
             .limit(limit)
         )

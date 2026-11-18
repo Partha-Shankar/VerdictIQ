@@ -26,7 +26,7 @@ from app.services.scoring.similarity import extract_provisions, tokenize
 logger = get_logger(__name__)
 
 _CASE_NAME = re.compile(
-    r"\b([A-Z][A-Za-z.&'\-]+(?:\s+[A-Z][A-Za-z.&'\-]+){0,6}\s+v(?:s)?\.?\s+(?:The\s+)?[A-Z][A-Za-z.&'\-]+(?:\s+(?:of\s+)?[A-Z][A-Za-z.&'\-]+){0,6})"
+    r"\b([A-Z][A-Za-z.&'\-]+(?:\s+(?:&|[A-Z][A-Za-z.&'\-]+)){0,6}\s+v(?:s)?\.?\s+(?:The\s+)?[A-Z][A-Za-z.&'\-]+(?:\s+(?:of\s+|&\s+)?[A-Z][A-Za-z.&'\-]+){0,6})"
 )
 
 
@@ -128,13 +128,18 @@ def _quote_supported(quote: str, source: str) -> bool:
     return len(qt) >= 5 and sum(t in st for t in qt) / len(qt) >= 0.85
 
 
+# A full stop ends the case name unless it closes a legal abbreviation (v., vs., Ors., Anr., Ltd., …).
+_SENTENCE_END = re.compile(
+    r"(?<!\bv)(?<!\bvs)(?<!\bOrs)(?<!\bors)(?<!\bAnr)(?<!\banr)(?<!\bLtd)(?<!\bPvt)(?<!\bCo)(?<!\bDr)(?<!\bSmt)"
+    r"(?<!\bSh)(?<!\bMr)(?<!\bMs)(?<!\bSt)(?<!\bJ)(?<!\bM/s)(?<!\bNo)(?<!\bU\.P)(?<!\bM\.P)\.\s+(?=[A-Z][a-z])"
+)
 _BAD_START = {"ors", "anr", "others", "another", "the", "and", "in", "see", "also", "case"}
 
 
 def extract_case_names(text: str, limit: int = 8) -> list[str]:
     seen: list[str] = []
     for m in _CASE_NAME.finditer(text or ""):
-        name = m.group(1).strip(" .")
+        name = _SENTENCE_END.split(m.group(1))[0].strip(" .")  # stop at a sentence boundary
         first = name.split()[0].strip(".,").lower() if name.split() else ""
         if first in _BAD_START:
             continue

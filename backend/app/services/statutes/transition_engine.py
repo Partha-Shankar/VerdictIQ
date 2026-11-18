@@ -24,6 +24,11 @@ ACT_DISPLAY = {"ipc": "IPC", "bns": "BNS", "crpc": "CrPC", "bnss": "BNSS", "iea"
                "cpc": "CPC", "ni_act": "NI Act", "constitution": "Constitution"}
 
 
+def _num(number: str) -> str:
+    """Display form: 498a -> 498A, 318(4) unchanged."""
+    return str(number).upper()
+
+
 def _act(slug: str) -> str:
     return ACT_DISPLAY.get(str(slug).lower(), str(slug).upper())
 
@@ -176,16 +181,16 @@ async def which_code_applies(
         mapping = await svc.map_section(act, num) or {}
         targets = mapping.get("to") or []
         converted.append({
-            "from": f"{_act(act)} {num}",
-            "to": [f"{_act(t.get('act', ''))} {t.get('number', '')}" for t in targets],
+            "from": f"{_act(act)} {_num(num)}",
+            "to": [f"{_act(t.get('act', ''))} {_num(t.get('number', ''))}" for t in targets],
             "verified": bool(mapping.get("verified")),
             "heading": (mapping.get("from") or {}).get("heading", ""),
         })
         if targets:
-            new = " / ".join(f"Section {t.get('number')} {_act(t.get('act', ''))}" for t in targets)
-            dual_parts.append(f"Section {num} {_act(act)} (now {new})")
+            new = " / ".join(f"Section {_num(t.get('number'))} {_act(t.get('act', ''))}" for t in targets)
+            dual_parts.append(f"Section {_num(num)} {_act(act)} (now {new})")
         else:
-            dual_parts.append(f"Section {num} {_act(act)}")
+            dual_parts.append(f"Section {_num(num)} {_act(act)}")
             result.warnings.append(f"No verified correspondence found for {_act(act)} {num} — check the comparative table.")
         if not mapping.get("verified") and targets:
             result.warnings.append(f"The mapping for {_act(act)} {num} is not marked verified in the statute database.")
