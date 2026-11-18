@@ -173,23 +173,8 @@ class Settings(BaseSettings):
     indian_kanoon_rate_limit_per_minute: int = 30
     indian_kanoon_max_results: int = 20
 
-    # ── eCourts India & IndiaCode Statute API ─────────────── #
-    ecourt_api_key: str = Field(
-        default="",
-        validation_alias=AliasChoices("ecourt_api_key", "ecourt_key", "ECOURT_API_KEY", "ECOURTS_API_KEY"),
-    )
-    ecourt_base_url: str = Field(
-        default="https://webapi.ecourtsindia.com",
-        validation_alias=AliasChoices("ecourt_base_url", "ECOURT_BASE_URL"),
-    )
-    indiacode_base_url: str = Field(
-        default="https://indiacode.ecourtsindia.com/api/v1",
-        validation_alias=AliasChoices("indiacode_base_url", "INDIACODE_BASE_URL"),
-    )
-
     # ── Cloudflare R2 ─────────────────────────────────────────── #
-    # Account ID from: https://b34d0c60e9989b238103fdd066b91e4e.r2.cloudflarestorage.com/lawassist
-    r2_account_id: str = "b34d0c60e9989b238103fdd066b91e4e"
+    r2_account_id: str = ""
     r2_access_key_id: str = ""
     r2_secret_access_key: str = ""
     r2_bucket_name: str = "lawassist"
