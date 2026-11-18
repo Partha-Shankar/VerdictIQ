@@ -26,10 +26,19 @@ import app.models  # noqa: F401 — imports all models into registry
 # Alembic Config object (gives access to alembic.ini values)
 config = context.config
 
-# ── Override sqlalchemy.url from environment ─────────────── #
-database_url_sync = os.environ.get("DATABASE_URL_SYNC")
-if database_url_sync:
-    config.set_main_option("sqlalchemy.url", database_url_sync)
+# ── One source of truth: derive the sync URL from DATABASE_URL (app settings) ── #
+from app.core.config import settings  # noqa: E402
+
+
+def _sync_url(async_url: str) -> str:
+    url = async_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://").replace("sqlite+aiosqlite://", "sqlite://")
+    if url.startswith("postgresql") and "neon.tech" in url and "sslmode=" not in url:
+        url += ("&" if "?" in url else "?") + "sslmode=require"
+    return url
+
+
+database_url_sync = os.environ.get("DATABASE_URL_SYNC") or _sync_url(settings.database_url)
+config.set_main_option("sqlalchemy.url", database_url_sync.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 if config.config_file_name is not None:
@@ -67,6 +76,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             compare_type=True,
             compare_server_default=True,
+            render_as_batch=connection.dialect.name == "sqlite",
         )
         with context.begin_transaction():
             context.run_migrations()

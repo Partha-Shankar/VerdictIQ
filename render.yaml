@@ -6,7 +6,8 @@ services:
     env: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       - key: APP_ENV
         value: production
@@ -16,14 +17,18 @@ services:
         value: INFO
       - key: DATABASE_URL
         sync: false
-      - key: REDIS_URL
-        sync: false
-      - key: CELERY_BROKER_URL
-        sync: false
-      - key: CELERY_RESULT_BACKEND
-        sync: false
+      - key: LLM_PROVIDERS
+        value: groq,openrouter,cerebras
       - key: GROQ_API_KEY
         sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://verdictiq.pages.dev,https://verdictiq-app.pages.dev
+      - key: ALLOWED_HOSTS
+        value: verdictiq-backend-s5xo.onrender.com,localhost,127.0.0.1
+      - key: PYTHON_VERSION
+        value: 3.12.7
       - key: INDIAN_KANOON_API_KEY
         sync: false
       - key: JWT_SECRET_KEY

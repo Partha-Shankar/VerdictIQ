@@ -54,15 +54,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         debug=settings.debug,
     )
 
-    # Initialize DB tables automatically on startup
-    try:
-        import app.models  # noqa: F401
-        from app.db.base import Base
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-        logger.info("Database tables initialized successfully")
-    except Exception as exc:
-        logger.warning("Database initialization failed", error=str(exc))
+    # SQLite (local dev): create tables automatically. Postgres: schema is owned by Alembic
+    # (`alembic upgrade head` runs before the server in render.yaml).
+    if settings.database_url.startswith("sqlite"):
+        try:
+            import app.models  # noqa: F401
+            from app.db.base import Base
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+            logger.info("Database tables initialized successfully")
+        except Exception as exc:
+            logger.warning("Database initialization failed", error=str(exc))
+    else:
+        logger.info("Schema managed by Alembic migrations")
 
     # Sessions left mid-pipeline by a restart/spin-down can never finish: mark them honestly.
     try:
