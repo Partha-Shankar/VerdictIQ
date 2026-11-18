@@ -15,10 +15,15 @@ import { toast } from 'sonner';
 import { chatApi, type ChatMessage } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
 import { describeApiError } from '@/lib/utils/apiError';
+import { Markdown } from '@/components/shared/Markdown';
+import { AgentEvidence } from '@/components/chat/AgentEvidence';
+import type { AgentCitation } from '@/lib/api/chat.api';
+
+type CopilotMessage = ChatMessage & { citations?: AgentCitation[]; unverifiedCitations?: string[] };
 
 export function FloatingCopilot() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [messages, setMessages] = useState<CopilotMessage[]>([
     {
       role: 'assistant',
       content:
@@ -55,7 +60,7 @@ export function FloatingCopilot() {
 
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: res.answer },
+        { role: 'assistant', content: res.answer, citations: res.citations, unverifiedCitations: res.unverifiedCitations },
       ]);
     } catch (err) {
       const reason = describeApiError(err);
@@ -164,13 +169,17 @@ export function FloatingCopilot() {
                 >
                   <div
                     className={cn(
-                      'p-3 rounded-2xl whitespace-pre-line leading-relaxed relative group',
+                      'p-3 rounded-2xl leading-relaxed relative group',
+                      m.role === 'user' && 'whitespace-pre-line',
                       m.role === 'user'
                         ? 'bg-primary text-white rounded-br-none'
                         : 'bg-surface border border-outline-variant text-on-surface rounded-bl-none shadow-sm'
                     )}
                   >
-                    {m.content}
+                    {m.role === 'assistant' ? <Markdown className="text-[12px]">{m.content}</Markdown> : m.content}
+                    {m.role === 'assistant' && (
+                      <AgentEvidence citations={m.citations} unverified={m.unverifiedCitations} compact />
+                    )}
                     {m.role === 'assistant' && (
                       <button
                         onClick={() => copyText(m.content, idx)}

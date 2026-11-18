@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { chatApi, type ChatMessage, type StatutoryProvisionItem } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
 import { describeApiError } from '@/lib/utils/apiError';
+import { Markdown } from '@/components/shared/Markdown';
 
 interface SessionRAGChatProps {
   sessionId: string;
@@ -138,13 +139,14 @@ export function SessionRAGChat({ sessionId, sessionTitle }: SessionRAGChatProps)
           >
             <div
               className={cn(
-                'p-4 rounded-2xl text-xs md:text-sm leading-relaxed whitespace-pre-line shadow-sm relative group',
+                'p-4 rounded-2xl text-xs md:text-sm leading-relaxed shadow-sm relative group',
+                m.role === 'user' && 'whitespace-pre-line',
                 m.role === 'user'
                   ? 'bg-primary text-white rounded-br-none'
                   : 'bg-surface border border-outline-variant text-on-surface rounded-bl-none'
               )}
             >
-              {m.content}
+              {m.role === 'assistant' ? <Markdown>{m.content}</Markdown> : m.content}
 
               {/* Copy button on assistant messages */}
               {m.role === 'assistant' && (
@@ -158,11 +160,11 @@ export function SessionRAGChat({ sessionId, sessionTitle }: SessionRAGChatProps)
               )}
             </div>
 
-            {/* Verified IndiaCode Statutes Pill Bar */}
+            {/* Statutes cited in the question (VerdictIQ statute database) */}
             {m.statutoryProvisions && m.statutoryProvisions.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <span className="text-[10px] font-bold text-on-surface-variant flex items-center gap-1 mr-1">
-                  <BookOpen size={10} className="text-primary" /> IndiaCode Statute:
+                  <BookOpen size={10} className="text-primary" /> Statute:
                 </span>
                 {m.statutoryProvisions.map((sp, i) => (
                   <a

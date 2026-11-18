@@ -29,10 +29,14 @@ import {
   type ChatMessage,
   type StatutoryProvisionItem,
   type StatuteJudgmentItem,
+  type AgentTraceStep,
+  type AgentCitation,
 } from '@/lib/api/chat.api';
 import { researchApi } from '@/lib/api/research.api';
 import { cn } from '@/lib/utils/cn';
 import { describeApiError } from '@/lib/utils/apiError';
+import { Markdown } from '@/components/shared/Markdown';
+import { AgentEvidence } from '@/components/chat/AgentEvidence';
 
 interface ExtendedChatMessage extends ChatMessage {
   detectedCases?: string[];
@@ -41,6 +45,9 @@ interface ExtendedChatMessage extends ChatMessage {
   suggestedFollowUps?: string[];
   modelUsed?: string;
   focusPrecedentTitle?: string;
+  trace?: AgentTraceStep[];
+  citations?: AgentCitation[];
+  unverifiedCitations?: string[];
 }
 
 export function JurisConsultPage() {
@@ -147,6 +154,9 @@ export function JurisConsultPage() {
         reportedJudgments: res.reportedJudgments,
         suggestedFollowUps: res.suggestedFollowUps,
         modelUsed: res.modelUsed,
+        trace: res.trace,
+        citations: res.citations,
+        unverifiedCitations: res.unverifiedCitations,
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
@@ -220,7 +230,7 @@ export function JurisConsultPage() {
               </span>
             </div>
             <p className="text-xs text-on-surface-variant">
-              Indian Jurisprudence • IndiaCode Statutes • BNS/BNSS Transition • Supreme Court Precedents
+              Indian Jurisprudence • Statute Database • BNS/BNSS Transition • Supreme Court Precedents
             </p>
           </div>
         </div>
@@ -351,7 +361,7 @@ export function JurisConsultPage() {
           <div className="max-w-4xl mx-auto space-y-8 py-4">
             <div className="text-center space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-2">
-                <Sparkles size={13} /> Powered by Groq AI & IndiaCode Statute API
+                <Sparkles size={13} /> Tool-using agent • verified citations
               </div>
               <h2 className="text-2xl font-bold text-on-surface tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
                 How can JurisConsult assist your legal strategy today?
@@ -450,9 +460,11 @@ export function JurisConsultPage() {
                         : 'bg-surface border border-outline-variant text-on-surface rounded-bl-none'
                     )}
                   >
-                    <div className="whitespace-pre-line leading-relaxed">
-                      {m.content}
-                    </div>
+                    {m.role === 'assistant' ? (
+                      <Markdown>{m.content}</Markdown>
+                    ) : (
+                      <div className="whitespace-pre-line leading-relaxed">{m.content}</div>
+                    )}
 
                     {/* Copy button */}
                     {m.role === 'assistant' && (
@@ -466,7 +478,11 @@ export function JurisConsultPage() {
                     )}
                   </div>
 
-                  {/* ── IndiaCode Verified Statute Card ───────────────── */}
+                  {m.role === 'assistant' && (
+                    <AgentEvidence trace={m.trace} citations={m.citations} unverified={m.unverifiedCitations} />
+                  )}
+
+                  {/* ── Statute card (VerdictIQ statute database) ───────── */}
                   {m.statutoryProvisions && m.statutoryProvisions.length > 0 && (
                     <div className="mt-3 w-full space-y-2.5">
                       {m.statutoryProvisions.map((prov, pIdx) => (
@@ -476,33 +492,44 @@ export function JurisConsultPage() {
                         >
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary tracking-wide uppercase">
-                              <BookOpen size={10} /> IndiaCode Official Statute • {prov.act_title}
+                              <BookOpen size={10} /> Statute text • {prov.act_title}
                             </span>
-                            <a
-                              href={prov.url}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-                            >
-                              <span>Official Text on IndiaCode</span>
-                              <ExternalLink size={11} />
-                            </a>
+                            {prov.url && (
+                              <a
+                                href={prov.url}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                              >
+                                <span>Official source</span>
+                                <ExternalLink size={11} />
+                              </a>
+                            )}
                           </div>
 
                           <div>
                             <h4 className="text-xs font-bold text-on-surface flex items-center gap-1.5">
                               {prov.provision_type.toUpperCase()} {prov.number}: {prov.heading}
                             </h4>
-                            <div className="mt-1.5 p-3 rounded-xl bg-surface/90 border border-outline-variant/70 text-xs text-on-surface/95 italic font-serif leading-relaxed">
+                            <div className="mt-1.5 p-3 rounded-xl bg-surface/90 border border-outline-variant/70 text-xs text-on-surface/95 italic font-serif leading-relaxed max-h-48 overflow-y-auto">
                               "{prov.text}"
                             </div>
+                            {prov.mappings && prov.mappings.filter((mp) => mp.to_act && mp.to_act !== prov.act_id).length > 0 && (
+                              <p className="mt-1.5 text-[11px] text-on-surface-variant">
+                                <span className="font-semibold text-on-surface">Corresponds to:</span>{' '}
+                                {prov.mappings
+                                  .filter((mp) => mp.to_act && mp.to_act !== prov.act_id)
+                                  .map((mp) => `${String(mp.to_act).toUpperCase()} ${mp.to_number}${mp.verified ? '' : ' (unverified)'}`)
+                                  .join(', ')}
+                              </p>
+                            )}
                           </div>
 
-                          {/* Reported Landmark Precedents from IndiaCode */}
+                          {/* Reported judgments attached to the provision (if any) */}
                           {prov.judgments && prov.judgments.length > 0 && (
                             <div className="pt-2 border-t border-primary/15">
                               <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                                <Scale size={11} /> Landmark Judgments Interpreting This Provision (IndiaCode API):
+                                <Scale size={11} /> Judgments interpreting this provision:
                               </p>
                               <div className="space-y-1.5">
                                 {prov.judgments.slice(0, 3).map((j, jIdx) => (
@@ -538,7 +565,7 @@ export function JurisConsultPage() {
                   )}
 
                   {/* Detected Case Law Badges */}
-                  {m.detectedCases && m.detectedCases.length > 0 && (
+                  {!m.citations && m.detectedCases && m.detectedCases.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <span className="text-[10px] font-bold text-on-surface-variant flex items-center gap-1 mr-1">
                         <Scale size={10} /> Cited Authorities:
@@ -589,7 +616,7 @@ export function JurisConsultPage() {
             {isLoading && (
               <div className="flex items-center gap-3 p-4 rounded-2xl bg-surface border border-outline-variant w-fit text-xs text-on-surface-variant shadow-sm">
                 <Sparkles size={16} className="text-primary animate-spin" />
-                <span>Consulting IndiaCode Statute API and analyzing case precedents...</span>
+                <span>Searching the case index, reading judgments and checking statutes...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
@@ -634,7 +661,7 @@ export function JurisConsultPage() {
         </div>
 
         <p className="text-[11px] text-center text-on-surface-variant mt-2">
-          VerdictIQ JurisConsult AI • Grounded in IndiaCode Statute API & Supreme Court Precedents • Verify critical citations against official Supreme Court law reports.
+          VerdictIQ JurisConsult • answers cite only authorities it retrieved; anything unverified is flagged • always confirm citations in official law reports before filing.
         </p>
       </div>
     </div>

@@ -45,6 +45,24 @@ export interface StatutoryProvisionItem {
   mappings?: Array<Record<string, any>>;
 }
 
+/** One tool call the JurisConsult agent made while answering. */
+export interface AgentTraceStep {
+  tool: string;
+  args: Record<string, unknown>;
+  summary?: string;
+}
+
+/** An authority named in the answer that matches a source the agent actually retrieved. */
+export interface AgentCitation {
+  title: string;
+  court: string;
+  date: string;
+  url: string;
+  kanoonId: string;
+  read: boolean;
+  verified: boolean;
+}
+
 export interface JurisConsultResponse {
   answer: string;
   detectedCases: string[];
@@ -53,6 +71,9 @@ export interface JurisConsultResponse {
   suggestedFollowUps: string[];
   modelUsed: string;
   provider: string;
+  trace?: AgentTraceStep[];
+  citations?: AgentCitation[];
+  unverifiedCitations?: string[];
 }
 
 export interface CourtMemoResponse {

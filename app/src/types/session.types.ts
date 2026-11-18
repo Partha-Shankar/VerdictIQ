@@ -77,6 +77,8 @@ export interface Judgment {
   legalIssues: string[];
   whyItMatches: string;
   indianKanoonUrl: string;
+  /** "case_index" = VerdictIQ Supreme Court index, "kanoon" = live Indian Kanoon */
+  source?: string;
   bookmarked: boolean;
 }
 

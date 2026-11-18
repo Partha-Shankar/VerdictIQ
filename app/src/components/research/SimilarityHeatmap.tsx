@@ -111,6 +111,11 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
           <p className="text-xs text-on-surface-variant mt-0.5">
             Dissects overall similarity into 5 core jurisprudential dimensions. Click headers to sort or rows to inspect legal distinctions.
           </p>
+          {data?.methodNote && (
+            <p className="text-[11px] text-on-surface-variant/90 mt-1 max-w-3xl">
+              <span className="font-semibold">How scores are measured:</span> {data.methodNote}
+            </p>
+          )}
         </div>
 
         {/* View Switcher */}
@@ -302,6 +307,14 @@ export function SimilarityHeatmap({ sessionId }: SimilarityHeatmapProps) {
                                 <p className="text-xs text-on-surface mt-1 leading-relaxed">
                                   {row.keyDistinction}
                                 </p>
+                                {row.evidence && (
+                                  <p className="text-[11px] text-on-surface-variant mt-1.5">
+                                    {row.evidence.sharedProvisions?.length > 0 && (
+                                      <>Shared provisions: <span className="font-mono">{row.evidence.sharedProvisions.join(', ')}</span> · </>
+                                    )}
+                                    Method: {row.evidence.method === 'embedding-v1' ? 'semantic (facts ↔ FACTS, issues ↔ RATIO)' : 'lexical overlap'}
+                                  </p>
+                                )}
                               </div>
                               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-secondary/10 text-secondary whitespace-nowrap">
                                 Controlling Ratio Score: {fmtScore(row.scores.ratio)}

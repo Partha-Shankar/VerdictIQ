@@ -177,6 +177,17 @@ function JudgmentDetailCard({
                 <Clock size={10} />
                 {formatDate(judgment.decisionDate)}
               </span>
+              <span
+                className={cn(
+                  'px-2 py-0.5 rounded-md text-[10px] font-semibold border',
+                  judgment.source === 'case_index'
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                    : 'bg-surface-container text-on-surface-variant border-outline-variant'
+                )}
+                title={judgment.source === 'case_index' ? "From VerdictIQ's Supreme Court index (facts/ratio passages, measured similarity)" : 'From a live Indian Kanoon search'}
+              >
+                {judgment.source === 'case_index' ? 'VerdictIQ SC index' : 'Indian Kanoon'}
+              </span>
             </div>
           </div>
           {/* Similarity badge */}
@@ -195,7 +206,7 @@ function JudgmentDetailCard({
         <div className="flex items-center gap-2 bg-surface-container px-3 py-2 rounded-lg ml-11">
           <FileText size={12} className="text-outline flex-shrink-0" />
           <span className="text-xs font-mono text-on-surface-variant truncate flex-1">
-            {judgment.citation}
+            {judgment.citation || 'Reporter citation not available'}
           </span>
           <button
             onClick={handleCopyClick}
@@ -219,10 +230,25 @@ function JudgmentDetailCard({
           onClick={() => setExpanded((p) => !p)}
           className="flex items-center gap-1 text-xs text-primary font-medium hover:underline mt-2"
         >
-          {expanded ? 'Show less' : 'Show full summary'}
+          {expanded ? 'Show less' : 'Show summary & key passages'}
           <ChevronDown size={12} className={cn('transition-transform', expanded && 'rotate-180')} />
         </button>
       </div>
+
+      {/* Key passages (facts / ratio in the judgment's own words) */}
+      {expanded && judgment.importantParagraphs.length > 0 && (
+        <div className="px-5 pb-4 ml-11 space-y-2">
+          <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Key passages</p>
+          {judgment.importantParagraphs.map((para) => (
+            <div key={para.id} className="rounded-lg border border-outline-variant/70 bg-surface-container-lowest p-3">
+              {para.relevanceNote && (
+                <p className="text-[10px] font-bold uppercase tracking-wide text-primary mb-1">{para.relevanceNote}</p>
+              )}
+              <p className="text-xs text-on-surface leading-relaxed whitespace-pre-line">{para.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Why it matches */}
       {judgment.whyItMatches && (
@@ -284,7 +310,7 @@ function JudgmentDetailCard({
           className="ml-auto flex items-center gap-1.5 text-xs font-semibold px-4 h-7 rounded-lg text-primary bg-primary/8 hover:bg-primary/15 transition-colors"
         >
           <ExternalLink size={11} />
-          Open on Indian Kanoon
+          {judgment.source === 'case_index' ? 'Find on Indian Kanoon' : 'Open on Indian Kanoon'}
         </a>
       </div>
     </motion.div>
