@@ -5,6 +5,16 @@ Maps text spans into the Qdrant contract `chunk_type` values (`docs/parallel/REA
 
 Supports OpenNyAI rhetorical role model when installed, and defaults to the documented
 deterministic heading/keyword/discourse-marker rhetorical role segmenter fallback.
+
+Precision rules (C-04b):
+1. Passages quoted from other judgments (inside quotation marks or introduced by
+   "held/observed as under:", "in the case of ... this Court held", etc.) -> `analysis`, never `ratio`.
+2. Procedural chronology / history ("On <date>, this Court / High Court set aside / directed...",
+   "By order dated...", "Pursuant to order dated...") -> `facts`.
+3. `ratio` is restricted to the Court's own conclusions and holdings ("we hold",
+   "in our considered view", "we are of the opinion", "accordingly, we...", "the principle is",
+   "for the foregoing reasons"), typically in the final third before the operative order,
+   and does NOT sticky-propagate to subsequent generic paragraphs (keeping median ratio share <= 35%).
 """
 
 from __future__ import annotations
@@ -19,7 +29,6 @@ VALID_CHUNK_TYPES = frozenset(
     {"facts", "issues", "arguments", "analysis", "ratio", "ruling", "headnote", "other"}
 )
 
-# Check if OpenNyAI is installed in the environment
 try:
     import opennyai  # type: ignore[import-untyped]
 
@@ -42,7 +51,7 @@ class SegmentedSection:
 HEADING_ROLE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
-            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:BRIEF\s+)?(?:FACTS|FACTUAL\s+MATRIX|FACTUAL\s+BACKGROUND|BACKGROUND\s+FACTS|THE\s+PROSECUTION\s+CASE|CASE\s+OF\s+THE\s+PROSECUTION)\s*:?\s*$",
+            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:BRIEF\s+)?(?:FACTS|FACTUAL\s+MATRIX|FACTUAL\s+BACKGROUND|BACKGROUND\s+FACTS|THE\s+PROSECUTION\s+CASE|CASE\s+OF\s+THE\s+PROSECUTION|CHRONOLOGY\s+OF\s+EVENTS)\s*:?\s*$",
             re.IGNORECASE,
         ),
         "facts",
@@ -63,28 +72,27 @@ HEADING_ROLE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     ),
     (
         re.compile(
-            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:ANALYSIS|DISCUSSION|STATUTORY\s+FRAMEWORK|LEGAL\s+FRAMEWORK|DISCUSSION\s+AND\s+ANALYSIS)\s*:?\s*$",
+            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:ANALYSIS|DISCUSSION|STATUTORY\s+FRAMEWORK|LEGAL\s+FRAMEWORK|DISCUSSION\s+AND\s+ANALYSIS|JUDICIAL\s+PRECEDENTS)\s*:?\s*$",
             re.IGNORECASE,
         ),
         "analysis",
     ),
     (
         re.compile(
-            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:RATIO\s+DECIDENDI|FINDINGS?|REASONING|OUR\s+VIEW|CONCLUSION\s+AND\s+REASONS)\s*:?\s*$",
+            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:RATIO\s+DECIDENDI|FINDINGS?|OUR\s+VIEW|CONCLUSION\s+AND\s+REASONS)\s*:?\s*$",
             re.IGNORECASE,
         ),
         "ratio",
     ),
     (
         re.compile(
-            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:CONCLUSION|OPERATIVE\s+ORDER|FINAL\s+ORDER|RESULT|RULING|RELIEF)\s*:?\s*$",
+            r"^\s*(?:[IVXLCDM\d]+[\.\)]\s*)?(?:OPERATIVE\s+ORDER|FINAL\s+ORDER|RESULT|RULING|RELIEF)\s*:?\s*$",
             re.IGNORECASE,
         ),
         "ruling",
     ),
 ]
 
-# Marker denoting the boundary between the eSCR editorial headnote and the judgment body
 JUDGMENT_START_RE = re.compile(
     r"(?:The\s+Judgment\s+of\s+the\s+Court\s+was\s+delivered\s+by|"
     r"The\s+Order\s+of\s+the\s+Court\s+was\s+delivered\s+by|"
@@ -93,10 +101,46 @@ JUDGMENT_START_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
-# Discourse-level patterns for paragraph role classification
+# Passages quoting other judgments or statutes -> `analysis`, NEVER `ratio`
+QUOTED_PRECEDENT_INTRO_RE = re.compile(
+    r"\b(?:"
+    r"(?:held|observed|stated|noted|remarked|ruled|laid\s+down|expressed|extracted|reproduced|reads?)\s+(?:as\s+under|as\s+follows|thus|hereinbelow|below)|"
+    r"(?:this\s+court|the\s+high\s+court|the\s+constitution\s+bench|it\s+was)\s+(?:held|observed|stated|noted|ruled)\s*:|"
+    r"this\s+court\s*,?\s*in\s+[^\.]{3,90}\b(?:held|observed|stated|noted|ruled)\b|"
+    r"in\s+(?:paragraph|para|paras)\s+\d+(?:\s*(?:to|and)\s*\d+)?\s+of\s+(?:the\s+(?:said\s+)?(?:judgment|decision|report))|"
+    r"(?:this\s+court|the\s+constitution\s+bench)\s+in\s+[A-Z][A-Za-z\.\s&]+(?:v\.|vs\.?|versus)\s+[A-Z].*?\b(?:held|observed|stated)|"
+    r"it\s+was\s+(?:held|observed)\s+by\s+this\s+court\s+in\b|"
+    r"quoting\s+from\s+the\s+decision\s+in\b|"
+    r"the\s+following\s+observations\s+in\b"
+    r")",
+    re.IGNORECASE,
+)
+
+QUOTE_BLOCK_END_RE = re.compile(
+    r"(?:as\s+under|as\s+follows|thus|hereinbelow|reads?\s+thus|held\s+thus|observed\s+thus|observed|held)\s*:\s*$",
+    re.IGNORECASE,
+)
+
+# Chronology / procedural history -> `facts`
+CHRONOLOGY_FACTS_RE = re.compile(
+    r"(?:"
+    r"^\s*(?:\d+[\.\)]\s*)?on\s+\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+,?\s+\d{4}\s*,\s*(?:this\s+court|the\s+high\s+court|the\s+trial\s+court|the\s+tribunal|the\s+ncdrc|the\s+nclt|the\s+appellant|the\s+respondent)|"
+    r"^\s*(?:\d+[\.\)]\s*)?(?:by|vide)\s+(?:an?\s+|its\s+)?(?:impugned\s+|interim\s+|final\s+)?(?:judgment|order)\s+dated\s+\d|"
+    r"^\s*(?:\d+[\.\)]\s*)?pursuant\s+to\s+the\s+(?:directions?|order)\s+(?:dated|of\s+this\s+court|of\s+the\s+high\s+court)|"
+    r"\b(?:this\s+court|the\s+high\s+court)\s+(?:by|vide)\s+(?:its\s+)?order\s+dated\s+[^\.]{3,40}\b(?:set\s+aside|remanded|directed|issued\s+notice|granted\s+stay|dismissed)\b|"
+    r"\bthe\s+(?:brief\s+|relevant\s+|material\s+|essential\s+|necessary\s+|undisputed\s+|admitted\s+)?facts\s+(?:giving\s+rise\s+to|of\s+the\s+case|leading\s+to|in\s+brief|shorn\s+of)|"
+    r"\bfactual\s+(?:matrix|background|conspectus)\b|"
+    r"\ban?\s+(?:fir|first\s+information\s+report|complaint|suit|claim\s+petition|charge[\s-]?sheet)\s+(?:came\s+to\s+be|was)\s+(?:lodged|registered|filed|instituted)\b|"
+    r"\bthis\s+appeal\s+(?:by\s+special\s+leave\s+)?is\s+directed\s+against\s+the\s+(?:final\s+)?judgment\b|"
+    r"\baggrieved\s+by\s+the\s+(?:judgment|order)\s+dated\b|"
+    r"\bthe\s+prosecution\s+(?:case|story|version)\s+in\s+brief\b"
+    r")",
+    re.IGNORECASE,
+)
+
 RULING_PATTERNS = re.compile(
     r"\b(?:"
-    r"in\s+the\s+result\s*,\s*the\s+appeal|"
+    r"in\s+the\s+result\s*,\s*the\s+(?:civil\s+|criminal\s+)?appeals?|"
     r"accordingly\s*,\s*the\s+(?:civil|criminal)?\s*appeals?\s+(?:is|are|stand)\s+(?:allowed|dismissed|disposed)|"
     r"the\s+appeals?\s+(?:is|are)\s+accordingly\s+(?:allowed|dismissed|disposed)|"
     r"the\s+writ\s+petitions?\s+(?:is|are)\s+(?:allowed|dismissed|disposed)|"
@@ -108,21 +152,24 @@ RULING_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+# Court's own conclusions / ratio decidendi
 RATIO_PATTERNS = re.compile(
     r"\b(?:"
-    r"we\s+are\s+of\s+the\s+(?:considered\s+)?(?:view|opinion)\s+that|"
+    r"we\s+are\s+of\s+the\s+(?:considered\s+|firm\s+|clear\s+)?(?:view|opinion)\s+that|"
     r"in\s+our\s+(?:considered\s+)?(?:view|opinion|judgment)\b|"
-    r"it\s+is\s+(?:a\s+)?(?:well[\s-]+settled|trite)\s+(?:proposition\s+of\s+law|principle|law)\s+that|"
-    r"we\s+(?:therefore\s+|thus\s+|accordingly\s+)?hold\s+that|"
-    r"the\s+(?:legal\s+)?position\s+(?:is\s+thus\s+clear|that\s+emerges)|"
-    r"the\s+principle\s+(?:of\s+law\s+)?(?:laid\s+down|that\s+emerges)|"
-    r"for\s+the\s+(?:aforesaid|foregoing|above)\s+reasons\s*,\s*we|"
+    r"we\s+(?:therefore\s+|thus\s+|accordingly\s+|consequently\s+|hereby\s+)?(?:hold|conclude|find)\s+that|"
+    r"accordingly\s*,\s*we\s+(?:hold|conclude|find|direct|declare)\b|"
+    r"the\s+principle\s+(?:of\s+law\s+)?(?:is|that\s+emerges|laid\s+down\s+is)\b|"
+    r"the\s+(?:legal\s+)?position\s+(?:is\s+thus\s+clear|that\s+emerges\s+is)|"
+    r"for\s+the\s+(?:aforesaid|foregoing|above)\s+reasons\s*,|"
+    r"in\s+(?:view|light)\s+of\s+the\s+(?:aforesaid|foregoing|above)\s+(?:discussion|reasons|analysis)\s*,|"
     r"applying\s+the\s+(?:aforesaid|above|settled)\s+principles|"
-    r"thus\s*,\s*we\s+find\s+(?:no\s+merit|force|that)|"
-    r"the\s+high\s+court\s+(?:clearly\s+|manifestly\s+)?(?:erred|fell\s+in\s+error|was\s+justified|rightly\s+held)|"
-    r"^\s*held\s*:"
+    r"we\s+sum\s+up\s+our\s+(?:conclusions|findings)|"
+    r"our\s+(?:final\s+)?conclusions\s+are\b|"
+    r"thus\s*,\s*we\s+find\s+(?:no\s+merit|force|that\s+the\s+high\s+court)|"
+    r"the\s+high\s+court\s+(?:clearly\s+|manifestly\s+)?(?:erred|fell\s+in\s+error|was\s+not\s+justified|was\s+justified|rightly\s+held)"
     r")\b",
-    re.IGNORECASE | re.MULTILINE,
+    re.IGNORECASE,
 )
 
 ISSUES_PATTERNS = re.compile(
@@ -145,19 +192,6 @@ ARGUMENTS_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-FACTS_PATTERNS = re.compile(
-    r"\b(?:"
-    r"the\s+(?:brief\s+|relevant\s+|material\s+|essential\s+|necessary\s+|undisputed\s+|admitted\s+)?facts\s+(?:giving\s+rise\s+to|of\s+the\s+case|leading\s+to|in\s+brief|shorn\s+of)|"
-    r"factual\s+(?:matrix|background|conspectus)|"
-    r"an?\s+(?:fir|first\s+information\s+report|complaint|suit|claim\s+petition|charge[\s-]?sheet)\s+(?: came\s+to\s+be|was)\s+(?:lodged|registered|filed|instituted)|"
-    r"this\s+appeal\s+(?:by\s+special\s+leave\s+)?is\s+directed\s+against\s+the\s+(?:final\s+)?judgment|"
-    r"aggrieved\s+by\s+the\s+(?:judgment|order)\s+dated|"
-    r"the\s+prosecution\s+(?:case|story|version)\s+in\s+brief|"
-    r"the\s+trial\s+court\s+(?:vide|by)\s+(?:its\s+)?(?:judgment|order)\s+dated"
-    r")\b",
-    re.IGNORECASE,
-)
-
 ANALYSIS_PATTERNS = re.compile(
     r"\b(?:"
     r"we\s+have\s+(?:heard\s+the\s+learned\s+counsel|carefully\s+perused|considered\s+the\s+rival\s+submissions)|"
@@ -169,10 +203,29 @@ ANALYSIS_PATTERNS = re.compile(
 )
 
 
+def is_quoted_passage(para: str, prev_introduced_quote: bool = False) -> bool:
+    """Return True if `para` is a quoted excerpt from an earlier judgment or statute."""
+    stripped = para.strip()
+    if not stripped:
+        return False
+    # Strip optional leading paragraph number like "14. " before checking opening quote
+    without_num = re.sub(r"^\d{1,3}[\.\)]\s*", "", stripped)
+    if without_num.startswith(('"', "“", "‘", "'")) or stripped.startswith(('"', "“", "‘")):
+        return True
+    if prev_introduced_quote and re.match(r"^(?:\(\w+\)|\d+[\.\)]|[a-z][\.\)]|“|\"|\.\.\.)", stripped):
+        return True
+    if QUOTED_PRECEDENT_INTRO_RE.search(stripped):
+        return True
+    # High density of quotation marks inside the paragraph (long block quote)
+    quote_chars = sum(stripped.count(q) for q in ('"', "“", "”"))
+    if quote_chars >= 4 and ("held" in stripped.lower() or "observed" in stripped.lower() or "scc" in stripped.lower()):
+        return True
+    return False
+
+
 def _split_paragraphs(text: str) -> list[str]:
     """Split clean judgment text into logical paragraphs."""
-    # Split on double newlines or numbered paragraph starts like "\n12. "
-    raw_paras = re.split(r"\n\s*\n|\n(?=\s*\d{1,3}\.\s+[A-Z])", text)
+    raw_paras = re.split(r"\n\s*\n|\n(?=\s*\d{1,3}\.\s+[A-Z“\"])", text)
     paras: list[str] = []
     for p in raw_paras:
         cleaned = " ".join(p.strip().split())
@@ -185,58 +238,54 @@ def classify_paragraph(
     para: str,
     rel_pos: float,
     current_role: str,
+    prev_introduced_quote: bool = False,
 ) -> str:
-    """Classify a single paragraph into one of VALID_CHUNK_TYPES."""
+    """Classify a single paragraph into one of VALID_CHUNK_TYPES with high ratio precision."""
     # 1. Check if paragraph is a short standalone section heading
     if len(para) <= 90:
         for pat, role in HEADING_ROLE_PATTERNS:
             if pat.match(para):
                 return role
 
-    # 2. Check explicit operative order / ruling cues (especially in last 25% of judgment)
-    if rel_pos >= 0.72 and RULING_PATTERNS.search(para):
+    # 2. Operative order / ruling in the tail of the judgment
+    if rel_pos >= 0.78 and RULING_PATTERNS.search(para):
         return "ruling"
 
-    # 3. Check issue formulation cues
+    # 3. Rule (1) of C-04b: Passages quoted from other judgments or introduced by "held/observed as under:"
+    # are ALWAYS `analysis`, NEVER `ratio`
+    if is_quoted_passage(para, prev_introduced_quote=prev_introduced_quote):
+        return "analysis"
+
+    # 4. Rule (2) of C-04b: Procedural history / chronology / factual matrix -> `facts`
+    if CHRONOLOGY_FACTS_RE.search(para) and rel_pos <= 0.65:
+        return "facts"
+
+    # 5. Issue formulation cues
     if ISSUES_PATTERNS.search(para):
         return "issues"
 
-    # 4. Check ratio decidendi / holding cues
-    if RATIO_PATTERNS.search(para):
-        return "ratio"
-
-    # 5. Check counsel argument cues
+    # 6. Counsel argument cues
     if ARGUMENTS_PATTERNS.search(para):
         return "arguments"
 
-    # 6. Check factual narrative cues
-    if FACTS_PATTERNS.search(para):
-        return "facts"
+    # 7. Rule (3) of C-04b: Court's own conclusions (`ratio`) — explicit first-person holdings
+    # in the final two-thirds of the judgment before the operative order
+    if RATIO_PATTERNS.search(para) and rel_pos >= 0.40:
+        return "ratio"
 
-    # 7. Check statutory / precedent analysis cues
+    # 8. Statutory / precedent analysis cues
     if ANALYSIS_PATTERNS.search(para):
         return "analysis"
 
-    # 8. Positional & state-continuity defaults
-    if current_role in {"facts", "arguments", "analysis", "ratio"}:
-        # Transition from early facts to analysis/ratio in later half of judgment
-        if current_role == "facts" and rel_pos > 0.45:
-            return "analysis"
-        if current_role == "arguments" and rel_pos > 0.60:
-            return "analysis"
-        if current_role == "analysis" and rel_pos > 0.75:
-            return "ratio"
-        return current_role
-
-    if rel_pos <= 0.30:
+    # 9. Non-sticky ratio: NEVER sticky-propagate `ratio` or `ruling` or `issues` to generic paragraphs!
+    if current_role == "facts" and rel_pos <= 0.35:
         return "facts"
-    if rel_pos <= 0.50:
+    if current_role == "arguments" and rel_pos <= 0.55:
         return "arguments"
-    if rel_pos <= 0.75:
-        return "analysis"
-    if rel_pos <= 0.92:
-        return "ratio"
-    return "ruling"
+
+    if rel_pos <= 0.25:
+        return "facts"
+    return "analysis"
 
 
 def segment_judgment(full_text: str, headnote_text: str = "") -> list[SegmentedSection]:
@@ -255,10 +304,7 @@ def segment_judgment(full_text: str, headnote_text: str = "") -> list[SegmentedS
     if m_start and m_start.start() > 120:
         pdf_headnote = body_text[: m_start.start()].strip()
         body_text = body_text[m_start.start() :].strip()
-        # Extract any "Held:" block from the eSCR headnote as high-signal ratio summary if body is short
-        if not clean_hn:
-            clean_hn = " ".join(pdf_headnote.split())
-        elif len(pdf_headnote) > len(clean_hn):
+        if not clean_hn or len(pdf_headnote) > len(clean_hn):
             clean_hn = " ".join(pdf_headnote.split())
 
     if clean_hn:
@@ -270,32 +316,53 @@ def segment_judgment(full_text: str, headnote_text: str = "") -> list[SegmentedS
 
     total = len(paras)
     current_role = "facts"
+    prev_quote_intro = False
     role_paras: list[tuple[str, str]] = []
 
     for idx, para in enumerate(paras):
         rel_pos = idx / max(1, total - 1)
-        # Skip boilerplate single-line "J U D G M E N T" or judge name header
-        if idx < 3 and len(para) < 80 and re.match(r"^(?:J\s*U\s*D\s*G\s*M\s*E\s*N\s*T|O\s*R\s*D\s*E\s*R|[A-Z\.\s,]+J\.?)$", para, re.I):
+        if idx < 3 and len(para) < 80 and re.match(
+            r"^(?:J\s*U\s*D\s*G\s*M\s*E\s*N\s*T|O\s*R\s*D\s*E\s*R|[A-Z\.\s,]+J\.?)$",
+            para,
+            re.I,
+        ):
             continue
-        role = classify_paragraph(para, rel_pos, current_role)
+        role = classify_paragraph(
+            para,
+            rel_pos=rel_pos,
+            current_role=current_role,
+            prev_introduced_quote=prev_quote_intro,
+        )
         current_role = role
+        prev_quote_intro = bool(QUOTE_BLOCK_END_RE.search(para) or QUOTED_PRECEDENT_INTRO_RE.search(para))
         role_paras.append((role, para))
 
-    # Post-pass: ensure FACTS and RATIO are captured when substantive body text exists
+    # Post-pass: ensure FACTS and RATIO exist when substantive body text exists
     roles_present = {r for r, _ in role_paras}
     if "facts" not in roles_present and role_paras:
-        # First substantive paragraph(s) of a judgment state the procedural/factual matrix
         role_paras[0] = ("facts", role_paras[0][1])
+
     if "ratio" not in roles_present and len(role_paras) >= 2:
-        # Look for "Held:" in headnote or promote penultimate analysis paragraph to ratio
+        # Promote concluding unquoted analysis paragraphs in the final quarter before ruling
         promoted = False
-        for i in range(len(role_paras) - 1, -1, -1):
-            if role_paras[i][0] in {"analysis", "other"}:
-                role_paras[i] = ("ratio", role_paras[i][1])
+        n_rp = len(role_paras)
+        start_band = max(0, int(n_rp * 0.72))
+        end_band = max(start_band + 1, int(n_rp * 0.95))
+        for i in range(start_band, min(end_band, n_rp)):
+            r_i, p_i = role_paras[i]
+            if r_i == "analysis" and not is_quoted_passage(p_i) and len(p_i) >= 100:
+                role_paras[i] = ("ratio", p_i)
                 promoted = True
-                break
         if not promoted:
-            role_paras[-1] = ("ratio", role_paras[-1][1])
+            for i in range(len(role_paras) - 1, -1, -1):
+                r_i, p_i = role_paras[i]
+                if r_i == "analysis" and not is_quoted_passage(p_i):
+                    role_paras[i] = ("ratio", p_i)
+                    promoted = True
+                    break
+        if not promoted:
+            idx_fallback = max(0, len(role_paras) - 2)
+            role_paras[idx_fallback] = ("ratio", role_paras[idx_fallback][1])
 
     # Merge contiguous paragraphs sharing the same role
     for role, para in role_paras:
