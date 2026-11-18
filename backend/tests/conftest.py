@@ -77,6 +77,7 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
         "app.services.legal_intel_service.create_ai_provider",
         "app.services.draft_service.create_ai_provider",
         "app.services.research_pipeline.create_ai_provider",
+        "app.services.agent.jurisconsult_agent.create_ai_provider",
     ):
         monkeypatch.setattr(target, lambda *a, **k: fake)
     return fake
@@ -90,6 +91,7 @@ def use_unavailable_llm(monkeypatch: pytest.MonkeyPatch) -> None:
         "app.services.legal_intel_service.create_ai_provider",
         "app.services.draft_service.create_ai_provider",
         "app.services.research_pipeline.create_ai_provider",
+        "app.services.agent.jurisconsult_agent.create_ai_provider",
     ):
         monkeypatch.setattr(target, lambda *a, **k: down)
 

@@ -58,7 +58,7 @@ class ChatMessage(BaseModel):
 
     def to_openai(self) -> dict[str, Any]:
         msg: dict[str, Any] = {"role": self.role, "content": self.content or ""}
-        if self.name:
+        if self.name and self.role != "tool":
             msg["name"] = self.name
         if self.tool_call_id:
             msg["tool_call_id"] = self.tool_call_id

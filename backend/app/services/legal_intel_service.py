@@ -410,60 +410,10 @@ Rules:
         focus_precedent: dict[str, Any] | str | None = None,
         db: Any = None,
     ) -> dict[str, Any]:
-        context_blocks: list[str] = []
-        statute_items, statute_block = await statute_context(db, message)
-        if statute_block:
-            context_blocks.append(statute_block)
-        session_titles: list[str] = []
-        if session is not None:
-            rows = []
-            for j in list(session.judgments or [])[:6]:
-                pt = precedent_text(j)
-                session_titles.append(j.title)
-                rows.append(f"- {j.title} [{j.court or 'court n/a'}{', ' + j.citation if j.citation else ''}]: {(pt.holding or pt.body)[:220]}")
-            context_blocks.append(
-                f"ACTIVE MATTER: {session.title}\nFACTS: {(session.case_facts or '')[:1000]}\n"
-                f"RETRIEVED PRECEDENTS:\n" + ("\n".join(rows) or "none")
-            )
-        if isinstance(focus_precedent, dict) and focus_precedent.get("title"):
-            fp = focus_precedent
-            context_blocks.append(
-                "FOCUS PRECEDENT:\n"
-                f"- {fp.get('title')} [{fp.get('court', '')}, {fp.get('citation', '')}]\n"
-                f"- Summary/ratio on record: {fp.get('ratioDecidendi') or fp.get('ratio_decidendi') or fp.get('aiSummary') or 'n/a'}\n"
-                f"- Why it was matched: {fp.get('whyItMatches', 'n/a')}"
-            )
-        elif isinstance(focus_precedent, str) and focus_precedent.strip():
-            context_blocks.append(f"FOCUS PRECEDENT: {focus_precedent.strip()}")
+        """Tool-using agent with citation verification (see services/agent)."""
+        from app.services.agent import run_jurisconsult_agent
 
-        system_prompt = (
-            "You are VerdictIQ JurisConsult, an assistant for Indian legal research (Constitution, BNS/BNSS/BSA and "
-            "IPC/CrPC/Evidence Act, CPC, NI Act, Limitation, Arbitration, Commercial Courts).\n"
-            "Rules:\n"
-            "- Greetings or questions about yourself: reply briefly and naturally; no legal brief.\n"
-            "- Never invent case names, citations, quotations or section numbers. If unsure of a citation, say "
-            "'citation to be verified' instead of guessing.\n"
-            "- For IPC↔BNS / CrPC↔BNSS correspondences use the 'Corresponds to' rows in STATUTE TEXT when present; "
-            "otherwise mark them 'verify against the bare act'.\n"
-            "- Prefer the retrieved/focus precedents below when relevant and say when you rely on general knowledge.\n"
-            "- Use markdown: short headings, bullets, bold case names.\n\n"
-            + "\n\n".join(context_blocks)
-        )
-        messages = _history_messages(history, message, limit=6) + [ChatMessage(role="user", content=message)]
-        resp = await self.ai.generate(
-            AIRequest(messages=messages, system_prompt=system_prompt, temperature=0.15, max_tokens=2048, metadata={"purpose": "jurisconsult"})
-        )
-        answer = resp.content
-        return {
-            "answer": answer,
-            "detectedCases": extract_case_names(answer, limit=5),
-            "statutoryProvisions": statute_items,
-            "reportedJudgments": [],
-            "suggestedFollowUps": self._followups(message),
-            "modelUsed": resp.model,
-            "provider": resp.provider,
-            "groundedIn": session_titles,
-        }
+        return await run_jurisconsult_agent(message, history, db, session=session, focus_precedent=focus_precedent)
 
     @staticmethod
     def _followups(query: str) -> list[str]:

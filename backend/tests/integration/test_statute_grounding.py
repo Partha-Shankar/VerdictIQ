@@ -28,7 +28,8 @@ async def test_jurisconsult_grounds_cited_section(client: AsyncClient, auth_head
     assert res.status_code == 200
     cards = res.json()["statutoryProvisions"]
     assert cards and cards[0]["number"] == "438" and "apprehending arrest" in cards[0]["heading"]
-    system_prompt = fake_llm.requests[-1].system_prompt or ""
+    req = fake_llm.requests[-1]
+    system_prompt = (req.system_prompt or "") + " ".join(m.content or "" for m in req.messages if m.role == "system")
     assert "reason to believe that he may be arrested" in system_prompt  # official text given to the model
     assert "BNSS 482" in system_prompt  # verified correspondence given to the model
 

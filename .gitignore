@@ -91,3 +91,9 @@ grokkey
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Local secret drop-files (keys are copied into .env by scripts, never committed)
+neonurl
+qdrant
+cloudflare
+openrouter
