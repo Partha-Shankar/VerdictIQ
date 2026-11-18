@@ -3,6 +3,12 @@ Idempotent statute seeder.
 
   python -m scripts.seed_statutes --build-json   # transform raw sources → data/statutes/*.json
   python -m scripts.seed_statutes                # upsert JSON into SQLite or Postgres
+  python -m scripts.seed_statutes --build-constitution path/to/COI.pdf --skip-seed
+                                                 # rebuild provisions/constitution.json only
+
+The target database is `--database-url`, else the `DATABASE_URL` setting (backend/.env or the
+environment). Postgres URLs are normalised the same way as `app/db/session.py` (query string
+dropped, TLS for Neon hosts), so the same command seeds local SQLite and Neon.
 
 Works from the `backend/` working directory. No new runtime dependencies.
 """
@@ -245,6 +251,289 @@ def flatten_constitution(data: Any) -> list[dict[str, str]]:
     return out
 
 
+# ── Constitution of India: official Legislative Department PDF ─────────────── #
+# "The Constitution of India [As on 1st May, 2024]", Ministry of Law and Justice,
+# Legislative Department (all amendments up to the 106th Amendment Act, 2023).
+CONSTITUTION_PDF_URL = (
+    "https://cdnbbsr.s3waas.gov.in/s380537a945c7aaa788ccfcdf1b99b5d8f/uploads/2024/07/20240716890312078.pdf"
+)
+CONSTITUTION_PDF_NAME = "COI_legislative_2024-05-01.pdf"
+CONSTITUTION_PAGE_URL = "https://www.legislative.gov.in/constitution-of-india"
+
+# Footnote reference numerals are set at 5–6.5 pt; body text at 7–10 pt.
+_COI_SUPERSCRIPT_MAX_PT = 6.8
+_COI_RUNNING_HEAD = re.compile(
+    r"^(\d{0,3}\s*THE CONSTITUTION OF\s+INDIA\s*\d{0,3}|\(Part [^)]*\)?|\d{1,3}|\([ivxlc]+\))$"
+)
+_COI_STRUCTURE = re.compile(r"^\d*\[?\s*(PART|CHAPTER)\s+[IVXLC]+[A-Z]?\b")
+# Article numbers: 21, 21A, 239AA, 243ZT. The PDF also prints "243-I", "243Z-O", "371-I"
+# and "371B .".
+_COI_NUMBER = r"\d{1,3}(?:[A-Z]{0,2}|-[A-Z]|Z-[A-Z])"
+_COI_ARTICLE_START = re.compile(rf"^\*?\[?\s*({_COI_NUMBER})\s*\.\s*")
+_COI_BOLD_NUMBER = re.compile(rf"^\[?\s*{_COI_NUMBER}")
+# Article 238 is not printed in the body: the whole of Part VII ("The States in Part B of the First
+# Schedule") was omitted, and the source records that only in a footnote (PDF p. 111).
+_COI_OMITTED_WITH_PART = {
+    "238": (
+        "Part VII: The States in Part B of the First Schedule",
+        "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. "
+        "(w.e.f. 1-11-1956).",
+    ),
+}
+# Footnotes are not stored, except where the footnote changes what the printed text means.
+_COI_SOURCE_NOTES = {
+    "370": (
+        "Note (footnote in the official text): In exercise of the powers conferred by clause (3) of "
+        "article 370 read with clause (1) of article 370 of the Constitution of India, the President, on "
+        "the recommendation of Parliament, is pleased to declare that, as from the 6th August, 2019 all "
+        "clauses of said article 370 shall cease to be operative except the following which shall read as "
+        "under, namely:— “370. All provisions of this Constitution, as amended from time to time, without "
+        "any modifications or exceptions, shall apply to the State of Jammu and Kashmir notwithstanding "
+        "anything contrary contained in article 152 or article 308 or any other article of this Constitution "
+        "or any other provision of the Constitution of Jammu and Kashmir or any law, document, judgment, "
+        "ordinance, order, by-law, rule, regulation, notification, custom or usage having the force of law "
+        "in the territory of India, or any other instrument, treaty or agreement as envisaged under article "
+        "363 or otherwise.”. (See Appendix III) (C.O. 273)."
+    ),
+}
+_COI_TOC_NUMBER = re.compile(rf"^\s*\[?\s*({_COI_NUMBER})\s*\.\s*(.*)$")
+_COI_CLAUSE_START = re.compile(r"^\[?\s*\((?:\d{1,2}[A-Z]{0,2}|[a-z]{1,2}|[ivxl]{1,5})\)")
+
+
+def _coi_visual_lines(doc: Any, first: int, last: int) -> list[dict[str, Any]]:
+    """Body lines of pages [first, last): running heads, footnotes and superscript markers removed.
+
+    PDF "lines" that share a baseline are merged into one visual line (left to right).
+    """
+    out: list[dict[str, Any]] = []
+    for pno in range(first, last):
+        page = doc[pno]
+        pdf_lines: list[tuple[float, float, float, list[dict[str, Any]]]] = []
+        separator_y: float | None = None
+        for block in page.get_text("dict")["blocks"]:
+            for line in block.get("lines", []):
+                spans = [s for s in line["spans"] if s["text"]]
+                raw = "".join(s["text"] for s in spans).strip()
+                if raw.startswith("_____"):
+                    y = line["bbox"][1]
+                    separator_y = y if separator_y is None else min(separator_y, y)
+                    continue
+                kept: list[dict[str, Any]] = []
+                for s in spans:
+                    if s["size"] >= _COI_SUPERSCRIPT_MAX_PT:
+                        kept.append(s)
+                    elif kept and re.search(r"\s", s["text"]):
+                        kept.append({**kept[-1], "text": " ", "flags": 0})  # keep the word gap
+                if not "".join(s["text"] for s in kept).strip():
+                    continue
+                baseline = kept[0]["origin"][1]
+                pdf_lines.append((baseline, line["bbox"][0], line["bbox"][2], kept))
+        pdf_lines.sort(key=lambda t: (round(t[0]), t[1]))
+        merged: list[dict[str, Any]] = []
+        for baseline, x0, x1, spans in pdf_lines:
+            if separator_y is not None and baseline >= separator_y:
+                continue  # footnotes (amendment history) are not stored
+            if merged and abs(merged[-1]["baseline"] - baseline) <= 2.0:
+                merged[-1]["spans"].append({**spans[0], "text": " ", "flags": 0})
+                merged[-1]["spans"].extend(spans)
+                merged[-1]["x1"] = max(merged[-1]["x1"], x1)
+                continue
+            merged.append({"baseline": baseline, "x0": x0, "x1": x1, "spans": list(spans)})
+        for vl in merged:
+            text = re.sub(r"\s+", " ", "".join(s["text"] for s in vl["spans"])).strip()
+            if vl["baseline"] < 215 and _COI_RUNNING_HEAD.match(text):
+                continue
+            if vl["baseline"] > 600 and re.fullmatch(r"\d{1,3}", text):
+                continue  # folio at the foot of a Part's first page
+            bold = ""
+            for s in vl["spans"]:
+                leading_mark = not bold.strip() and not s["text"].strip().strip("[*")
+                if not s["text"].strip() or leading_mark:
+                    continue  # spaces, or unbolded "[" / "*[" amendment marks before the number
+                if s["flags"] & 16:
+                    bold += s["text"]
+                else:
+                    break
+            centre = (vl["x0"] + vl["x1"]) / 2
+            centred = abs(centre - page.rect.width / 2) < 30
+            # Part / Chapter titles and italic sub-headings are centred: not article text.
+            structural = bool(
+                _COI_STRUCTURE.match(text)
+                or (centred and vl["x0"] >= 222)
+                or (centred and re.search(r"[A-Z]", text) and not re.search(r"[a-z]", text))
+            )
+            out.append(
+                {
+                    "text": text,
+                    "bold": bold.strip(),
+                    "x0": vl["x0"],
+                    "centred": structural,
+                    "page": pno,
+                }
+            )
+    return out
+
+
+def _coi_toc_numbers(doc: Any, body_start: int) -> list[str]:
+    """Article numbers in the order listed by the official table of contents."""
+    numbers: list[str] = []
+    for pno in range(0, body_start):
+        for raw in doc[pno].get_text().splitlines():
+            line = raw.strip()
+            if line.startswith("SCHEDULES"):
+                return numbers
+            m = _COI_TOC_NUMBER.match(line)
+            if m and (m.group(2) == "" or m.group(2)[0].isupper()):
+                numbers.append(m.group(1).replace("-", "").lower())
+    return numbers
+
+
+def _coi_clean(text: str) -> str:
+    # Amendment brackets (their footnote numerals were already dropped as superscripts).
+    text = text.replace("[", "").replace("]", "")
+    text = re.sub(r"\*(?:\s*\*)+", "* * *", text)
+    # "*Puducherry": a footnote mark, not an omission.
+    text = re.sub(r"(?<!\* )\*(?=[A-Za-z])", "", text)
+    text = re.sub(r"([a-z])- ([a-z])", r"\1-\2", text)  # "sub- clause" split across PDF lines
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r" +([,.;:)])", r"\1", text)
+    text = re.sub(r"\( +", "(", text)
+    return "\n".join(part.strip() for part in text.split("\n") if part.strip())
+
+
+def parse_constitution_pdf(path: Path) -> list[dict[str, str]]:
+    """Parse the Legislative Department's English Constitution PDF into provision rows.
+
+    Returns the Preamble plus every numbered article in document order. Articles that the source
+    shows as omitted/repealed keep their heading and the source's "Omitted by …" text.
+    """
+    import pymupdf
+
+    doc = pymupdf.open(path)
+    try:
+        body_start = next(
+            i
+            for i in range(doc.page_count)
+            if "WE, THE PEOPLE OF INDIA" in doc[i].get_text() and "PREAMBLE" in doc[i].get_text()
+        )
+        body_end = next(
+            i
+            for i in range(body_start + 1, doc.page_count)
+            if re.search(r"(?m)^\s*\d*\[?FIRST SCHEDULE", doc[i].get_text())
+        )
+        expected = _coi_toc_numbers(doc, body_start)
+        lines = _coi_visual_lines(doc, body_start, body_end)
+    finally:
+        doc.close()
+
+    # Preamble: text between the PREAMBLE heading and the first PART heading.
+    preamble: list[str] = []
+    i = 0
+    while i < len(lines) and "WE, THE PEOPLE" not in lines[i]["text"]:
+        i += 1
+    while i < len(lines) and not lines[i]["centred"]:
+        preamble.append(lines[i]["text"])
+        i += 1
+
+    # Locate article starts, accepting only numbers that the table of contents lists next.
+    starts: list[tuple[int, str]] = []
+    pointer = 0
+    for idx in range(i, len(lines)):
+        line = lines[idx]
+        if line["centred"] or not line["bold"]:
+            continue
+        m = _COI_ARTICLE_START.match(line["text"])
+        if not m or not _COI_BOLD_NUMBER.match(line["bold"]):
+            continue
+        number = m.group(1).replace("-", "").lower()
+        window = expected[pointer : pointer + 8]
+        if number not in window:
+            continue
+        pointer += window.index(number) + 1
+        starts.append((idx, number))
+
+    rows: list[dict[str, str]] = [
+        {
+            "number": "preamble",
+            "kind": "article",
+            "heading": "Preamble",
+            "text": _coi_clean(" ".join(preamble)),
+            "url": CONSTITUTION_PAGE_URL,
+        }
+    ]
+    for pos, (idx, number) in enumerate(starts):
+        end = starts[pos + 1][0] if pos + 1 < len(starts) else len(lines)
+        body_lines = [ln for ln in lines[idx:end] if not ln["centred"]]
+        first = _COI_ARTICLE_START.sub("", body_lines[0]["text"], count=1)
+        parts = [first]
+        prev = first
+        for ln in body_lines[1:]:
+            t = ln["text"]
+            indented = ln["x0"] >= 175
+            new_para = indented and (
+                _COI_CLAUSE_START.match(t)
+                or t.lstrip("[").startswith(("Provided", "Explanation"))
+                or prev.rstrip().endswith((".", ":", ";", "—", ".]", ";]", ":]"))
+            )
+            if new_para:
+                parts.append("\n" + t)
+            elif prev.endswith("-"):
+                parts.append(t)
+            else:
+                parts.append(" " + t)
+            prev = t
+        joined = "".join(parts)
+        # Marginal heading ends at ".—" (a few amendments print ".––" or ".-").
+        split = re.match(r"^(.{1,400}?)(?:\.?\s*(?:—|–+)|\.-)\s*", joined, re.S)
+        if split:
+            heading, body = split.group(1), joined[split.end() :]
+        else:
+            heading, body = "", joined
+        heading = re.sub(r"\s+", " ", heading.replace("[", "").replace("]", "")).strip(" .")
+        text = _coi_clean(body)
+        if number in _COI_SOURCE_NOTES:
+            text = f"{text}\n{_COI_SOURCE_NOTES[number]}"
+        rows.append(
+            {
+                "number": number,
+                "kind": "article",
+                "heading": heading,
+                "text": text,
+                "url": CONSTITUTION_PAGE_URL,
+            }
+        )
+
+    found = {r["number"] for r in rows}
+    for number, (heading, text) in _COI_OMITTED_WITH_PART.items():
+        if number in expected and number not in found:
+            after = expected[expected.index(number) - 1]
+            at = next(k for k, r in enumerate(rows) if r["number"] == after) + 1
+            rows.insert(
+                at,
+                {
+                    "number": number,
+                    "kind": "article",
+                    "heading": heading,
+                    "text": text,
+                    "url": CONSTITUTION_PAGE_URL,
+                },
+            )
+            found.add(number)
+    missing = [n for n in expected if n not in found]
+    if missing:
+        print(f"WARNING: {len(missing)} articles in the contents were not located: {missing}")
+    return rows
+
+
+def build_constitution_json(pdf_path: Path) -> list[dict[str, str]]:
+    rows = parse_constitution_pdf(pdf_path)
+    dest = DATA_DIR / "provisions" / "constitution.json"
+    dest.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
+    omitted = sum(1 for r in rows if r["text"].startswith(("Omitted", "Rep.")))
+    print(f"wrote {dest.name}: {len(rows)} provisions ({omitted} omitted/repealed in the source)")
+    return rows
+
+
 def civictech_provisions(path: Path, number_key: str, title_key: str, desc_key: str) -> list[dict[str, str]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     out: list[dict[str, str]] = []
@@ -427,9 +716,17 @@ def build_json() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "provisions").mkdir(parents=True, exist_ok=True)
 
-    coi = json.loads((RAW_DIR / "COI.json").read_text(encoding="utf-8"))
-    constitution = flatten_constitution(coi)
-    ipc = civictech_provisions(RAW_DIR / "ipc.json", "Section", "section_title", "section_desc")
+    # Constitution: the official PDF is not committed (2.4 MB). If it is absent, keep the
+    # committed constitution.json rather than regressing to the 43-record COI.json.
+    coi_pdf = RAW_DIR / CONSTITUTION_PDF_NAME
+    constitution: list[dict[str, str]] | None = None
+    if coi_pdf.exists():
+        constitution = parse_constitution_pdf(coi_pdf)
+    elif not (DATA_DIR / "provisions" / "constitution.json").exists():
+        constitution = flatten_constitution(json.loads((RAW_DIR / "COI.json").read_text(encoding="utf-8")))
+    else:
+        print(f"{coi_pdf.name} not found (download {CONSTITUTION_PDF_URL}); keeping constitution.json")
+    ipc =civictech_provisions(RAW_DIR / "ipc.json", "Section", "section_title", "section_desc")
     crpc = civictech_provisions(RAW_DIR / "crpc.json", "section", "section_title", "section_desc")
     iea = civictech_provisions(RAW_DIR / "iea.json", "section", "section_title", "section_desc")
     nia = civictech_provisions(RAW_DIR / "nia.json", "section", "section_title", "section_desc")
@@ -475,6 +772,8 @@ def build_json() -> None:
     (DATA_DIR / "acts.json").write_text(json.dumps(ACTS, indent=2), encoding="utf-8")
     (DATA_DIR / "mappings.json").write_text(json.dumps(mappings, indent=2), encoding="utf-8")
     for slug, rows in dump.items():
+        if rows is None:
+            continue
         dest = DATA_DIR / "provisions" / f"{slug}.json"
         dest.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"wrote {dest.name}: {len(rows)} provisions")
@@ -489,30 +788,66 @@ def _parse_date(value: str | None) -> date | None:
     return date(int(y), int(m), int(d))
 
 
-async def seed_database(database_url: str | None = None) -> None:
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+def engine_url_and_kwargs(database_url: str) -> tuple[str, dict[str, Any]]:
+    """Normalise a DB URL the same way as ``app/db/session.py``.
 
+    asyncpg rejects libpq query parameters such as ``sslmode=require``, so the query string is
+    dropped and TLS is requested through ``connect_args`` for Neon hosts. A plain
+    ``postgres://`` / ``postgresql://`` URL is upgraded to the asyncpg driver.
+    """
+    url = database_url.split("?", 1)[0]
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+    kwargs: dict[str, Any] = {"future": True}
+    if "sqlite" not in url:
+        kwargs["pool_pre_ping"] = True
+    if "neon.tech" in url:
+        kwargs["connect_args"] = {"ssl": True}
+    return url, kwargs
+
+
+def _describe_target(url: str) -> str:
+    """Driver + masked host (or file) for log output; never credentials or the endpoint id."""
+    from sqlalchemy.engine import make_url
+
+    u = make_url(url)
+    if not u.host:
+        return f"{u.drivername}:///{u.database}"
+    host = u.host.split(".", 1)[1] if "." in u.host else u.host
+    return f"{u.drivername}://…{host}/{u.database}"
+
+
+async def seed_database(database_url: str | None = None) -> dict[str, int]:
     from app.db.base import Base
-    from app.models.statute import Act, Provision, SectionMapping  # noqa: F401
+    from app.models.statute import Act, Provision, SectionMapping
+    from sqlalchemy import func, select
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
     if database_url is None:
         from app.core.config import settings
 
         database_url = settings.database_url
 
-    engine = create_async_engine(database_url, future=True)
+    url, engine_kwargs = engine_url_and_kwargs(database_url)
+    print(f"Seeding {_describe_target(url)}")
+    engine = create_async_engine(url, **engine_kwargs)
+    statute_tables = [Act.__table__, Provision.__table__, SectionMapping.__table__]
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        # Only the statute tables (a no-op where Alembic 0002 already created them).
+        await conn.run_sync(
+            lambda sync_conn: Base.metadata.create_all(sync_conn, tables=statute_tables)
+        )
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     acts = json.loads((DATA_DIR / "acts.json").read_text(encoding="utf-8"))
     mappings = json.loads((DATA_DIR / "mappings.json").read_text(encoding="utf-8"))
 
-    async with Session() as session:
+    async with session_factory() as session:
         # Acts first (repealed_by FK). Insert those without repealed_by, then the rest.
         plain = [a for a in acts if not a.get("repealed_by")]
         linked = [a for a in acts if a.get("repealed_by")]
-        counts: dict[str, int] = {}
         for group in (plain, linked):
             for row in group:
                 existing = await session.get(Act, row["id"])
@@ -533,76 +868,76 @@ async def seed_database(database_url: str | None = None) -> None:
                     existing.year = row.get("year")
                     existing.in_force_from = _parse_date(row.get("in_force_from"))
                     existing.repealed_by = row.get("repealed_by")
-        await session.flush()
+            await session.flush()
 
-        from sqlalchemy import select
-
+        # Provisions: one SELECT per act (not per row) so a remote database seeds quickly.
         for slug in ("constitution", "ipc", "bns", "crpc", "bnss", "iea", "bsa", "cpc", "ni_act"):
             path = DATA_DIR / "provisions" / f"{slug}.json"
             if not path.exists():
-                counts[slug] = 0
                 continue
             provisions = json.loads(path.read_text(encoding="utf-8"))
-            n = 0
+            existing_rows = await session.execute(select(Provision).where(Provision.act_id == slug))
+            current = {(p.kind, p.number): p for p in existing_rows.scalars()}
             for p in provisions:
-                stmt = select(Provision).where(
-                    Provision.act_id == slug,
-                    Provision.kind == p.get("kind", "section"),
-                    Provision.number == p["number"],
-                )
-                existing_p = (await session.execute(stmt)).scalar_one_or_none()
+                kind = p.get("kind", "section")
+                existing_p = current.get((kind, p["number"]))
                 if existing_p is None:
-                    session.add(
-                        Provision(
-                            act_id=slug,
-                            kind=p.get("kind", "section"),
-                            number=p["number"],
-                            heading=p.get("heading") or "",
-                            text=p.get("text") or "",
-                            url=p.get("url") or "",
-                        )
+                    row_p = Provision(
+                        act_id=slug,
+                        kind=kind,
+                        number=p["number"],
+                        heading=p.get("heading") or "",
+                        text=p.get("text") or "",
+                        url=p.get("url") or "",
                     )
+                    session.add(row_p)
+                    current[(kind, p["number"])] = row_p
                 else:
                     existing_p.heading = p.get("heading") or existing_p.heading
                     existing_p.text = p.get("text") or existing_p.text
                     existing_p.url = p.get("url") or existing_p.url
-                n += 1
-            counts[slug] = n
             await session.flush()
 
-        map_count = 0
+        current_maps = {
+            (m.from_act, m.from_number, m.to_act, m.to_number): m
+            for m in (await session.execute(select(SectionMapping))).scalars()
+        }
         for m in mappings:
-            stmt = select(SectionMapping).where(
-                SectionMapping.from_act == m["from_act"],
-                SectionMapping.from_number == m["from_number"],
-                SectionMapping.to_act == m["to_act"],
-                SectionMapping.to_number == m["to_number"],
-            )
-            existing_m = (await session.execute(stmt)).scalar_one_or_none()
+            key = (m["from_act"], m["from_number"], m["to_act"], m["to_number"])
+            existing_m = current_maps.get(key)
             if existing_m is None:
-                session.add(
-                    SectionMapping(
-                        from_act=m["from_act"],
-                        from_number=m["from_number"],
-                        to_act=m["to_act"],
-                        to_number=m["to_number"],
-                        note=m.get("note") or "",
-                        source=m.get("source") or "",
-                        verified=bool(m.get("verified")),
-                    )
+                row_m = SectionMapping(
+                    from_act=m["from_act"],
+                    from_number=m["from_number"],
+                    to_act=m["to_act"],
+                    to_number=m["to_number"],
+                    note=m.get("note") or "",
+                    source=m.get("source") or "",
+                    verified=bool(m.get("verified")),
                 )
+                session.add(row_m)
+                current_maps[key] = row_m
             else:
                 existing_m.note = m.get("note") or existing_m.note
                 existing_m.source = m.get("source") or existing_m.source
                 existing_m.verified = bool(m.get("verified"))
-            map_count += 1
         await session.commit()
 
+        # Report what is actually in the database now (not just what was read from JSON).
+        per_act = await session.execute(
+            select(Provision.act_id, func.count())
+            .group_by(Provision.act_id)
+            .order_by(Provision.act_id)
+        )
+        counts: dict[str, int] = {act_id: n for act_id, n in per_act.all()}  # noqa: C416
+        map_total = await session.execute(select(func.count()).select_from(SectionMapping))
+        counts["mappings"] = map_total.scalar_one()
+
     await engine.dispose()
-    print("Seed complete.")
+    print("Seed complete. Rows now in the database:")
     for slug, n in counts.items():
-        print(f"  {slug}: {n} provisions")
-    print(f"  mappings: {map_count}")
+        print(f"  {slug}: {n}")
+    return counts
 
 
 def main() -> None:
@@ -610,9 +945,18 @@ def main() -> None:
     parser.add_argument("--build-json", action="store_true", help="Parse raw sources into JSON")
     parser.add_argument("--database-url", default=None, help="Override async SQLAlchemy URL")
     parser.add_argument("--skip-seed", action="store_true", help="Only build JSON")
+    parser.add_argument(
+        "--build-constitution",
+        metavar="PDF",
+        type=Path,
+        default=None,
+        help=f"Rebuild provisions/constitution.json from the official PDF ({CONSTITUTION_PDF_URL})",
+    )
     args = parser.parse_args()
     if args.build_json:
         build_json()
+    if args.build_constitution is not None:
+        build_constitution_json(args.build_constitution)
     if not args.skip_seed:
         asyncio.run(seed_database(args.database_url))
 

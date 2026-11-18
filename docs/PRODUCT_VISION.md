@@ -2,24 +2,26 @@
 
 ## 1. Project Motivation & Problem Statement
 
-In the Indian judicial ecosystem, legal research relies heavily on manual Boolean keyword queries against vast corpus archives (such as Indian Kanoon, SCC Online, and Manupatra). Advocates and judicial interns spend dozens of hours reviewing voluminous judgments to extract relevant legal precedents (*ratio decidendi*) and discern whether an authority has been followed, distinguished, or overruled.
+In the Indian judicial ecosystem, legal research relies heavily on manual Boolean keyword queries against large judgment archives (such as Indian Kanoon, SCC Online and Manupatra). Advocates and judicial interns spend many hours reading long judgments to find the relevant precedents (*ratio decidendi*) and to work out whether an authority supports or cuts against their position. Since 1 July 2024 they must also handle two parallel sets of criminal codes (IPC/CrPC/IEA and BNS/BNSS/BSA).
 
-**VerdictIQ** is engineered as a **College Major Project** to demonstrate how advanced Natural Language Processing (NLP) and Retrieval-Augmented Generation (RAG) can bridge this computational divide. By decomposing raw case facts into semantic legal issues and dynamically querying judicial repositories, VerdictIQ democratizes precision research for junior litigators, legal researchers, and academics.
+**VerdictIQ** is a **college major project** that shows how retrieval-augmented NLP can help with this, measurably and without fabrication. It turns plain-language case facts into legal issues, retrieves similar Supreme Court judgments from its own index, explains why each one matches, and checks every citation it presents. It is aimed at junior litigators, law students, legal researchers and academics. It is a research prototype, not legal advice and not a commercial service.
 
 ---
 
 ## 2. Core Research & Engineering Objectives
 
-1. **Semantic Fact-to-Precedent Mapping**:
-   Develop an automated pipeline that ingests plain-language factual narratives and extracts core legal disputes without requiring prior knowledge of specific statutory citations.
-2. **Multi-Pass Query Synthesis**:
-   Formulate multi-perspective search queries targeting distinct legal facets (cause of action, statutory definitions, jurisdictional authorities).
-3. **Authority-Aware Precedent Reranking**:
-   Implement a weighted reranking algorithm that scores retrieved judgments based on both factual-semantic similarity and constitutional court hierarchy (Supreme Court of India > High Courts > Subordinate Tribunals).
-4. **Adverse Precedent & Risk Identification**:
-   Provide automated counter-argument detection by analyzing opposing authorities and outlining factual grounds for distinguishing adverse case law.
-5. **Zero-Retention Ethical Architecture**:
-   Ensure that user-provided confidential legal drafts are processed in a transient, zero-retention environment with verifiable cryptographic handling.
+1. **Semantic fact-to-precedent mapping:**
+   Take a plain-language factual narrative and extract the legal issues and provisions, without requiring the user to know the statutory citations.
+2. **Own, measurable retrieval:**
+   Build an offline-processed Supreme Court corpus (rhetorical-role passages, extracted provisions and cited precedents) with hybrid dense + sparse search, and evaluate it with Recall@k and MRR ([EVALUATION.md](EVALUATION.md)).
+3. **Explainable similarity:**
+   Replace a single opaque percentage with five measured dimensions (factual, statutory, ratio, procedural, relief), each with its method and evidence.
+4. **Grounded, verified answers:**
+   Answer legal questions with a tool-using agent that cites only what its tools retrieved, and flag anything it could not verify. Provide a citation verifier for any text.
+5. **Code-transition support:**
+   Map IPC↔BNS, CrPC↔BNSS and IEA↔BSA from official correspondence tables, and decide deterministically which code applies across the 2024 changeover.
+6. **Adverse precedent identification:**
+   Find similar cases where comparable relief was refused, and outline grounds to distinguish them.
 
 ---
 
@@ -27,61 +29,63 @@ In the Indian judicial ecosystem, legal research relies heavily on manual Boolea
 
 | Role | Operational Needs | Evaluated System Features |
 | :--- | :--- | :--- |
-| **Junior Litigators & Interns** | Rapid case law orientation, precedent verification, court brief generation | Research Copilot, Court Memo Generator, Ratio Decidendi Extraction |
-| **Judicial Researchers & Law Clerks** | Structured statutory mapping, citation graph analysis, 5D similarity decomposition | Interactive Citation Graph, 5D Similarity Heatmap, Case Comparison |
-| **Advocates & Legal Counsel** | Strategy formulation, adversarial risk analysis, real-time precedent interrogation | Grounded Precedent RAG, JurisConsult AI Workbench, Risk Analyzer |
-| **Academic Faculty & Evaluators** | Verification of RAG groundedness, algorithmic explainability, and source attribution | Multi-pass Kanoon Harvester, 5D Explainable Matrix, Citation Pill Auditing |
+| **Junior Litigators & Interns** | Fast orientation in case law, citation checking, first drafts | Precedent research, court memo, legal drafts, Citation Verifier |
+| **Judicial Researchers & Law Clerks** | Statutory mapping, citation analysis, similarity decomposition | Statute Explorer, BNS Converter, citation network, 5-D heatmap, case comparison |
+| **Advocates & Legal Counsel** | Strategy, adverse-authority risk, questioning precedents | JurisConsult agent, session chat, adverse precedents |
+| **Academic Faculty & Evaluators** | Groundedness, explainability, source attribution, measured accuracy | Agent trace and verified citations, similarity evidence, retrieval evaluation |
 
 ---
 
 ## 4. Technical Modules Overview
 
-### Module 1: AI Legal Research Copilot
-- Synthesizes user factual submissions into specialized query variants.
-- Fetches real-time judgments from Indian Kanoon REST endpoints.
-- Constructs structured research syntheses with direct citations.
+### Module 1: Precedent Research
+- Extracts issues, provisions and search queries from the facts (LLM, facts only).
+- Retrieves from VerdictIQ's own Supreme Court index (Qdrant, hybrid bge-small + BM25), with Indian Kanoon as a supplement.
+- Summarises each judgment from its stored passages, with a relevance label and key passages.
 
-### Module 2: Interactive Precedent Citation Graph
-- Visualizes citation topologies (`FOLLOWED`, `REFERRED`, `DISTINGUISHED`, `OVERRULED`).
-- Maps foundational constitutional authorities versus single-bench rulings.
+### Module 2: Citation Network
+- Shows which authorities the retrieved judgments themselves cite, and how often, from the citations extracted offline. It does not label treatment (followed / overruled).
 
-### Module 3: Precedent Risk & Vulnerability Analyzer
-- Scans retrieved judgments for contrary rulings that could undermine the user's legal proposition.
-- Formulates automated distinguishing arguments.
+### Module 3: Adverse Precedents
+- Searches for similar cases where comparable relief was refused.
+- Suggests concrete differences to distinguish them, labelled as an AI reading of the stored passages.
 
-### Module 4: Pleading & Brief Draft Generator
-- Generates structured court pleadings (Legal Notice, Consumer Complaint, Written Statement, Writ Petition skeleton).
+### Module 4: Legal Draft Generator
+- Templates: anticipatory bail, regular bail, quashing petition, writ petition, NI Act s.138 notice, commercial suit.
+- Uses only the user's facts; missing details are left as blanks; sections are dual-cited (old and new codes). A4 PDF export.
 
-### Module 5: Court-Ready Written Submissions & Case Memo Generator
-- Formulates professional written submissions structured for Indian judicial practice:
-  - Statement of Jurisdiction (Articles 32/226, Section 438/482 CrPC, Section 11 Arbitration Act).
-  - Precise Formulation of Questions of Law.
-  - Controlling Precedent Tabulation with pinpoint paragraph ratio citations.
-  - Submissions on Behalf of Petitioner / Respondent.
-  - Formal Prayer for Relief with jurisdiction formatting for Supreme Court, High Courts, and District Courts.
+### Module 5: Court-Ready Written Submissions (Court Memo)
+- Synopsis, list of dates (only dates in the facts), questions of law, grounds citing retrieved precedents, precedents distinguished, prayer.
+- Each cited precedent and quoted holding is checked against the stored judgments; mismatches are flagged.
 
-### Module 6: Multidimensional Case Law Similarity Heatmap
-- Replaces black-box semantic cosine scores with an explainable 5-vector similarity matrix:
-  - Factual Alignment (25%), Statutory Overlap (25%), Procedural Posture (15%), Relief Alignment (15%), and Ratio Concordance (20%).
-  - Provides sortable table views, visual similarity badges, and expandable factual distinction drawers identifying actionable points of differentiation.
+### Module 6: Multidimensional Similarity Heatmap
+- Factual (25%), Statutory (25%), Ratio (20%), Procedural (15%), Relief (15%).
+- Factual and ratio scores use embeddings between the user's facts or issues and each judgment's FACTS or RATIO passage. Statutory measures coverage of the user's provisions. Procedural and relief use stage and remedy cues. Unmeasurable cells show "n/a".
 
-### Module 7: Grounded Precedent RAG & JurisConsult AI Workbench
-- **In-Session Grounded Dialog**: Natural language inquiry engine strictly bound to the matter's retrieved precedents, equipped with interactive citation pills (`[kanoonId:title]`) and anti-hallucination barriers.
-- **JurisConsult AI Copilot**: Dual-mode intelligence available both as a full-screen dedicated workbench (`/chat`) with categorized prompt starters (Bail, BNS Transition, Writs, Commercial) and as an omnipresent floating drawer (`FloatingCopilot.tsx`) mounted globally across the application.
+### Module 7: Grounded Chat & JurisConsult Agent
+- **Session chat:** answers only from the matter's retrieved precedents, with citation chips.
+- **JurisConsult:** a tool-using agent (case search, judgment reader, statute lookup, section mapping), available at `/chat` and as a floating copilot. A verification pass flags case names not retrieved by its tools.
+
+### Module 8: Statutes, Transition Engine & Citation Verifier
+- Own statute DB (complete Constitution, IPC/BNS, CrPC/BNSS, IEA/BSA, CPC, NI Act) with NCRB-sourced mappings and a `verified` flag.
+- Transition engine for matters that straddle 1 July 2024.
+- Citation Verifier for case names, quotations and section references in any text or PDF.
 
 ---
 
 ## 5. Comparative Evaluation
 
-| Evaluation Metric | Legacy Keyword Engines (Kanoon / SCC) | VerdictIQ (Major Project) |
+| Evaluation Metric | Keyword search engines | VerdictIQ (major project) |
 | :--- | :---: | :---: |
-| **Natural Language Fact Ingestion** | ❌ Keyword query required | ✅ Automated issue decomposition |
-| **Semantic & Dense Embeddings** | ❌ Pure lexical matching | ✅ Contextual RAG pipeline |
-| **Ratio Decidendi Extraction** | ❌ Manual reading required | ✅ Real-time LLM extraction |
-| **Citation Hierarchy Reranker** | ❌ Chronological / TF-IDF | ✅ Authority-First Weighted Ranking (WLPI) |
-| **Explainable Precedent Similarity** | ❌ Single opaque percentage | ✅ 5-Dimensional Explainable Heatmap |
-| **Grounded Conversational Dialogue** | ❌ Unavailable | ✅ In-Session RAG with clickable citation pills |
-| **Omnipresent Legal Intelligence** | ❌ Static database view | ✅ JurisConsult AI Dual-Mode Copilot & Workbench |
-| **Adverse Precedent Analysis** | ❌ Manual discovery | ✅ Automated Risk Assessment & Distinguishing Grounds |
-| **Court-Ready Pleading Generation** | ❌ Manual drafting | ✅ Automated Written Submissions & Prayer Formatting |
-| **Deployment Architecture** | Centralized legacy servers | Hybrid Cloud (Render Backend + Cloudflare Edge) |
+| **Natural-language fact input** | ❌ Keyword query required | ✅ LLM issue extraction from facts |
+| **Semantic retrieval** | ❌ Mostly lexical | ✅ Hybrid dense + BM25 over role-labelled passages |
+| **Ratio / facts separation** | ❌ Manual reading | ✅ Offline rhetorical-role segmentation (heuristic) |
+| **Explainable similarity** | ❌ None or a single score | ✅ Five measured dimensions with evidence |
+| **Grounded answers** | ❌ Not available | ✅ Agent with tool trace and citation verification |
+| **Citation checking** | ❌ Manual | ✅ Citation Verifier (cases, quotes, sections) |
+| **IPC → BNS transition** | Separate lookup tools | ✅ Mapping table + transition engine + dual citation |
+| **Adverse precedents** | ❌ Manual discovery | ✅ Index search with grounds to distinguish |
+| **Measured accuracy** | — | ✅ Recall@k / MRR evaluation ([EVALUATION.md](EVALUATION.md)) |
+| **Deployment** | — | Free tiers: Render, Neon, Qdrant Cloud, Cloudflare Pages |
+
+**Limits:** the own index covers the Supreme Court only (High Court authority comes from Indian Kanoon when it is reachable). The index stores key passages, not full judgments. The segmentation is heuristic. All AI output still needs a lawyer's review.

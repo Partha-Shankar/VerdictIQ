@@ -1,93 +1,111 @@
-# 🚀 VerdictIQ — Production Deployment Architecture & Infrastructure Guide
+# VerdictIQ — Production Deployment Guide
 
-## 1. System Overview & Deployment Mapping
+VerdictIQ is a college major project (academic system, not a commercial service). Every component runs on a free tier. This guide matches `v3/core` on 2026-11-19. Background and local setup: [`docs/DEVELOPMENT_AND_DEPLOYMENT.md`](docs/DEVELOPMENT_AND_DEPLOYMENT.md).
 
-VerdictIQ is an academic engineering capstone system designed for legal precedent retrieval, ratio decidendi extraction, and jurisprudential analysis under Indian law.
+## 1. Topology
 
 ```mermaid
-graph TD
-    Client[User / Browser] -->|1. Research & Portal Site| CF_Portal[Cloudflare Pages: verdictiq.pages.dev]
-    Client -->|2. Web App Interface| CF_App[Cloudflare Pages: verdictiq-app.pages.dev]
-    CF_App -->|3. REST / SSE API| Render_API[FastAPI Backend: verdictiq-backend on Render]
-    
-    subgraph Render PaaS Backend
-        Render_API -->|Tasks| Redis[Redis Broker]
-        Worker[Celery Background Worker] -->|Poll| Redis
-        Worker -->|LLM Inference| Groq[Groq AI Llama 3.3]
-        Worker -->|Precedent Search| Kanoon[Indian Kanoon REST API]
-        Worker -->|Artifacts & PDFs| R2[Cloudflare R2 Storage]
-        Render_API -->|Session Persistence| DB[(PostgreSQL / SQLite fallback)]
-    end
+flowchart LR
+    User([Browser]) --> Portal["Cloudflare Pages: verdictiq<br/>Astro portal"]
+    User --> App["Cloudflare Pages: verdictiq-app<br/>React app"]
+    App -->|"/api/* (Pages Function proxy, BACKEND_URL)"| API["Render free web service: verdictiq-backend<br/>FastAPI · Python 3.12 · Singapore"]
+    API --> Neon[("Neon Postgres<br/>project verdictiq · ap-southeast-1")]
+    API --> Qdrant[("Qdrant Cloud<br/>sc_judgments_v1")]
+    API --> R2[("Cloudflare R2<br/>bucket verdictiq")]
+    API --> LLM["Groq → OpenRouter → Cerebras"]
+    API --> IK["Indian Kanoon API"]
+    Indexer["indexer/ (offline, team machine or Colab)"] -.-> Qdrant
 ```
 
----
+There are no Celery or Redis services. Research runs as an asyncio task inside the web service, and its progress is stored in Postgres.
 
-## 2. Infrastructure Inventory
+## 2. Inventory
 
-| Component | Technology | Target Host | Live URL / Config | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **Research & Docs Portal** | Astro 7 (Static) | **Cloudflare Pages** | `https://verdictiq.pages.dev` | Ready to build (`npm run build`, output: `dist/`) |
-| **Web Application** | React 19 / Vite | **Cloudflare Pages** | `https://verdictiq-app.pages.dev` | Ready to build (`npm run build`, root: `app`, output: `dist/`) |
-| **Backend API Gateway** | FastAPI / Uvicorn | **Render (Free Tier)** | `https://verdictiq-backend-s5xo.onrender.com` | **Live** (`srv-dat3dj942hec73fb8ub0`) |
-| **Legacy / Original Backend** | FastAPI | **Render** | `https://lawassist-backend-5vfj.onrender.com` | **Preserved Untouched** (`srv-d9qniuvavr4c73fv4jl0`) |
-| **Source Repositories** | Git / GitHub | **GitHub** | `https://github.com/Partha-Shankar/VerdictIQ.git` | Primary repo (`main` branch) |
-| **Deployment Bridge** | Git / GitHub | **GitHub** | `https://github.com/Partha-Shankar/LawAssist.git` | Bridge repo (`verdictiq` branch) |
+| Component | Host | Identifier / URL | Source of config |
+|---|---|---|---|
+| Portal | Cloudflare Pages | `https://verdictiq.pages.dev` | repo root, Astro |
+| Web app | Cloudflare Pages | `https://verdictiq-app.pages.dev` | `app/`, Vite + `app/functions/` |
+| Backend | Render (free web service) | `https://verdictiq-backend-s5xo.onrender.com` (service `srv-dat3dj942hec73fb8ub0`) | `/render.yaml` |
+| Database | Neon (free) | project `verdictiq`, `aws-ap-southeast-1` | `DATABASE_URL` (secret) |
+| Case index | Qdrant Cloud (free) | collection `sc_judgments_v1` | `QDRANT_URL`, `QDRANT_API_KEY` (secret) |
+| File storage | Cloudflare R2 | bucket `verdictiq` | `R2_*` |
+| Source | GitHub | `Partha-Shankar/VerdictIQ` (`origin`) | branches `main`, `v3/*` |
+| Deploy bridge | GitHub | `Partha-Shankar/LawAssist`, branch `verdictiq` (`lawassist` remote) | Render auto-deploys from here |
 
----
+An older pre-v3 Render service (`lawassist-backend`) exists separately and is not part of VerdictIQ v3.
 
-## 3. Cloudflare Pages Deployment Guide
+## 3. Backend on Render
 
-### A. Academic Portal & Methodology Site (`/`)
-1. Log in to Cloudflare Dashboard → **Compute (Workers & Pages)** → **Create application** → **Pages** → **Connect to Git**.
-2. Select repository: `Partha-Shankar/VerdictIQ`.
-3. Configure settings:
-   - **Project Name**: `verdictiq`
-   - **Framework Preset**: `Astro`
-   - **Build Command**: `npm run build`
-   - **Build Output Directory**: `dist`
-   - **Root Directory**: `/`
-4. Click **Save and Deploy**. Target URL: `https://verdictiq.pages.dev`.
+`/render.yaml` defines one web service:
 
-### B. Web Application Interface (`app/`)
-1. In Cloudflare Pages, click **Create application** → **Pages** → **Connect to Git**.
-2. Select repository: `Partha-Shankar/VerdictIQ`.
-3. Configure settings:
-   - **Project Name**: `verdictiq-app`
-   - **Framework Preset**: `Vite`
-   - **Build Command**: `npm run build`
-   - **Build Output Directory**: `dist`
-   - **Root Directory**: `app`
-   - **Environment Variables**:
-     - `VITE_API_BASE_URL`: `https://verdictiq-backend-s5xo.onrender.com/api`
-4. Click **Save and Deploy**. Target URL: `https://verdictiq-app.pages.dev`.
+- `rootDir: backend`, `region: singapore` (same region as Neon), `plan: free`, `PYTHON_VERSION=3.12.7` (`backend/.python-version`).
+- **Build:** `pip install -r requirements.txt`, then a one-line Python command that downloads `BAAI/bge-small-en-v1.5` and `Qdrant/bm25` into `.fastembed_cache`, so no query waits for a model download.
+- **Start:** `python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- **Health check:** `/health` → `{"status": "ok" | "degraded", "components": {"database", "llm", "llmProviders"}}`.
 
----
+Environment (set secrets in the Render dashboard; never commit them):
 
-## 4. Render Cloud Backend Deployment (`backend/`)
+| Key | Value |
+|---|---|
+| `APP_ENV` | `production` |
+| `DATABASE_URL` | Neon URL as `postgresql+asyncpg://…` (a trailing `?sslmode=require` is fine; the app strips it and uses TLS) |
+| `JWT_SECRET_KEY` | generated by Render |
+| `LLM_PROVIDERS` | `groq,openrouter,cerebras` |
+| `GROQ_API_KEY`, `OPENROUTER_API_KEY` | secrets (add `CEREBRAS_API_KEY` + `CEREBRAS_MODELS` to enable Cerebras) |
+| `QDRANT_URL`, `QDRANT_API_KEY` | secrets |
+| `CASE_INDEX_DENSE` | `true` (`false` = BM25-only if the 512 MB instance runs out of memory) |
+| `FASTEMBED_CACHE_DIR` | `.fastembed_cache` |
+| `INDIAN_KANOON_API_KEY` | secret |
+| `CORS_ORIGINS` | `https://verdictiq.pages.dev,https://verdictiq-app.pages.dev` |
+| `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2 settings (keys are secrets) |
 
-The live Render service is actively running on the Free tier:
-- **Service ID**: `srv-dat3dj942hec73fb8ub0`
-- **Dashboard**: [Render Dashboard](https://dashboard.render.com/web/srv-dat3dj942hec73fb8ub0)
-- **Live URL**: `https://verdictiq-backend-s5xo.onrender.com`
-- **Root Directory**: `backend`
-- **Build Command**: `pip install -r requirements.txt`
-- **Start Command**: `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Auto-Deploy**: Enabled on branch `verdictiq` of `https://github.com/Partha-Shankar/LawAssist.git`.
+**Deploy:** push the reviewed commit to the `verdictiq` branch of the `lawassist` remote, or use **Manual Deploy** in the Render dashboard. Only the team lead does this; agents never push to `lawassist` (see `AGENTS.md`).
 
-### Key Environment Variables Configured:
-- `APP_ENV`: `production`
-- `DATABASE_URL`: Optional (falls back automatically to async SQLite via `aiosqlite`)
-- `GROQ_API_KEY`: Groq inference API key
-- `INDIAN_KANOON_API_KEY`: Legal search query API key
-- `ALLOWED_HOSTS`: `verdictiq-backend-s5xo.onrender.com,localhost,127.0.0.1`
-- `CORS_ORIGINS`: `https://verdictiq.pages.dev,https://verdictiq-app.pages.dev,http://localhost:5173,http://localhost:4321`
+## 4. Database on Neon
 
----
+1. Neon project `verdictiq` in `aws-ap-southeast-1`. Copy the connection string and change the scheme to `postgresql+asyncpg://`.
+2. The schema is created by Alembic when the Render service starts (`alembic upgrade head`: revisions 0001 baseline, 0002 statutes, 0003 judgment source/similarity). To run it by hand: `cd backend; $env:DATABASE_URL="<url>"; .\.venv\Scripts\python.exe -m alembic upgrade head`.
+3. Seed the statute tables (idempotent; safe to repeat after data updates):
+   ```powershell
+   cd backend
+   $env:DATABASE_URL = "<postgresql+asyncpg://… neon url>"
+   .\.venv\Scripts\python.exe scripts\seed_statutes.py
+   ```
+   The seeder handles Neon's TLS the same way as the app and prints the row counts now in the database. On 2026-11-19: constitution 507, ipc 575, bns 358, crpc 525, bnss 531, iea 184, bsa 170, cpc 171, ni_act 156, mappings 2,467.
 
-## 5. Local Development Ports
+## 5. Case index on Qdrant Cloud
 
-When developing locally on Windows PowerShell:
-- **Portal**: `http://localhost:4321/` (`npm run preview -- --port 4321` or `npm run dev`)
-- **Web App**: `http://localhost:5173/` (`cd app && npm run dev`)
-- **Backend API**: `http://127.0.0.1:8002/` (`cd backend && .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8002`)
-  *(Port 8002 used to avoid collision with Docker container on 8000).*
+- Built offline with `indexer/` (`python -m verdictiq_indexer run --years <range> --limit 0 --qdrant cloud`, using `QDRANT_URL` and `QDRANT_API_KEY` from `indexer/.env`). Corpus: Supreme Court judgments from AWS Open Data (Dattam Labs, CC-BY-4.0).
+- Collection `sc_judgments_v1`: dense `dense` (bge-small-en-v1.5, 384-d, cosine) + sparse `bm25`, payload indexes on `year`, `chunk_type`, `provisions`, `case_id`. The backend must use the same dense model; it is fixed in code.
+- Free clusters pause when idle. If Qdrant is unreachable, research falls back to Indian Kanoon.
+- Corpus size and retrieval metrics: [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
+## 6. Frontends on Cloudflare Pages
+
+**Web app (`verdictiq-app`)**
+- Root directory `app`, framework Vite, build `npm run build`, output `dist`.
+- Environment variable **`BACKEND_URL`** = `https://verdictiq-backend-s5xo.onrender.com`. The Pages Function `app/functions/api/[[path]].js` forwards `/api/*` (including SSE and PDF downloads) to it.
+- Leave **`VITE_API_BASE_URL` unset**. The app then calls its own origin, and the HTTP-only refresh cookie stays first-party. Pointing the app straight at Render would make the cookie third-party, and browsers may drop it.
+
+**Portal (`verdictiq`)**
+- Root directory `/`, framework Astro, build `npm run build`, output `dist`.
+
+## 7. Smoke test after a deploy
+
+1. `GET https://verdictiq-backend-s5xo.onrender.com/health` → `status: ok`, `database: ok`, `llmProviders` lists at least `groq`. The first call after idle can be slow.
+2. Open `https://verdictiq-app.pages.dev/register`, create an account, and confirm that reloading the page keeps you signed in (the refresh cookie works through the proxy).
+3. `/statutes` → search "personal liberty" → Article 21 is the first result; `GET /api/statutes/constitution/300a` returns Article 300A (the complete Constitution is seeded).
+4. `/research/new` → paste facts from `SAMPLE_INDIAN_LEGAL_CASE_FACTS.md` → progress reaches 100%, judgments show source badges and heatmap scores.
+5. `/chat` → ask a question → the answer shows the agent's tool steps and verified-citation chips.
+6. If the AI providers are down, features must show the "AI service is temporarily unavailable" error, never a template answer.
+
+## 8. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Startup fails on `alembic upgrade head` | Wrong `DATABASE_URL` scheme or Neon suspended | Use `postgresql+asyncpg://`; retry after Neon wakes |
+| `asyncpg … unexpected keyword argument 'sslmode'` in a script | Script builds its own engine from the raw URL | Strip the query string and pass `connect_args={"ssl": True}`, as `app/db/session.py` and `scripts/seed_statutes.py` do |
+| Instance restarts with out-of-memory | Dense model plus a request burst on 512 MB | Set `CASE_INDEX_DENSE=false` (BM25-only) |
+| 503 `AI_UNAVAILABLE` | All LLM providers failed (keys, quota, 429) | Check keys; add or enable OpenRouter |
+| Users logged out on every reload | App calling Render directly (third-party cookie) | Unset `VITE_API_BASE_URL`, set `BACKEND_URL`, redeploy the app |
+| Research finds only Kanoon results | Qdrant paused or not configured | Wake the cluster; check `QDRANT_URL` and `QDRANT_API_KEY` |

@@ -34,8 +34,23 @@ logger = get_logger(__name__)
 
 # ── Rate limiter (shared across all endpoints) ───────────── #
 _storage_uri = "memory://"  # single Render instance; no Redis in v3
+
+
+def client_key(request: Request) -> str:
+    """Rate-limit key = the real client IP.
+
+    In production every request arrives through proxies (Cloudflare Pages Function → Render's
+    load balancer), so the socket peer is a proxy shared by all users. The first X-Forwarded-For
+    entry is the original client (our Pages proxy sets it explicitly). This is a soft abuse guard,
+    not an authentication control, so a spoofed header only affects the spoofer's own bucket.
+    """
+    forwarded = request.headers.get("x-forwarded-for", "")
+    first = forwarded.split(",")[0].strip()
+    return first or get_remote_address(request)
+
+
 limiter = Limiter(
-    key_func=get_remote_address,
+    key_func=client_key,
     default_limits=[settings.rate_limit_default],
     storage_uri=_storage_uri,
     swallow_errors=True,

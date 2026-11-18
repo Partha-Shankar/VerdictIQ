@@ -19,7 +19,7 @@ export const RESEARCH_STATUS_MESSAGES: Record<ResearchStatus, string> = {
   understanding:'Understanding your case...',
   extracting:   'Extracting legal issues...',
   querying:     'Generating search query...',
-  searching:    'Searching Indian Kanoon...',
+  searching:    'Searching the case index and Indian Kanoon...',
   retrieving:   'Retrieving judgments...',
   ranking:      'Ranking precedents...',
   summarizing:  'Generating AI summaries...',

@@ -33,7 +33,7 @@ STAGE_PROGRESS: dict[str, tuple[int, str]] = {
     "understanding": (10, "Reading your case facts..."),
     "extracting": (25, "Identifying legal issues and provisions..."),
     "querying": (40, "Formulating search queries..."),
-    "searching": (55, "Searching Indian Kanoon..."),
+    "searching": (55, "Searching the case index and Indian Kanoon..."),
     "retrieving": (68, "Retrieving judgments..."),
     "ranking": (80, "Measuring similarity to your facts..."),
     "summarizing": (92, "Summarising the most relevant judgments..."),

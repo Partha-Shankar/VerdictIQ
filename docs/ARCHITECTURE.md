@@ -1,126 +1,163 @@
-# VerdictIQ — System Architecture Specification
+# VerdictIQ — System Architecture
 
-## 1. System Overview
+VerdictIQ is a college major project: an AI-assisted legal research system for Indian law. It finds Supreme Court precedents similar to a user's facts, measures and explains that similarity, answers questions with a tool-using assistant that verifies its own citations, and works with the 2023 criminal codes (BNS, BNSS, BSA) next to the old ones. This document describes the system as built on `v3/core` (2026-11-19). The reasons for the main choices are in [ADR-008](decisions/ADR-008-Revised-Free-Tier-Stack-and-Agentic-Retrieval.md) and [ADR-009](decisions/ADR-009-Own-Case-Index-Agentic-JurisConsult-and-Verification.md).
 
-**VerdictIQ** is an AI-powered legal precedent retrieval, ratio decidendi extraction, and jurisprudential analysis system for Indian Law designed as a capstone engineering project. The platform implements a high-performance hybrid architecture:
+---
 
-- **Client Presentation Layer**: React 19 SPA web application (`app/`) and Astro portal (`/`) hosted on **Cloudflare Pages** global edge CDN.
-- **Cognitive & Task Execution Layer**: Python 3.12+ FastAPI backend (`backend/app/`), Legal Intelligence Engine (`LegalIntelligenceService`), and Celery background workers deployed on **Render** PaaS.
-- **Data & Knowledge Layer**: Indian Kanoon REST API for statutory precedent harvesting, Groq Cloud AI for low-latency Llama 3.3 70B inference, and Cloudflare R2 for encrypted document storage.
+## 1. Deployment view
+
+```mermaid
+flowchart LR
+    U([Advocate / law student / evaluator])
+
+    subgraph CF["Cloudflare Pages"]
+        Portal["Astro portal<br/>verdictiq.pages.dev<br/>(repo root, src/)"]
+        App["React 19 + Vite app<br/>verdictiq-app.pages.dev<br/>(app/)"]
+        Fn["Pages Function<br/>app/functions/api/[[path]].js<br/>same-origin /api proxy"]
+    end
+
+    subgraph Render["Render free web service (Singapore, Python 3.12)"]
+        API["FastAPI backend (backend/)<br/>start: alembic upgrade head → uvicorn"]
+        Task["Research pipeline<br/>in-process asyncio task"]
+        Emb["fastembed ONNX models<br/>bge-small-en-v1.5 + BM25<br/>(downloaded at build)"]
+    end
+
+    subgraph Data["Data services"]
+        Neon[("Neon Postgres<br/>ap-southeast-1")]
+        Qdrant[("Qdrant Cloud<br/>sc_judgments_v1")]
+        R2[("Cloudflare R2<br/>uploaded PDFs")]
+    end
+
+    subgraph Ext["External APIs"]
+        LLM["LLM chain: Groq → OpenRouter → Cerebras<br/>(OpenAI-compatible)"]
+        IK["Indian Kanoon API<br/>(supplementary source)"]
+    end
+
+    Offline["Offline indexer (indexer/)<br/>AWS Open Data SC judgments → Qdrant"]
+
+    U --> Portal
+    U --> App
+    App -->|"/api/*"| Fn --> API
+    API --> Task
+    API --> Emb
+    Task --> Emb
+    API --> Neon
+    Task --> Neon
+    API --> Qdrant
+    Task --> Qdrant
+    API --> R2
+    API --> LLM
+    Task --> LLM
+    API --> IK
+    Task --> IK
+    Offline -.->|batch upsert| Qdrant
+```
+
+In local development the Vite dev server proxies `/api` to `http://127.0.0.1:8002` and the backend uses SQLite (`backend/verdictiq.db`). The Pages Function plays the same role in production. Because the browser only talks to the app's own origin, the HTTP-only refresh cookie stays first-party.
+
+---
+
+## 2. Components
+
+| Layer | Path | Technology | Responsibility |
+|---|---|---|---|
+| Portal | `src/` (repo root) | Astro 7, Tailwind CSS 4 | Project pages (about, research lab, showcase, access, blog, legal pages). Static |
+| Web app | `app/` | React 19, TypeScript, Vite 6, TanStack Query 5, React Router 7, Tailwind 4, react-markdown | All interactive features: [PLATFORM_FEATURES.md](PLATFORM_FEATURES.md) |
+| API proxy | `app/functions/api/[[path]].js` | Cloudflare Pages Function | Forwards `/api/*` to `BACKEND_URL` (Render), including SSE streams and PDF downloads |
+| API | `backend/app/api/v1/endpoints/` | FastAPI, Pydantic 2 | 10 routers under `/api`: auth, research, bookmarks, dashboard, profile, analytics, chat, drafts, statutes, verify |
+| Services | `backend/app/services/` | Python 3.12, asyncio | `ai/` (LLM chain), `research_pipeline.py`, `search/` (case index, Kanoon), `scoring/` (5-D similarity), `agent/` (JurisConsult), `legal_intel_service.py` (memo, matrix, session chat), `verification/` (verifier, insights), `statutes/` (DB lookups, transition engine, dual citation), `draft_service.py`, `storage/` (R2, PDF text) |
+| Persistence | `backend/app/models/`, `backend/alembic/` | SQLAlchemy 2.0 async, Alembic | 8 tables ([DATABASE.md](DATABASE.md)). asyncpg for Postgres, aiosqlite for SQLite |
+| Case index | Qdrant Cloud | Qdrant hybrid (dense + sparse), RRF | Supreme Court passages with rhetorical-role labels ([AI_AND_PIPELINE.md §3](AI_AND_PIPELINE.md#3-case-retrieval)) |
+| Offline indexer | `indexer/` | Python 3.10–3.12, PyMuPDF, fastembed, qdrant-client | Download → extract → segment → entities → chunk → embed → upsert |
+| Statute seed | `backend/data/statutes/`, `backend/scripts/seed_statutes.py` | JSON + idempotent seeder | Acts, provisions, IPC↔BNS / CrPC↔BNSS / IEA↔BSA mappings |
+
+### Backend request handling
 
 ```mermaid
 flowchart TD
-    subgraph Clients ["Client Edge Layer (Cloudflare Pages)"]
-        Portal["Astro Research Portal (verdictiq.pages.dev)"]
-        App["React 19 Web App (app.verdictiq.pages.dev)"]
-        FloatingCopilot["Omnipresent JurisConsult AI Drawer"]
-        App --> FloatingCopilot
-    end
-
-    subgraph ComputeGateway ["Compute & API Gateway (FastAPI on Render / Local :8002)"]
-        FastAPI["FastAPI Gateway"]
-        AuthModule["Bcrypt & JWT Auth Subsystem"]
-        IntelService["LegalIntelligenceService"]
-        
-        subgraph CoreCapabilities ["Legal Intelligence Capabilities"]
-            MemoGen["Court Written Submissions Generator"]
-            HeatmapGen["5D Similarity Heatmap Engine"]
-            RAGChat["Grounded Precedent RAG Chat"]
-            JurisCopilot["JurisConsult AI Conversational Copilot"]
-        end
-
-        IntelService --> MemoGen
-        IntelService --> HeatmapGen
-        IntelService --> RAGChat
-        IntelService --> JurisCopilot
-
-        FastAPI --> AuthModule
-        FastAPI --> IntelService
-
-        subgraph WorkerPool ["Asynchronous Task Worker"]
-            Broker[("Redis Broker / Queue")]
-            CeleryWorker["Celery Worker Engine (Multi-stage Pipeline)"]
-            FastAPI -.->|If Broker Online| Broker
-            Broker --> CeleryWorker
-        end
-    end
-
-    subgraph ExternalEngines ["AI & Legal Repositories"]
-        Groq["Groq Cloud AI (Llama 3.3 70B Versatile @ Temp 0.1)"]
-        Kanoon["Indian Kanoon REST API"]
-        R2["Cloudflare R2 Object Storage"]
-    end
-
-    subgraph Database ["Persistence Layer"]
-        DB[(PostgreSQL / SQLite via SQLAlchemy 2.0 Asyncio)]
-    end
-
-    App -->|REST / SSE / Chat API| FastAPI
-    Portal -->|Direct Entry| App
-    IntelService -->|LLM Prompts & RAG| Groq
-    CeleryWorker -->|Inference| Groq
-    CeleryWorker -->|Judgment Retrieval| Kanoon
-    FastAPI --> DB
-    CeleryWorker --> DB
+    R[HTTP request] --> MW["Middleware: CORS → SlowAPI (60/min per IP, in memory)<br/>→ request ID → security headers"]
+    MW --> RT["Router /api/... (JWT bearer via deps.get_current_user)"]
+    RT --> SV[Service layer]
+    SV --> DB[(SQLAlchemy AsyncSession)]
+    SV --> EXT["LLM chain / Qdrant / Kanoon / R2"]
+    SV -- AIUnavailableError --> H503["503 AI_UNAVAILABLE"]
+    SV -- other AIException --> H502["502 AI_ERROR"]
 ```
 
 ---
 
-## 2. Component Specifications
+## 3. Research flow (main path)
 
-| Tier | Component | Technology | Role |
-| :--- | :--- | :--- | :--- |
-| **Frontend App** | `app/` | React 19, TypeScript, Vite 6, Tailwind CSS v4, TanStack Query v5 | Interactive workbench for case fact analysis, 5D similarity heatmap, court submissions drafting, and grounded RAG chat. |
-| **Conversational Copilot** | `app/src/pages/JurisConsultPage.tsx` & `FloatingCopilot.tsx` | React 19, Framer Motion, Groq Llama 3.3 70B | Dedicated full-page copilot (`/chat`) and omnipresent floating drawer across all pages with context binding. |
-| **Research Portal** | `src/` | Astro v7, Tailwind CSS v4 | Project documentation, case study showcases, and research publications. |
-| **API Gateway** | `backend/app/` | FastAPI, Pydantic v2, Python 3.12+ | Secure REST API, Server-Sent Events (SSE), authentication, and research session orchestration. |
-| **Legal Intelligence Service** | `backend/app/services/legal_intel_service.py` | Python 3.12+, Groq, Pydantic | Powers court memo compilation, 5D similarity matrix computation, grounded RAG chat, and JurisConsult AI. |
-| **Async Worker** | `backend/app/workers` | Celery 5.4, Redis 5.2 | Multi-stage research pipeline execution with offline broker detection and fail-fast resilience. |
-| **Relational DB** | `backend/app/models` | PostgreSQL (Neon) / SQLite (`verdictiq.db`) | Sessions, judgments, user accounts, and citation metadata via SQLAlchemy 2.0. |
-| **AI Inference** | External | Groq Cloud AI (`llama-3.3-70b-versatile`) | Fast legal reasoning, ratio decidendi extraction, court memo drafting, and grounded conversation. |
-| **Object Store** | Storage | Cloudflare R2 (S3 API) | Encrypted storage for uploaded petition PDFs and generated court drafts. |
+```mermaid
+sequenceDiagram
+    participant B as Browser (app)
+    participant A as FastAPI
+    participant P as Pipeline task
+    participant D as Database
+    participant Q as Qdrant
+    participant K as Indian Kanoon
+    participant L as LLM chain
 
----
+    B->>A: POST /api/research {facts}
+    A->>D: insert research_sessions (status idle), credits_used += 1
+    A->>P: launch(session_id) (asyncio task)
+    A-->>B: 200 {session}
+    B->>A: GET /api/research/{id}/stream?token=… (SSE)
+    loop every 1 s
+        A->>D: read status
+        A-->>B: progress / complete / error event
+    end
+    P->>L: extract issues, sections, queries (JSON)
+    P->>Q: hybrid search (facts + issues)
+    P->>K: supplementary search + fetch (may fail; tolerated)
+    P->>P: dense cosines facts↔FACTS, issues↔RATIO
+    P->>L: summarise + relevance label per judgment
+    P->>D: insert judgments (+ similarity_json), status complete
+    B->>A: GET /api/research/{id}
+```
 
-## 3. Four Core Legal Intelligence Subsystems
-
-### A. Court-Ready Written Submissions & Case Memo Generator (`/api/research/{sessionId}/court-memo`)
-- Compiles the entire research session into formal Indian court format:
-  1. **Court Header & Cause Title**: Formatted for Supreme Court of India, High Courts, or District & Sessions Courts.
-  2. **Executive Synopsis**: Concise synopsis of facts and relief sought.
-  3. **Chronological List of Dates and Events**: Tabular timeline of milestones.
-  4. **Substantial Questions of Law**: Formulated judicial questions.
-  5. **Grounds & Legal Submissions**: Ground-by-ground arguments citing retrieved precedents with verbatim *Ratio Decidendi* excerpts.
-  6. **Distinguishing Adverse Arguments**: Rebuttals to anticipated opposing counsel contentions.
-  7. **Formal Prayer Clause**.
-- One-click copy, Markdown export, and print/PDF generation.
-
-### B. Multidimensional Case Law Similarity Heatmap (`/api/research/{sessionId}/similarity-matrix`)
-- Breaks down black-box vector similarity into 5 explainable jurisprudential dimensions:
-  1. **Factual Alignment (25%)**: Overlap in material occurrences, parties, and locus.
-  2. **Statutory Alignment (25%)**: Cross-statute overlap (IPC vs BNS, CrPC vs BNSS, NI Act, etc.).
-  3. **Procedural Posture (15%)**: Stage of proceedings (FIR, Bail, Framing of Charges, Trial, SLP).
-  4. **Relief Congruence (15%)**: Equivalence of legal remedy sought.
-  5. **Ratio Decidendi Applicability (20%)**: Direct binding force and precedential applicability.
-- Rendered as an interactive color-coded matrix with column sorters, expandable distinction drawers, and bar comparison charts.
-
-### C. Grounded Conversational RAG ("Chat with Retrieved Precedents") (`/api/research/{sessionId}/chat`)
-- Multi-turn conversational interface embedded directly in the research session view.
-- Strictly bounded by retrieved judicial texts to mitigate hallucinations, attaching verbatim citation pills and smart follow-up probing chips.
-
-### D. JurisConsult AI — Advanced Conversational Legal Copilot (`/api/chat` & `/api/chat/starters`)
-- Available both as a dedicated workbench page (`/chat`) and as an omnipresent floating drawer on every screen.
-- Supports **Global Indian Law Mode** (Constitution, IPC/BNS, CrPC/BNSS, CPC, Commercial Courts, Arbitration) and **Session Context Binding** (tethered to an active research session's facts and judgments).
-- Categorized prompt starters, cited case extraction, and one-click copy.
+Each stage is written to `research_sessions.status`, so the SSE stream and plain polling read the same truth. Details: [AI_AND_PIPELINE.md §2](AI_AND_PIPELINE.md#2-research-pipeline-backendappservicesresearch_pipelinepy).
 
 ---
 
-## 4. Multi-Stage Pipeline Execution & Offline Worker Resilience
+## 4. Background work
 
-1. **Fact Parsing & Pre-processing**: Input text validation, extraction of procedural facts, parties, and core dispute.
-2. **Issue Synthesis**: LLM identifies legal issues and generates multi-perspective Indian Kanoon search queries.
-3. **Precedent Harvester**: Queries Indian Kanoon REST API, fetching candidate judgments.
-4. **Court Authority Reranker**: Computes weighted scores factoring in constitutional court hierarchy (Supreme Court > High Courts) and semantic overlap.
-5. **Ratio Decidendi Extraction**: Summarizes binding legal principles from the top retrieved judgments.
-6. **Report Generation & SSE Streaming**: Real-time progress updates sent to the React client via Server-Sent Events.
-7. **Offline Broker Resilience**: When running locally without Redis, the system detects unreachable brokers via lightweight socket checks (`is_broker_reachable`) and executes asynchronously without hanging.
+- **No Celery, Redis or worker processes.** The Render free plan has no background workers. The research pipeline is an asyncio task inside the web process (`research_pipeline.launch`), which keeps a strong reference so the task is not garbage-collected.
+- **Progress lives in the database**, not in a message broker.
+- **Restarts:** a restart or spin-down kills running tasks. At startup, `mark_interrupted_sessions()` marks unfinished sessions as `error` ("The server restarted while this research was running").
+- **Caches and counters** (`core/server_cache.py`, `services/analytics/api_tracker.py`) are in memory and per process.
+
+---
+
+## 5. Graceful degradation
+
+| Condition | Behaviour |
+|---|---|
+| All LLM providers fail | 503 `AI_UNAVAILABLE` with `Retry-After: 30`. A research session ends in `error` with a plain message. No fabricated output |
+| Qdrant not configured or unreachable | Research and the agent use Indian Kanoon only; adverse precedents and the citation network report that the index is unavailable |
+| Dense model cannot load (memory) or `CASE_INDEX_DENSE=false` | BM25-only index search; similarity falls back to lexical measures |
+| Indian Kanoon down | Research continues with index results (one failure stops further Kanoon calls) |
+| Both index and Kanoon down | Session ends in `error`: "The case-law search services could not be reached" |
+| R2 not configured | Uploaded PDF text is still extracted and stored; the original file is not kept (`storage_key = local/...`) |
+| Database unreachable | `/health` reports `database: unreachable`, status `degraded` |
+
+`GET /health` returns `{status, version, components: {database, llm, llmProviders}}`.
+
+---
+
+## 6. Security
+
+- **Authentication** (self-hosted, `core/security.py`): passwords hashed with bcrypt. JWT (HS256) access tokens last 15 minutes and are kept **in memory** in the browser (never in localStorage). Refresh tokens last 7 days in an **HTTP-only cookie** (`verdictiq_rt`); `/api/auth/refresh` issues new access tokens and the Axios interceptor retries after a 401. In production the cookie is `Secure` and `SameSite=None`.
+- **SSE authentication:** `EventSource` cannot send headers, so the stream takes the access token as a `token` query parameter and checks that the session belongs to that user.
+- **CORS:** only the origins in `CORS_ORIGINS`, with credentials.
+- **Rate limiting:** SlowAPI with in-memory storage, 60 requests/minute per client IP on all routes. The client IP is the first `X-Forwarded-For` entry, which the Pages Function sets from Cloudflare's `cf-connecting-ip`; without it, all users would share the proxy's IP. This is an abuse guard, not an authentication control. `rate_limit_auth` and `rate_limit_research` exist in settings but are not attached to routes yet.
+- **Headers:** `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, a restrictive CSP, and HSTS in production.
+- **Uploads:** PDF only, 20 MB maximum, text extracted with PyMuPDF.
+- **Secrets** live in `backend/.env` locally (git-ignored) and in the Render dashboard (`sync: false` in `render.yaml`). `JWT_SECRET_KEY` is generated by Render.
+- `ALLOWED_HOSTS` is read into settings, but no trusted-host middleware uses it.
+
+---
+
+## 7. What v3 removed
+
+Celery and Redis, the Google Gemini provider, the IndiaCode and eCourts statute APIs, Clerk authentication, the "landmark precedent injector" and every template answer that looked like AI output. The old Render worker blueprint and other unused files are archived in [`bin/`](../bin/README.md).

@@ -25,6 +25,9 @@ export async function onRequest({ request, env }) {
   headers.delete('host');
   headers.set('x-forwarded-host', url.host);
   headers.set('x-forwarded-proto', 'https');
+  // The backend rate-limits per client IP; without this every user would share the proxy's IP.
+  const clientIp = request.headers.get('cf-connecting-ip');
+  if (clientIp) headers.set('x-forwarded-for', clientIp);
 
   const init = {
     method: request.method,
