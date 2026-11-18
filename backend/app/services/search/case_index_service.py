@@ -106,7 +106,9 @@ class CaseIndexService:
         model = _dense_model()
         if model is None:
             return None
-        return [list(map(float, v)) for v in model.embed(texts)]
+        # Small batches keep ONNX scratch memory low (~+60 MB vs ~+115 MB at the default batch size),
+        # which matters on Render's 512 MB free instance.
+        return [list(map(float, v)) for v in model.embed(texts, batch_size=4)]
 
     async def search(self, query: str, limit_cases: int = 12, year_from: int | None = None) -> list[CaseHit]:
         if not self.is_configured():
