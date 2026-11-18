@@ -1,0 +1,74 @@
+[
+  {
+    "id": "constitution",
+    "short_name": "Constitution",
+    "title": "The Constitution of India",
+    "year": 1950,
+    "in_force_from": "1950-01-26",
+    "repealed_by": null
+  },
+  {
+    "id": "ipc",
+    "short_name": "IPC",
+    "title": "The Indian Penal Code, 1860",
+    "year": 1860,
+    "in_force_from": "1860-10-06",
+    "repealed_by": "bns"
+  },
+  {
+    "id": "bns",
+    "short_name": "BNS",
+    "title": "The Bharatiya Nyaya Sanhita, 2023",
+    "year": 2023,
+    "in_force_from": "2024-07-01",
+    "repealed_by": null
+  },
+  {
+    "id": "crpc",
+    "short_name": "CrPC",
+    "title": "The Code of Criminal Procedure, 1973",
+    "year": 1973,
+    "in_force_from": "1974-04-01",
+    "repealed_by": "bnss"
+  },
+  {
+    "id": "bnss",
+    "short_name": "BNSS",
+    "title": "The Bharatiya Nagarik Suraksha Sanhita, 2023",
+    "year": 2023,
+    "in_force_from": "2024-07-01",
+    "repealed_by": null
+  },
+  {
+    "id": "iea",
+    "short_name": "IEA",
+    "title": "The Indian Evidence Act, 1872",
+    "year": 1872,
+    "in_force_from": "1872-09-01",
+    "repealed_by": "bsa"
+  },
+  {
+    "id": "bsa",
+    "short_name": "BSA",
+    "title": "The Bharatiya Sakshya Adhiniyam, 2023",
+    "year": 2023,
+    "in_force_from": "2024-07-01",
+    "repealed_by": null
+  },
+  {
+    "id": "cpc",
+    "short_name": "CPC",
+    "title": "The Code of Civil Procedure, 1908",
+    "year": 1908,
+    "in_force_from": "1909-01-01",
+    "repealed_by": null
+  },
+  {
+    "id": "ni_act",
+    "short_name": "NI Act",
+    "title": "The Negotiable Instruments Act, 1881",
+    "year": 1881,
+    "in_force_from": "1881-03-01",
+    "repealed_by": null
+  }
+]
