@@ -110,6 +110,20 @@ async def test_model_fallback_on_rate_limit() -> None:
 
 
 @pytest.mark.asyncio
+async def test_backs_off_and_retries_when_all_models_rate_limited() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content)["model"])
+        if len(calls) <= 2:  # both models limited on the first pass
+            return httpx.Response(429, headers={"retry-after": "0"}, json={"error": {"message": "limit"}})
+        return httpx.Response(200, json=_completion(model=calls[-1]))
+
+    res = await _provider(handler).generate(AIRequest(prompt="q"))
+    assert calls == ["m1", "m2", "m1"] and res.model == "m1"
+
+
+@pytest.mark.asyncio
 async def test_auth_failure_stops_immediately() -> None:
     calls: list[str] = []
 

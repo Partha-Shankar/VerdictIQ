@@ -9,6 +9,8 @@ errors; authentication failures stop immediately (other models won't help).
 
 from __future__ import annotations
 
+import asyncio
+import re
 import time
 from typing import Any
 
@@ -44,6 +46,8 @@ class OpenAICompatibleProvider(AIProvider):
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._transport = transport  # injectable for tests
+        self.rate_limit_retries = 1      # extra full pass over the models after a provider-requested wait
+        self.max_rate_limit_wait = 12.0  # seconds; keeps API latency bounded
         self.extra_payload = extra_payload or {}
         self._name = name
         self.base_url = (base_url or "").rstrip("/")
@@ -95,38 +99,49 @@ class OpenAICompatibleProvider(AIProvider):
         last_error: Exception | None = None
 
         async with httpx.AsyncClient(timeout=self.timeout_seconds, transport=self._transport) as client:
-            for model in models:
-                started = time.perf_counter()
-                try:
-                    resp = await client.post(
-                        f"{self.base_url}/chat/completions",
-                        headers=self._headers(),
-                        json=self._payload(request, model),
-                    )
-                except httpx.TimeoutException as exc:
-                    last_error = AITimeoutError(message="Request timed out", provider=self.provider_name, model=model, raw_error=exc)
-                    self._record(model, started, success=False, request=request)
-                    continue
-                except httpx.HTTPError as exc:
-                    last_error = AIProviderError(message=f"Connection error: {type(exc).__name__}", provider=self.provider_name, model=model, raw_error=exc)
-                    self._record(model, started, success=False, request=request)
-                    continue
+            for attempt in range(1 + self.rate_limit_retries):
+                retry_waits: list[float] = []
+                for model in models:
+                    started = time.perf_counter()
+                    try:
+                        resp = await client.post(
+                            f"{self.base_url}/chat/completions",
+                            headers=self._headers(),
+                            json=self._payload(request, model),
+                        )
+                    except httpx.TimeoutException as exc:
+                        last_error = AITimeoutError(message="Request timed out", provider=self.provider_name, model=model, raw_error=exc)
+                        self._record(model, started, success=False, request=request)
+                        continue
+                    except httpx.HTTPError as exc:
+                        last_error = AIProviderError(message=f"Connection error: {type(exc).__name__}", provider=self.provider_name, model=model, raw_error=exc)
+                        self._record(model, started, success=False, request=request)
+                        continue
 
-                if resp.status_code in (401, 403):
-                    self._record(model, started, success=False, request=request)
-                    raise AIAuthenticationError(message=f"Authentication failed (HTTP {resp.status_code})", provider=self.provider_name, model=model)
-                if resp.status_code == 429:
-                    last_error = AIRateLimitError(message="Rate limit exceeded", provider=self.provider_name, model=model)
-                    self._record(model, started, success=False, request=request)
-                    continue
-                if resp.status_code >= 400:
-                    detail = _error_detail(resp)
-                    last_error = AIProviderError(message=f"HTTP {resp.status_code}: {detail}", provider=self.provider_name, model=model)
-                    self._record(model, started, success=False, request=request)
-                    # 4xx other than auth/rate-limit (e.g. unknown model, bad tool schema): try next model.
-                    continue
+                    if resp.status_code in (401, 403):
+                        self._record(model, started, success=False, request=request)
+                        raise AIAuthenticationError(message=f"Authentication failed (HTTP {resp.status_code})", provider=self.provider_name, model=model)
+                    if resp.status_code == 429:
+                        last_error = AIRateLimitError(message="Rate limit exceeded", provider=self.provider_name, model=model)
+                        retry_waits.append(_retry_after_seconds(resp))
+                        self._record(model, started, success=False, request=request)
+                        continue
+                    if resp.status_code >= 400:
+                        detail = _error_detail(resp)
+                        last_error = AIProviderError(message=f"HTTP {resp.status_code}: {detail}", provider=self.provider_name, model=model)
+                        self._record(model, started, success=False, request=request)
+                        # 4xx other than auth/rate-limit (e.g. unknown model, bad tool schema): try next model.
+                        continue
 
-                return self._parse(resp.json(), model, started, request)
+                    return self._parse(resp.json(), model, started, request)
+
+                # Every model was rate-limited: wait what the provider asks (bounded), then retry once.
+                if len(retry_waits) == len(models) and attempt < self.rate_limit_retries:
+                    wait = min(max(min(retry_waits), 0.2), self.max_rate_limit_wait)
+                    logger.info("All models rate-limited; backing off", provider=self.provider_name, wait_s=round(wait, 1))
+                    await asyncio.sleep(wait)
+                    continue
+                break
 
         assert last_error is not None
         raise last_error
@@ -190,6 +205,21 @@ class OpenAICompatibleProvider(AIProvider):
                 return resp.status_code == 200
         except httpx.HTTPError:
             return False
+
+
+def _retry_after_seconds(resp: httpx.Response) -> float:
+    """Seconds to wait from Retry-After (or Groq's 'try again in Xs' message); default 2s."""
+    header = resp.headers.get("retry-after")
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass
+    m = re.search(r"try again in ([\d.]+)\s*(ms|s)", _error_detail(resp))
+    if m:
+        value = float(m.group(1))
+        return value / 1000 if m.group(2) == "ms" else value
+    return 2.0
 
 
 def _error_detail(resp: httpx.Response) -> str:

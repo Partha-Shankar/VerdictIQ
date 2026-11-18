@@ -124,8 +124,10 @@ class Settings(BaseSettings):
 
     # ── LLM providers (all OpenAI-compatible; Gemini intentionally removed) ── #
     # Comma-separated failover order. Providers without credentials are skipped.
+    # Ollama (local CPU) is opt-in: add ",ollama" for offline development — it is far too slow
+    # (≈1 min per answer on a laptop CPU) to be a silent fallback.
     llm_providers: str = Field(
-        default="groq,openrouter,cerebras,ollama,openai",
+        default="groq,openrouter,cerebras,openai",
         validation_alias=AliasChoices("llm_providers", "LLM_PROVIDERS"),
     )
     llm_timeout_seconds: int = 90

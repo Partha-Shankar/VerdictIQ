@@ -75,20 +75,40 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", (text or "").lower())).strip()
 
 
+def _party_tokens(title: str) -> set[str]:
+    return set(tokenize(re.split(r"\bon\s+\d", title or "")[0]))
+
+
 def _title_match(name: str, judgments: list[Judgment]) -> Judgment | None:
-    """Match a cited case name to a retrieved judgment by token overlap of party names."""
+    """
+    Match a cited case name to a retrieved judgment. Kanoon titles carry aliases
+    ("A @ B @ C ... vs State"), so we use containment: most of the cited name's
+    tokens must appear in the stored title, including its first party token.
+    """
     a = set(tokenize(name))
-    if not a:
+    if len(a) < 2:
         return None
+    first = next(iter(tokenize(name)), "")
     best, best_score = None, 0.0
     for j in judgments:
-        b = set(tokenize(re.split(r"\bon\s+\d", j.title or "")[0]))
-        if not b:
+        b = _party_tokens(j.title or "")
+        if not b or first not in b:
             continue
-        score = len(a & b) / len(a | b)
+        score = len(a & b) / len(a)
         if score > best_score:
             best, best_score = j, score
-    return best if best_score >= 0.5 else None
+    return best if best_score >= 0.75 else None
+
+
+def cited_judgments(answer: str, judgments: list[Judgment]) -> list[Judgment]:
+    """Judgments the answer actually names (bold spans and 'X v(s). Y' patterns)."""
+    candidates = re.findall(r"\*\*(.+?)\*\*", answer or "") + extract_case_names(answer, limit=20)
+    found: list[Judgment] = []
+    for cand in candidates:
+        j = _title_match(re.split(r"[\[(]", cand)[0], judgments)
+        if j is not None and j not in found:
+            found.append(j)
+    return found
 
 
 def _quote_supported(quote: str, source: str) -> bool:
@@ -323,11 +343,9 @@ Rules:
             AIRequest(messages=messages, system_prompt=system_prompt, temperature=0.1, max_tokens=2048, metadata={"purpose": "session_chat"})
         )
         answer = resp.content
-        low = _norm(answer)
         citations = [
             {"judgmentId": j.id, "title": j.title, "citation": j.citation or "", "court": j.court or ""}
-            for j in judgments
-            if j.title and _norm(re.split(r"\bon\s+\d", j.title)[0]) in low
+            for j in cited_judgments(answer, judgments)
         ]
         return {
             "answer": answer,

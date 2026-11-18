@@ -88,8 +88,13 @@ Return JSON with keys:
 aiSummary (2-3 sentences: what the court decided, using only the excerpt),
 whyItMatches (1-2 sentences linking the judgment to the user's facts; say plainly if it is only loosely related),
 legalIssues (list of 1-3 strings),
-keyParagraphs (list of up to 3 paragraph numbers from the excerpt that state the holding).
+keyParagraphs (list of up to 3 paragraph numbers from the excerpt that state the holding),
+relevance ("high" = same offence/provision AND same procedural stage as the user's case;
+           "medium" = same area of law or same provision at a different stage;
+           "low" = only incidental overlap).
 Do not invent anything not in the excerpt."""
+RELEVANCE_RANK = {"high": 2, "medium": 1, "low": 0}
+FETCH_COUNT = 7  # fetch a few extra so clearly irrelevant judgments can be dropped
 
 
 async def run_research_pipeline(session_id: str) -> dict[str, Any]:
@@ -180,11 +185,11 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
                 [PrecedentText(id=c.kanoon_id, title=c.title, body=f"{c.title} {c.headline}", holding=c.headline, court=c.court) for c in cand_list],
             )
             ranked = sorted(zip(cand_list, pre, strict=True), key=lambda x: (x[1].composite, "supreme court" in x[0].court.lower(), x[0].num_cited_by), reverse=True)
-            chosen = [c for c, _ in ranked[:MAX_JUDGMENTS]]
+            chosen = [c for c, _ in ranked[:FETCH_COUNT]]
 
             # ── Retrieving ──────────────────────────────────────────── #
             await stage("retrieving")
-            sem = asyncio.Semaphore(3)
+            sem = asyncio.Semaphore(2)  # free-tier LLM/Kanoon limits: keep bursts small
 
             async def fetch(c: Any) -> tuple[Any, Any]:
                 async with sem:
@@ -217,8 +222,8 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
                 cand, doc, paras = item["cand"], item["doc"], item["paras"]
                 if not paras:
                     return {}
-                excerpt_paras = paras[:6] + [p for p in item["top_paras"] if p not in paras[:6]] + paras[-4:]
-                excerpt = "\n".join(f"[{p['paragraph_number']}] {p['text'][:700]}" for p in excerpt_paras)[:7000]
+                excerpt_paras = paras[:4] + [p for p in item["top_paras"] if p not in paras[:4]] + paras[-3:]
+                excerpt = "\n".join(f"[{p['paragraph_number']}] {p['text'][:600]}" for p in excerpt_paras)[:4500]
                 async with sem:
                     try:
                         return await ai.generate_json(
@@ -270,8 +275,17 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
             # Measured similarity on exactly the text we store (same method as the heatmap).
             from app.services.legal_intel_service import precedent_text
 
-            for j, r in zip(judgments, score_precedents(facts, issues_text, sections, [precedent_text(j) for j in judgments]), strict=True):
+            scored = score_precedents(facts, issues_text, sections, [precedent_text(j) for j in judgments])
+            rows = []
+            for j, r, summ in zip(judgments, scored, summaries, strict=True):
                 j.similarity_score = r.composite
+                rows.append((RELEVANCE_RANK.get(str(summ.get("relevance", "")).lower(), 1), r.composite, j))
+            # Drop judgments the reviewer marked "low" when enough relevant ones exist; then keep the best few.
+            relevant = [row for row in rows if row[0] > 0]
+            pool = relevant if len(relevant) >= 3 else rows
+            pool.sort(key=lambda row: (row[0], row[1]), reverse=True)
+            judgments = [row[2] for row in pool[:MAX_JUDGMENTS]]
+            for j in judgments:
                 db.add(j)
 
             session.status = cast(Any, "complete")
