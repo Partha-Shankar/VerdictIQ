@@ -14,7 +14,7 @@ const faqItems = [
   },
   {
     q: 'What does the similarity score mean?',
-    a: 'The similarity score (0–100%) indicates how closely the facts and legal reasoning of a retrieved precedent match your case facts. Higher scores mean stronger relevance.',
+    a: `The score (0–100%) is measured, not guessed: it combines factual similarity (your facts vs the judgment's FACTS passage, 25%), statutory overlap (how many of your sections it deals with, 25%), ratio similarity (your issues vs its RATIO passage, 20%), procedural stage (15%) and relief sought (15%). Open the 5D Heatmap to see each dimension and the shared provisions. "n/a" means a dimension could not be measured.`,
   },
   {
     q: 'Are my case facts stored permanently?',

@@ -47,11 +47,10 @@ export function LegalDraftPage() {
     'Section 438 CrPC / Section 482 BNSS 2023, Section 420 IPC / 318 BNS, Article 21 Constitution of India'
   );
   const [sessionId, setSessionId] = useState<string>(initialSessionId);
-  const [advocateName, setAdvocateName] = useState<string>('Advocate Partha Shankar & Associates');
-  const [advocateEnrollment, setAdvocateEnrollment] = useState<string>('D/1842/2019 (Bar Council of Delhi)');
-  const [advocateAddress, setAdvocateAddress] = useState<string>(
-    'Chamber No. 412, Lawyers Chambers Block, High Court, New Delhi - 110003'
-  );
+  // No invented advocate details: left blank (the draft prints "______" for anything not supplied).
+  const [advocateName, setAdvocateName] = useState<string>('');
+  const [advocateEnrollment, setAdvocateEnrollment] = useState<string>('');
+  const [advocateAddress, setAdvocateAddress] = useState<string>('');
   const [interimReliefNeeded, setInterimReliefNeeded] = useState<boolean>(true);
 
   // Generation & Editing States
@@ -260,7 +259,7 @@ ${draft.advocateAddress}
 
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-            <CheckCircle2 size={14} /> IndiaCode & BNS Ready
+            <CheckCircle2 size={14} /> Dual IPC/BNS citation
           </span>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20">
             <FileDown size={14} /> Court A4 PDF
@@ -422,6 +421,7 @@ ${draft.advocateAddress}
             <input
               type="text"
               value={advocateName}
+              placeholder="e.g. Advocate A. Sharma"
               onChange={(e) => setAdvocateName(e.target.value)}
               className="w-full text-sm rounded-lg border border-outline-variant bg-surface-container px-3 py-2 text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
             />
@@ -432,6 +432,7 @@ ${draft.advocateAddress}
             <input
               type="text"
               value={advocateEnrollment}
+              placeholder="Enrollment no. (Bar Council) — leave blank to fill later"
               onChange={(e) => setAdvocateEnrollment(e.target.value)}
               className="w-full text-sm rounded-lg border border-outline-variant bg-surface-container px-3 py-2 text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
             />
