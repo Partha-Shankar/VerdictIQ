@@ -247,16 +247,23 @@ class StatuteService:
         items: list[MappingItem] = []
         seen: set[tuple[str, str, str, str]] = set()
         for m in mappings:
-            key = (m.from_act, m.from_number, m.to_act, m.to_number)
+            # Orient every row as "this provision → counterpart" (rows are stored old-code → new-code).
+            if m.to_act == provision.act_id and m.to_number in (mapping_number, provision.number):
+                fa, fn, ta, tn = m.to_act, m.to_number, m.from_act, m.from_number
+            else:
+                fa, fn, ta, tn = m.from_act, m.from_number, m.to_act, m.to_number
+            if ta == provision.act_id:
+                continue  # never list the provision itself as its own counterpart
+            key = (fa, fn, ta, tn)
             if key in seen:
                 continue
             seen.add(key)
             items.append(
                 MappingItem(
-                    from_act=m.from_act,
-                    from_number=m.from_number,
-                    to_act=m.to_act,
-                    to_number=m.to_number,
+                    from_act=fa,
+                    from_number=fn,
+                    to_act=ta,
+                    to_number=tn,
                     note=m.note,
                     verified=m.verified,
                     source=m.source,

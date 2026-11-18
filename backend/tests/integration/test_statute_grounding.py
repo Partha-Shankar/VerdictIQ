@@ -39,3 +39,25 @@ async def test_statute_route_uses_db(client: AsyncClient, auth_headers: dict, st
     res = await client.get("/api/chat/statute/crpc/section/438", headers=auth_headers)
     assert res.status_code == 200 and res.json()["heading"].startswith("Direction for grant of bail")
     assert (await client.get("/api/chat/statute/crpc/section/999", headers=auth_headers)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_new_code_provision_lists_old_code_counterpart(client: AsyncClient, auth_headers: dict, statutes: None) -> None:
+    res = await client.get("/api/statutes/bnss/482", headers=auth_headers)
+    assert res.status_code == 200
+    maps = res.json()["mappings"]
+    assert maps and all(m["to_act"] != "bnss" for m in maps) and maps[0]["to_act"] == "crpc" and maps[0]["to_number"] == "438"
+
+
+@pytest.mark.asyncio
+async def test_transition_endpoint_converts_and_grounds(client: AsyncClient, auth_headers: dict, statutes: None) -> None:
+    res = await client.post(
+        "/api/statutes/transition",
+        json={"offence_date": "2023-05-01", "fir_date": "2024-08-01", "proceeding_stage": "anticipatory_bail", "sections": ["438 CrPC"]},
+        headers=auth_headers,
+    )
+    body = res.json()
+    assert res.status_code == 200 and body["substantive_law"].startswith("IPC") and body["procedural_law"].startswith("BNSS")
+    assert body["converted_sections"][0]["to"] == ["BNSS 482"]
+    assert "Section 438 CrPC (now Section 482 BNSS)" in body["dual_citation_text"]
+    assert body["warnings"]

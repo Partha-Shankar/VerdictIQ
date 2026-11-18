@@ -67,3 +67,31 @@ async def get_provision(
     if item is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provision not found")
     return item
+
+
+# ── BNS / BNSS / BSA transition engine ───────────────────────────────── #
+from datetime import date as _date  # noqa: E402
+
+from pydantic import BaseModel, Field  # noqa: E402
+
+
+class TransitionRequest(BaseModel):
+    offence_date: _date
+    fir_date: _date | None = None
+    proceeding_stage: str = Field(default="other", description="investigation | bail | anticipatory_bail | trial | appeal | revision | quashing | other")
+    proceeding_started_on: _date | None = None
+    sections: list[str] = Field(default_factory=list, description='e.g. ["Section 302 IPC", "438 CrPC"]')
+
+
+@router.post("/transition", summary="Which code applies (IPC/BNS, CrPC/BNSS, IEA/BSA) + section conversion")
+async def transition(payload: TransitionRequest, db: AsyncSession = Depends(get_db)) -> dict:
+    from app.services.statutes.transition_engine import which_code_applies
+
+    return await which_code_applies(
+        db,
+        offence_date=payload.offence_date,
+        fir_date=payload.fir_date,
+        proceeding_stage=payload.proceeding_stage,
+        proceeding_started_on=payload.proceeding_started_on,
+        sections=payload.sections,
+    )
