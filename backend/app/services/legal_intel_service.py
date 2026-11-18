@@ -21,7 +21,7 @@ from app.core.logging import get_logger
 from app.models.session import Judgment, ResearchSession
 from app.services.ai import AIRequest, ChatMessage, create_ai_provider
 from app.services.scoring import WEIGHTS, PrecedentText, score_precedents
-from app.services.scoring.similarity import tokenize
+from app.services.scoring.similarity import extract_provisions, tokenize
 
 logger = get_logger(__name__)
 
@@ -132,6 +132,43 @@ def extract_case_names(text: str, limit: int = 8) -> list[str]:
         if len(seen) >= limit:
             break
     return seen
+
+
+async def statute_context(db: Any, text: str, limit: int = 4) -> tuple[list[dict[str, Any]], str]:
+    """
+    Provisions cited in `text` (e.g. "Section 438 CrPC", "Article 21"), fetched from the
+    VerdictIQ statute DB with their code-transition mappings. Returns (UI cards, prompt block).
+    """
+    if db is None:
+        return [], ""
+    from app.services.statutes.statute_service import StatuteService
+
+    svc = StatuteService(db)
+    items: list[dict[str, Any]] = []
+    for pid in sorted(extract_provisions(text))[:limit]:
+        act, num = pid.split(":", 1)
+        try:
+            item = await svc.get_provision(act, num)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Statute lookup failed", provision=pid, error=str(exc)[:200])
+            item = None
+        if item is not None:
+            items.append(item.model_dump())
+    if not items:
+        return [], ""
+    lines = []
+    for it in items:
+        maps = [
+            f"{m.get('to_act', '').upper()} {m.get('to_number', '')}{'' if m.get('verified') else ' (unverified mapping)'}"
+            for m in (it.get("mappings") or [])
+            if m.get("to_act") and m.get("to_act") != it.get("act_id")
+        ]
+        lines.append(
+            f"- {it.get('act_title')} {it.get('provision_type', 'section').capitalize()} {it.get('number')}: {it.get('heading')}\n"
+            f"  Text: {(it.get('text') or '')[:1500]}\n"
+            f"  Corresponds to: {', '.join(maps) or 'no mapping on record'}"
+        )
+    return items, "STATUTE TEXT (VerdictIQ statute database; quote statutory language only from here):\n" + "\n".join(lines)
 
 
 class LegalIntelligenceService:
@@ -318,8 +355,10 @@ Rules: never invent a case, citation, date or section number. If no retrieved pr
         session: ResearchSession,
         message: str,
         history: list[dict[str, str]] | None = None,
+        db: Any = None,
     ) -> dict[str, Any]:
         judgments = list(session.judgments or [])[:8]
+        statute_items, statute_block = await statute_context(db, message)
         corpus = []
         for i, j in enumerate(judgments, 1):
             pt = precedent_text(j)
@@ -336,7 +375,9 @@ Rules:
 1. Cite precedents by their exact title in bold. Never cite a case that is not listed above.
 2. If the precedents do not address the question, say exactly: "The retrieved precedents for this session do not address this point." You may then add general principles, clearly labelled as general and unverified.
 3. Do not invent section numbers, dates or quotations. Quote only from the 'text' fields.
-4. Be concise and structured (headings, bullets)."""
+4. Be concise and structured (headings, bullets).
+
+{statute_block}"""
 
         messages = _history_messages(history, message, limit=6) + [ChatMessage(role="user", content=message)]
         resp = await self.ai.generate(
@@ -350,7 +391,7 @@ Rules:
         return {
             "answer": answer,
             "citations": citations,
-            "statutoryProvisions": [],
+            "statutoryProvisions": statute_items,
             "suggestedFollowUps": [
                 "Which of these precedents is closest on facts, and why?",
                 "How could opposing counsel distinguish the strongest precedent?",
@@ -367,8 +408,12 @@ Rules:
         history: list[dict[str, str]] | None = None,
         session: ResearchSession | None = None,
         focus_precedent: dict[str, Any] | str | None = None,
+        db: Any = None,
     ) -> dict[str, Any]:
         context_blocks: list[str] = []
+        statute_items, statute_block = await statute_context(db, message)
+        if statute_block:
+            context_blocks.append(statute_block)
         session_titles: list[str] = []
         if session is not None:
             rows = []
@@ -398,7 +443,8 @@ Rules:
             "- Greetings or questions about yourself: reply briefly and naturally; no legal brief.\n"
             "- Never invent case names, citations, quotations or section numbers. If unsure of a citation, say "
             "'citation to be verified' instead of guessing.\n"
-            "- When giving IPC↔BNS or CrPC↔BNSS correspondences, mark them 'verify against the bare act'.\n"
+            "- For IPC↔BNS / CrPC↔BNSS correspondences use the 'Corresponds to' rows in STATUTE TEXT when present; "
+            "otherwise mark them 'verify against the bare act'.\n"
             "- Prefer the retrieved/focus precedents below when relevant and say when you rely on general knowledge.\n"
             "- Use markdown: short headings, bullets, bold case names.\n\n"
             + "\n\n".join(context_blocks)
@@ -411,7 +457,7 @@ Rules:
         return {
             "answer": answer,
             "detectedCases": extract_case_names(answer, limit=5),
-            "statutoryProvisions": [],
+            "statutoryProvisions": statute_items,
             "reportedJudgments": [],
             "suggestedFollowUps": self._followups(message),
             "modelUsed": resp.model,

@@ -428,5 +428,6 @@ async def chat_with_session_precedents_endpoint(
         session=session,
         message=message,
         history=history,
+        db=db,
     )
 

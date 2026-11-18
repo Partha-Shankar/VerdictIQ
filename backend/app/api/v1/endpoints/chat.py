@@ -16,7 +16,7 @@ from app.db.session import get_db
 from app.models.session import ResearchSession
 from app.models.user import User
 from app.services.legal_intel_service import legal_intel_service
-from app.services.search.ecourt_service import ecourt_service
+from app.services.statutes.statute_service import StatuteService
 
 router = APIRouter(prefix="/chat", tags=["JurisConsult AI"])
 
@@ -59,52 +59,46 @@ async def chat_with_jurisconsult(
         history=history,
         session=session,
         focus_precedent=focus_precedent,
+        db=db,
     )
 
 
 @router.get(
     "/statute/search",
-    summary="Search Indian statutes and provisions via IndiaCode API",
+    summary="Search Indian statutes (VerdictIQ statute database)",
 )
-async def search_statutes(q: str) -> dict[str, Any]:
-    """Search machine-readable Indian statutes, codes, and rules."""
-    hits = await ecourt_service.search_statutes(q)
-    return {"query": q, "results": hits, "count": len(hits)}
+async def search_statutes(q: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    """Full-text search over provisions in the offline statute DB (headings ranked first)."""
+    hits = await StatuteService(db).search(q, limit=20)
+    return {"query": q, "results": [h.model_dump() for h in hits], "count": len(hits)}
 
 
 @router.get(
     "/statute/mapping",
-    summary="Get code transition mapping (IPC to BNS, CrPC to BNSS, etc.)",
+    summary="Code transition mapping (IPC to BNS, CrPC to BNSS, IEA to BSA)",
 )
-async def get_statute_mapping(from_code: str, section: str) -> dict[str, Any]:
-    """Retrieve official statute transition mapping from IndiaCode."""
-    mapping = await ecourt_service.get_statute_mapping(from_code=from_code, section=section)
-    if not mapping:
+async def get_statute_mapping(from_code: str, section: str, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    """Return the verified/unverified correspondence rows for a section."""
+    mapping = await StatuteService(db).map_section(from_code, section)
+    if not mapping or not mapping.get("to"):
         raise HTTPException(status_code=404, detail="Mapping not found")
     return mapping
 
 
 @router.get(
     "/statute/{act}/{provision_type}/{number}",
-    summary="Fetch machine-readable statute provision from IndiaCode (Constitution Article, BNS Section, etc.)",
+    summary="Fetch a statutory provision (Constitution Article, BNS Section, …) from the statute DB",
 )
 async def get_statute_provision(
     act: str,
     provision_type: str,
     number: str,
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """
-    Retrieve machine-readable statutory provision with text, heading, and attached reported judgments.
-    Example: /api/chat/statute/constitution-of-india/article/21
-    """
-    if act.lower() in ("constitution-of-india", "constitution") or provision_type.lower() == "article":
-        prov = await ecourt_service.fetch_constitution_article(number)
-    else:
-        prov = await ecourt_service.fetch_statute_provision(act, number, is_article=False)
-
-    if not prov:
+    """Example: /api/chat/statute/constitution-of-india/article/21 (kept for UI compatibility)."""
+    prov = await StatuteService(db).get_provision(act, number)
+    if prov is None:
         raise HTTPException(status_code=404, detail=f"Statutory provision {act} {provision_type} {number} not found")
-
     return prov.model_dump()
 
 
