@@ -47,3 +47,20 @@ class AIAuthenticationError(AIException):
 
 class AISchemaParseError(AIException):
     """Raised when LLM response content fails JSON or schema validation parsing."""
+
+
+class AIUnavailableError(AIException):
+    """
+    Raised when no LLM provider could serve the request (none configured, or every
+    provider in the chain failed). API layers translate this to HTTP 503 with an
+    honest message — never to a fabricated "fallback" answer.
+    """
+
+    def __init__(
+        self,
+        message: str = "AI service is temporarily unavailable. Please try again shortly.",
+        provider: str = "chain",
+        attempts: list[dict[str, str]] | None = None,
+    ) -> None:
+        super().__init__(message=message, provider=provider, details={"attempts": attempts or []})
+        self.attempts = attempts or []

@@ -45,7 +45,7 @@ async def trigger_test_api_call(
 
     if target in ["groq", "all"]:
         try:
-            ai_provider = create_ai_provider("groq")
+            ai_provider = create_ai_provider()
             req = AIRequest(
                 prompt="Briefly list 2 key principles of Section 438 CrPC.",
                 max_tokens=60,

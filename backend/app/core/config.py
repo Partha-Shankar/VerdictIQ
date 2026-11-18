@@ -122,47 +122,39 @@ class Settings(BaseSettings):
             object.__setattr__(self, "cookie_secure", True)
         return self
 
-    # ── Redis ─────────────────────────────────────────────── #
-    redis_url: str = "redis://localhost:6379/0"
-
-    # ── Celery ────────────────────────────────────────────── #
-    celery_broker_url: str = "redis://localhost:6379/1"
-    celery_result_backend: str = "redis://localhost:6379/2"
-
-    # ── AI Provider Selection ─────────────────────────────── #
-    ai_provider: str = Field(
-        default="auto",
-        validation_alias=AliasChoices("ai_provider", "AI_PROVIDER"),
-        description="Active AI provider: 'auto', 'gemini', 'groq', or 'openai'",
+    # ── LLM providers (all OpenAI-compatible; Gemini intentionally removed) ── #
+    # Comma-separated failover order. Providers without credentials are skipped.
+    llm_providers: str = Field(
+        default="groq,openrouter,cerebras,ollama,openai",
+        validation_alias=AliasChoices("llm_providers", "LLM_PROVIDERS"),
     )
+    llm_timeout_seconds: int = 90
+    llm_temperature: float = 0.1
+    llm_max_tokens: int = 4096
 
-    # ── Groq ──────────────────────────────────────────────── #
-    groq_api_key: str = Field(default="gsk_placeholder", min_length=1)
-    groq_primary_model: str = "llama-3.3-70b-versatile"
-    groq_fallback_model: str = "llama-3.1-8b-instant"
-    groq_max_tokens: int = 8192
-    groq_temperature: float = 0.1
-    groq_timeout_seconds: int = 60
+    # Groq — model IDs verified against GET /openai/v1/models on 2026-11-18
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_models: str = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
 
-    # ── Google Gemini ─────────────────────────────────────── #
-    gemini_api_key: str = Field(
-        default="",
-        validation_alias=AliasChoices("gemini_api_key", "GEMINI_API_KEY", "GOOGLE_API_KEY"),
-    )
-    gemini_primary_model: str = "gemini-3.1-flash-lite"
-    gemini_fallback_model: str = "gemini-3.8-flash"
-    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
-    gemini_timeout_seconds: int = 60
+    # OpenRouter (free models are rate-limited; configure explicit model IDs)
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_models: str = "openrouter/free"
 
-    # ── OpenAI ────────────────────────────────────────────── #
-    openai_api_key: str = Field(
-        default="",
-        validation_alias=AliasChoices("openai_api_key", "OPENAI_API_KEY"),
-    )
-    openai_primary_model: str = "gpt-4o"
-    openai_fallback_model: str = "gpt-4o-mini"
+    # Cerebras
+    cerebras_api_key: str = ""
+    cerebras_base_url: str = "https://api.cerebras.ai/v1"
+    cerebras_models: str = ""
+
+    # Ollama (local development only; no key). Empty base URL disables it.
+    ollama_base_url: str = "http://localhost:11434/v1"
+    ollama_models: str = "qwen3.5:9b,qwen2.5:3b"
+
+    # OpenAI (optional)
+    openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
-    openai_timeout_seconds: int = 60
+    openai_models: str = "gpt-4o-mini"
 
     # ── Indian Kanoon ─────────────────────────────────────── #
     indian_kanoon_api_key: str = Field(default="placeholder_key", min_length=1)

@@ -1,79 +1,83 @@
 """
-AI Provider Factory and FastAPI Dependency Injection Provider.
-Supports Gemini, Groq, OpenAI, and Chained Multi-Provider Automatic Failover.
+LLM provider factory.
+
+`create_ai_provider()` returns a ChainedAIProvider over every configured provider in
+`settings.llm_providers` order (default: groq → openrouter → cerebras → ollama → openai).
+Unconfigured providers are skipped; Ollama is used only outside production.
+If nothing is configured, calls raise AIUnavailableError (HTTP 503) — never fake output.
 """
 
 from __future__ import annotations
 
 from functools import lru_cache
 
-from fastapi import Depends
-
-from app.core.config import Settings, get_settings, settings
+from app.core.config import settings
 from app.services.ai.base import AIProvider
 from app.services.ai.chained_provider import ChainedAIProvider
-from app.services.ai.gemini_provider import GeminiProvider
-from app.services.ai.groq_provider import GroqProvider
-from app.services.ai.openai_provider import OpenAIProvider
+from app.services.ai.openai_compatible import OpenAICompatibleProvider
+
+
+def _split(value: str) -> list[str]:
+    return [v.strip() for v in (value or "").split(",") if v.strip()]
+
+
+def build_provider(name: str) -> OpenAICompatibleProvider | None:
+    """Construct one named provider from settings (None if the name is unknown)."""
+    common = {
+        "timeout_seconds": float(settings.llm_timeout_seconds),
+        "default_temperature": settings.llm_temperature,
+        "default_max_tokens": settings.llm_max_tokens,
+    }
+    name = name.strip().lower()
+    if name == "groq":
+        return OpenAICompatibleProvider("groq", settings.groq_base_url, settings.groq_api_key, _split(settings.groq_models), **common)
+    if name == "openrouter":
+        return OpenAICompatibleProvider(
+            "openrouter",
+            settings.openrouter_base_url,
+            settings.openrouter_api_key,
+            _split(settings.openrouter_models),
+            extra_headers={"X-Title": "VerdictIQ"},
+            **common,
+        )
+    if name == "cerebras":
+        return OpenAICompatibleProvider("cerebras", settings.cerebras_base_url, settings.cerebras_api_key, _split(settings.cerebras_models), **common)
+    if name == "ollama":
+        if settings.is_production or not settings.ollama_base_url:
+            return None
+        return OpenAICompatibleProvider(
+            "ollama",
+            settings.ollama_base_url,
+            None,
+            _split(settings.ollama_models),
+            requires_key=False,
+            extra_payload={"reasoning_effort": "none"},  # qwen3.x would otherwise spend the budget "thinking"
+            **{**common, "timeout_seconds": max(common["timeout_seconds"], 180.0)},  # CPU inference is slow
+        )
+    if name == "openai":
+        return OpenAICompatibleProvider("openai", settings.openai_base_url, settings.openai_api_key, _split(settings.openai_models), **common)
+    return None
 
 
 @lru_cache
 def create_ai_provider(provider_type: str | None = None) -> AIProvider:
     """
-    Factory function to construct AIProvider instance.
+    Build the LLM provider.
 
-    Supported provider types:
-    - 'auto': Builds a multi-provider failover chain based on configured API keys.
-    - 'gemini': Google Gemini (gemini-3.1-flash-lite / gemini-3.8-flash)
-    - 'groq': Groq Cloud (llama-3.3-70b-versatile / llama-3.1-8b-instant)
-    - 'openai': OpenAI (gpt-4o / gpt-4o-mini)
+    provider_type: None / "auto" → failover chain over all configured providers;
+    a provider name ("groq", "ollama", …) → a chain containing only that provider.
     """
-    selected_type = (provider_type or settings.ai_provider or "auto").lower()
-
-    if selected_type == "gemini":
-        return GeminiProvider()
-    if selected_type == "groq":
-        return GroqProvider()
-    if selected_type == "openai":
-        return OpenAIProvider()
-
-    # 'auto' or default: assemble available active providers in order of priority
-    providers: list[AIProvider] = []
-
-    # Priority 1: Gemini (if active key configured)
-    if settings.gemini_api_key and len(settings.gemini_api_key) > 10:
-        providers.append(GeminiProvider())
-
-    # Priority 2: Groq (if key configured and not dummy placeholder)
-    if settings.groq_api_key and not settings.groq_api_key.startswith("gsk_placeholder"):
-        providers.append(GroqProvider())
-
-    # Priority 3: OpenAI (if key configured)
-    if settings.openai_api_key and len(settings.openai_api_key) > 10:
-        providers.append(OpenAIProvider())
-
-    # Fallback default if nothing else detected
-    if not providers:
-        providers.append(GroqProvider())
-
-    if len(providers) == 1:
-        return providers[0]
-
+    selected = (provider_type or "auto").strip().lower()
+    names = _split(settings.llm_providers) if selected == "auto" else [selected]
+    providers = [p for p in (build_provider(n) for n in names) if p is not None]
     return ChainedAIProvider(providers)
 
 
-def get_ai_provider(
-    custom_settings: Any = Depends(get_settings),
-) -> AIProvider:
-    """
-    FastAPI dependency yielding the configured AIProvider implementation.
+def reset_ai_provider_cache() -> None:
+    """Clear the cached provider (tests / settings reload)."""
+    create_ai_provider.cache_clear()
 
-    Usage:
-        ai_provider: AIProvider = Depends(get_ai_provider)
-    """
-    provider_type = "groq"
-    if isinstance(custom_settings, Settings):
-        provider_type = custom_settings.ai_provider
-    elif hasattr(settings, "ai_provider") and settings.ai_provider != "auto":
-        provider_type = settings.ai_provider
-    return create_ai_provider(provider_type=provider_type)
+
+def get_ai_provider() -> AIProvider:
+    """FastAPI dependency: the default failover chain."""
+    return create_ai_provider()

@@ -86,3 +86,5 @@ backend/lawassist.db
 
 # Local credentials — never commit
 credentials.txt
+grokkey
+*key.txt

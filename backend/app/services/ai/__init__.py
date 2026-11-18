@@ -1,8 +1,17 @@
 """
-AI Services package — Provider abstraction, Groq integration, and DTOs.
+AI services package — OpenAI-compatible LLM providers with tool calling and failover.
 """
 
-from app.services.ai.base import AIProvider, AIRequest, AIResponse, TokenUsage
+from app.services.ai.base import (
+    AIProvider,
+    AIRequest,
+    AIResponse,
+    ChatMessage,
+    TokenUsage,
+    ToolCall,
+    ToolSpec,
+)
+from app.services.ai.chained_provider import ChainedAIProvider
 from app.services.ai.exceptions import (
     AIAuthenticationError,
     AIException,
@@ -10,9 +19,10 @@ from app.services.ai.exceptions import (
     AIRateLimitError,
     AISchemaParseError,
     AITimeoutError,
+    AIUnavailableError,
 )
-from app.services.ai.factory import create_ai_provider, get_ai_provider
-from app.services.ai.groq_provider import GroqProvider
+from app.services.ai.factory import create_ai_provider, get_ai_provider, reset_ai_provider_cache
+from app.services.ai.openai_compatible import OpenAICompatibleProvider
 
 __all__ = [
     "AIAuthenticationError",
@@ -24,8 +34,14 @@ __all__ = [
     "AIResponse",
     "AISchemaParseError",
     "AITimeoutError",
-    "GroqProvider",
+    "AIUnavailableError",
+    "ChainedAIProvider",
+    "ChatMessage",
+    "OpenAICompatibleProvider",
     "TokenUsage",
+    "ToolCall",
+    "ToolSpec",
     "create_ai_provider",
     "get_ai_provider",
+    "reset_ai_provider_cache",
 ]

@@ -1,7 +1,6 @@
 """
-Chained AI Provider Implementation.
-Tries multiple configured providers in sequence (e.g. Gemini -> Groq -> OpenAI)
-with automatic failover on authentication errors, rate limits, or provider downtime.
+Chained provider: tries each configured provider in order and fails over on any
+error. If every provider fails, raises AIUnavailableError (→ HTTP 503 upstream).
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from pydantic import BaseModel
 
 from app.core.logging import get_logger
 from app.services.ai.base import AIProvider, AIRequest, AIResponse
-from app.services.ai.exceptions import AIProviderError
+from app.services.ai.exceptions import AISchemaParseError, AIUnavailableError
 
 logger = get_logger(__name__)
 
@@ -20,87 +19,50 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class ChainedAIProvider(AIProvider):
-    """
-    Orchestrates multiple AI Providers with seamless automatic failover.
-    """
+    """Ordered failover across providers (e.g. groq → openrouter → cerebras → ollama)."""
 
     def __init__(self, providers: list[AIProvider]) -> None:
         self.providers = [p for p in providers if p is not None]
-        if not self.providers:
-            raise ValueError("ChainedAIProvider requires at least one provider.")
 
     @property
     def provider_name(self) -> str:
-        names = "+".join(p.provider_name for p in self.providers)
-        return f"chained[{names}]"
+        return "chain[" + "+".join(p.provider_name for p in self.providers) + "]"
 
-    @property
-    def primary_provider(self) -> AIProvider:
-        return self.providers[0]
+    def is_configured(self) -> bool:
+        return any(p.is_configured() for p in self.providers)
 
     async def generate(self, request: AIRequest) -> AIResponse:
-        """Attempt completion through provider chain until one succeeds."""
-        last_error: Exception | None = None
-
-        for idx, provider in enumerate(self.providers):
+        attempts: list[dict[str, str]] = []
+        for provider in self.providers:
+            if not provider.is_configured():
+                continue
             try:
-                logger.info(
-                    "Attempting AI generation via provider",
-                    provider=provider.provider_name,
-                    chain_index=idx,
-                    total_providers=len(self.providers),
-                )
-                response = await provider.generate(request)
-                return response
-            except Exception as exc:
-                logger.warning(
-                    "Provider in chain failed; falling back to next provider",
-                    failed_provider=provider.provider_name,
-                    error=str(exc),
-                    next_provider_available=(idx + 1 < len(self.providers)),
-                )
-                last_error = exc
+                return await provider.generate(request)
+            except Exception as exc:  # noqa: BLE001 — any failure → next provider
+                attempts.append({"provider": provider.provider_name, "error": type(exc).__name__})
+                logger.warning("LLM provider failed; trying next", provider=provider.provider_name, error=str(exc)[:300])
+        logger.error("All LLM providers failed", attempts=attempts)
+        raise AIUnavailableError(attempts=attempts)
 
-        logger.error("All AI providers in chain failed", error=str(last_error))
-        if last_error:
-            raise last_error
-        raise AIProviderError(message="All providers in chain failed without response", provider=self.provider_name)
-
-    async def generate_json(
-        self,
-        request: AIRequest,
-        model_cls: type[T] | None = None,
-    ) -> Any:
-        """Attempt structured JSON completion through provider chain."""
-        last_error: Exception | None = None
-
-        for idx, provider in enumerate(self.providers):
+    async def generate_json(self, request: AIRequest, model_cls: type[T] | None = None) -> Any:  # noqa: ANN401
+        """JSON mode with failover: a provider returning unparseable JSON also counts as a failure."""
+        attempts: list[dict[str, str]] = []
+        for provider in self.providers:
+            if not provider.is_configured():
+                continue
             try:
-                logger.info(
-                    "Attempting AI JSON generation via provider",
-                    provider=provider.provider_name,
-                    chain_index=idx,
-                )
                 return await provider.generate_json(request, model_cls=model_cls)
-            except Exception as exc:
-                logger.warning(
-                    "Provider in chain failed for JSON generation; trying next",
-                    failed_provider=provider.provider_name,
-                    error=str(exc),
-                )
-                last_error = exc
-
-        logger.error("All AI providers in chain failed for JSON generation", error=str(last_error))
-        if last_error:
-            raise last_error
-        raise AIProviderError(message="All providers in chain failed for JSON generation", provider=self.provider_name)
+            except AISchemaParseError as exc:
+                attempts.append({"provider": provider.provider_name, "error": "AISchemaParseError"})
+                logger.warning("Provider returned invalid JSON; trying next", provider=provider.provider_name, error=str(exc)[:300])
+            except Exception as exc:  # noqa: BLE001
+                attempts.append({"provider": provider.provider_name, "error": type(exc).__name__})
+                logger.warning("LLM provider failed (JSON); trying next", provider=provider.provider_name, error=str(exc)[:300])
+        logger.error("All LLM providers failed (JSON)", attempts=attempts)
+        raise AIUnavailableError(attempts=attempts)
 
     async def health_check(self) -> bool:
-        """Return True if at least one provider in chain is healthy."""
         for provider in self.providers:
-            try:
-                if await provider.health_check():
-                    return True
-            except Exception:
-                continue
+            if provider.is_configured() and await provider.health_check():
+                return True
         return False

@@ -19,48 +19,49 @@ class ApiTracker:
     """In-memory and Redis-backed API usage counter service."""
 
     def __init__(self) -> None:
-        # Groq counters
-        self._groq_total: int = 12
-        self._groq_success: int = 12
+        # LLM counters (all providers). Counters start at zero — real telemetry only.
+        self._groq_total: int = 0
+        self._groq_success: int = 0
         self._groq_failed: int = 0
-        self._groq_prompt_tokens: int = 4850
-        self._groq_completion_tokens: int = 1620
-        self._groq_cost: float = 0.0041
+        self._groq_prompt_tokens: int = 0
+        self._groq_completion_tokens: int = 0
+        self._groq_cost: float = 0.0
         self._groq_history: list[dict[str, Any]] = []
+        self._last_llm_model: str = ""
 
         # Indian Kanoon counters
-        self._kanoon_total: int = 28
-        self._kanoon_search: int = 12
-        self._kanoon_doc: int = 16
-        self._kanoon_success: int = 28
+        self._kanoon_total: int = 0
+        self._kanoon_search: int = 0
+        self._kanoon_doc: int = 0
+        self._kanoon_success: int = 0
         self._kanoon_failed: int = 0
         self._kanoon_history: list[dict[str, Any]] = []
 
-    def record_groq_call(
+    def record_llm_call(
         self,
+        provider: str,
         model: str,
         latency_ms: float,
         prompt_tokens: int = 0,
         completion_tokens: int = 0,
         success: bool = True,
-        purpose: str = "Legal Reasoning & Analysis",
+        purpose: str = "Legal reasoning",
     ) -> None:
-        """Record a Groq LLM API invocation."""
+        """Record one LLM API invocation (any OpenAI-compatible provider)."""
         self._groq_total += 1
         if success:
             self._groq_success += 1
+            self._last_llm_model = f"{provider}:{model}"
         else:
             self._groq_failed += 1
 
         self._groq_prompt_tokens += prompt_tokens
         self._groq_completion_tokens += completion_tokens
-        cost = (prompt_tokens * 0.00000059) + (completion_tokens * 0.00000079)
-        self._groq_cost += cost
 
         log_item = {
-            "id": f"groq-{self._groq_total}",
+            "id": f"llm-{self._groq_total}",
             "timestamp": datetime.now(UTC).isoformat(),
-            "model": model,
+            "model": f"{provider}:{model}",
             "latencyMs": round(latency_ms, 1),
             "tokens": prompt_tokens + completion_tokens,
             "status": "success" if success else "error",
@@ -114,8 +115,8 @@ class ApiTracker:
                 "totalCompletionTokens": self._groq_completion_tokens,
                 "totalTokens": total_tokens,
                 "estimatedCostUsd": round(self._groq_cost, 4),
-                "primaryModel": settings.groq_primary_model,
-                "fallbackModel": settings.groq_fallback_model,
+                "primaryModel": self._last_llm_model or settings.llm_providers.split(",")[0],
+                "fallbackModel": settings.llm_providers,
                 "recentCalls": self._groq_history[:10],
             },
             "indianKanoon": {
