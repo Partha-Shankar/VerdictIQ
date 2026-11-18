@@ -1,0 +1,80 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Button from '../components/ui/Button.astro';
+
+const included = [
+  ['Case research', "Paste facts or upload a petition; VerdictIQ searches its own Supreme Court index (with Indian Kanoon as a supplement) and returns precedents with real citations, key passages and a measured 5-dimension similarity score."],
+  ['JurisConsult agent', 'A research assistant that searches case law, reads judgments and looks up statutes before answering — and flags any authority it could not verify.'],
+  ['Citation Verifier', 'Checks a draft or petition for case names that cannot be found, quotations not present in the judgment text, and section numbers that do not exist.'],
+  ['BNS / BNSS / BSA converter', 'Which code applies around 1 July 2024, with the statutory basis, warnings on contested points and a ready dual citation.'],
+  ['Statute explorer', 'Constitution, IPC/BNS, CrPC/BNSS, Evidence Act/BSA, CPC and NI Act with old ↔ new correspondence.'],
+  ['Drafts and written submissions', 'Court-format drafts and submissions that cite only your retrieved precedents and leave unknown details blank instead of inventing them.'],
+];
+
+const limits = [
+  'VerdictIQ is an academic major project, free to use for study and evaluation. It is not a law firm and does not give legal advice.',
+  "The case index covers ~10,000 Supreme Court of India judgments (1985–2025) from the open eCourts dataset; High Court coverage comes only from live Indian Kanoon search.",
+  'AI features run on free-tier model APIs; at busy times you may see a "service busy, nothing was generated" message — VerdictIQ never substitutes a made-up answer.',
+  'Always confirm citations and quotations in official law reports before filing.',
+];
+
+const sources = [
+  ['Supreme Court judgments', 'AWS Open Data “indian-supreme-court-judgments” (Dattam Labs, from the eCourts portal), CC-BY-4.0'],
+  ['Live case-law search', 'Indian Kanoon API'],
+  ['Statute text & IPC↔BNS mappings', 'Bare acts and NCRB comparative tables (see project documentation for provenance)'],
+];
+---
+
+<Layout
+  title="Access — VerdictIQ"
+  description="VerdictIQ is a free academic research system for Indian law. What is included, its limits, and the data sources it uses."
+>
+  <section class="pt-36 pb-12 px-5 md:px-16 text-center">
+    <div class="max-w-3xl mx-auto">
+      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl" style="letter-spacing:-0.02em;">Free academic access</h1>
+      <p class="mt-5 text-lg text-on-surface-variant">
+        VerdictIQ is a college major project. Every feature is available without charge for study, research and evaluation.
+      </p>
+      <div class="mt-8 flex justify-center gap-3">
+        <Button href="/register" variant="primary" size="md">Create an account</Button>
+        <Button href="/login" variant="outline" size="md">Sign in</Button>
+      </div>
+    </div>
+  </section>
+
+  <section class="px-5 md:px-16 pb-16">
+    <div class="max-w-5xl mx-auto">
+      <h2 class="font-display font-semibold text-2xl text-on-surface mb-6">What is included</h2>
+      <div class="grid md:grid-cols-2 gap-4">
+        {included.map(([title, text]) => (
+          <div class="rounded-2xl border border-outline-variant bg-surface p-5">
+            <h3 class="font-semibold text-on-surface">{title}</h3>
+            <p class="mt-2 text-sm text-on-surface-variant leading-relaxed">{text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="px-5 md:px-16 pb-16">
+    <div class="max-w-5xl mx-auto grid md:grid-cols-2 gap-8">
+      <div>
+        <h2 class="font-display font-semibold text-2xl text-on-surface mb-4">Honest limits</h2>
+        <ul class="space-y-3 text-sm text-on-surface-variant list-disc pl-5">
+          {limits.map((l) => <li>{l}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h2 class="font-display font-semibold text-2xl text-on-surface mb-4">Data sources</h2>
+        <dl class="space-y-3 text-sm">
+          {sources.map(([k, v]) => (
+            <div>
+              <dt class="font-semibold text-on-surface">{k}</dt>
+              <dd class="text-on-surface-variant">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </section>
+</Layout>
