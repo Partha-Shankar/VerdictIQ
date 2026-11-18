@@ -18,6 +18,7 @@ export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,     // send HTTP-only refresh token cookie
   headers: { 'Content-Type': 'application/json' },
+  timeout: 8000,             // 8s timeout to prevent hanging loaders
 });
 
 // ── Request interceptor: attach Bearer token ───────────────── //

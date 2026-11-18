@@ -73,3 +73,23 @@ async def test_groq_provider_initialization() -> None:
     assert provider.api_key == "gsk_test_key_12345"
     assert provider.primary_model == "llama-3.3-70b-versatile"
     assert provider.fallback_model == "llama-3.1-8b-instant"
+
+
+@pytest.mark.asyncio
+async def test_gemini_provider_initialization() -> None:
+    from app.services.ai.gemini_provider import GeminiProvider
+    provider = GeminiProvider(api_key="test_gemini_key_12345")
+    assert provider.api_key == "test_gemini_key_12345"
+    assert provider.primary_model == "gemini-3.1-flash-lite"
+    assert provider.is_configured() is True
+
+
+@pytest.mark.asyncio
+async def test_chained_provider() -> None:
+    from app.services.ai.chained_provider import ChainedAIProvider
+    p1 = GroqProvider(api_key="key1")
+    p2 = GroqProvider(api_key="key2")
+    chained = ChainedAIProvider([p1, p2])
+    assert chained.provider_name == "chained[groq+groq]"
+    assert chained.primary_provider == p1
+

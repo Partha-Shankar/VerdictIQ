@@ -97,8 +97,8 @@ const blogPosts = [
     date: 'July 12, 2026',
     readTime: '6 min read',
     slug: 'how-to-find-similar-supreme-court-judgments',
-    gradientFrom: 'from-primary/15',
-    gradientTo: 'to-blue-100',
+    image: '/images/blog/supreme-court-ai.jpg',
+    imageAlt: 'Supreme Court of India with AI semantic neural search overlay',
   },
   {
     category: 'Constitution',
@@ -108,8 +108,8 @@ const blogPosts = [
     date: 'July 8, 2026',
     readTime: '8 min read',
     slug: 'understanding-article-21',
-    gradientFrom: 'from-secondary/15',
-    gradientTo: 'to-violet-100',
+    image: '/images/blog/article-21-constitution.jpg',
+    imageAlt: 'Constitution of India book with scales of justice in a stately library',
   },
   {
     category: 'Acts',
@@ -119,8 +119,8 @@ const blogPosts = [
     date: 'July 4, 2026',
     readTime: '5 min read',
     slug: 'what-is-section-138-ni-act',
-    gradientFrom: 'from-tertiary/15',
-    gradientTo: 'to-teal-100',
+    image: '/images/blog/section-138-cheque.jpg',
+    imageAlt: 'Negotiable Instruments Act, bank cheque, legal notice and gavel',
   },
 ];
 
@@ -147,13 +147,6 @@ const useCases = [
     description: 'Conduct deep jurisprudential analysis. Trace citations and identify statutory splits across High Courts quickly.',
     features: ['Judicial citation mapping', 'Multi-bench search comparison', 'Statute hierarchy tracking'],
   },
-];
-
-const roadmapItems = [
-  { quarter: 'Phase 1', label: 'AI Kanoon Search (Current)', status: 'active', desc: 'Case fact understanding, issue extraction, Kanoon API integration, re-ranking, and dynamic judgment summaries.' },
-  { quarter: 'Phase 2', label: 'OCR & Document Upload', status: 'upcoming', desc: 'Optical Character Recognition (OCR) for scanned court PDFs, client folders, and citation recommendation logs.' },
-  { quarter: 'Phase 3', label: 'Proprietary Legal RAG', status: 'upcoming', desc: 'Index public judgments to construct a high-speed vector search database, minimizing external API dependencies.' },
-  { quarter: 'Phase 4', label: 'Fine-tuned Indian Legal LLM', status: 'upcoming', desc: 'Train open-source LLMs on the Indian Constitution, Acts, and judgments for specialized legal reasoning.' },
 ];
 
 const practiceAreas = [
@@ -227,21 +220,21 @@ const practiceAreas = [
 
         <!-- CTA Row -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 reveal-on-scroll" style="transition-delay: 180ms;">
-          <!-- Primary pill CTA -->
+          <!-- Primary CTA -->
           <a
             href="/register"
-            class="group inline-flex items-center gap-3 bg-surface-container-lowest rounded-full py-2 pl-2 pr-6
-              shadow-[0_4px_20px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,80,203,0.08)]
-              border border-surface-container-high
-              hover:shadow-[0_8px_30px_rgba(0,80,203,0.12)]
-              transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="group inline-flex items-center gap-3.5 bg-primary text-on-primary rounded-xl py-3.5 px-6
+              shadow-[0_4px_16px_rgba(0,80,203,0.25)]
+              hover:shadow-[0_8px_28px_rgba(0,80,203,0.38)]
+              hover:bg-primary-hover active:scale-[0.98]
+              transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            <span class="bg-primary text-on-primary rounded-full w-11 h-11 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <span class="font-semibold text-sm">Get Started Now</span>
+            <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform duration-200">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
               </svg>
             </span>
-            <span class="font-semibold text-sm text-on-surface">Get Started Now</span>
           </a>
 
           <a
@@ -273,12 +266,12 @@ const practiceAreas = [
             </div>
             <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">AI Fact Understanding</span>
           </div>
-          <div class="h-2 w-3/4 bg-surface-container-highest rounded-full mb-2"></div>
-          <div class="h-2 w-1/2 bg-surface-container-highest rounded-full mb-4"></div>
+          <div class="h-2 w-3/4 bg-surface-container-highest rounded-sm mb-2"></div>
+          <div class="h-2 w-1/2 bg-surface-container-highest rounded-sm mb-4"></div>
           <div class="text-sm font-semibold text-on-surface">Section 18 RERA Mapped</div>
           <div class="mt-2 flex items-center gap-1.5">
-            <div class="h-1.5 flex-1 rounded-full bg-surface-container-highest">
-              <div class="h-full w-[98%] rounded-full bg-primary"></div>
+            <div class="h-1.5 flex-1 rounded-sm bg-surface-container-highest">
+              <div class="h-full w-[98%] rounded-sm bg-primary"></div>
             </div>
             <span class="text-[10px] text-primary font-bold">98%</span>
           </div>
@@ -303,7 +296,7 @@ const practiceAreas = [
 
         <!-- Confidence score card (middle top right) -->
         <div class="absolute top-24 right-4 glass-panel rounded-2xl px-4 py-3 z-20 flex items-center gap-3 backdrop-blur-3xl bg-white/70" style="animation: float 5s ease-in-out infinite; animation-delay: -1s;">
-          <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+          <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
             <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -354,7 +347,7 @@ const practiceAreas = [
             { step: '04', title: 'Lose Essential Hours', desc: 'Spend days isolating court holdings and ratios before drafting briefs.' }
           ].map(item => (
             <div class="flex items-center gap-4 border border-surface-container p-4 rounded-xl">
-              <span class="text-xs font-bold text-primary bg-primary/10 rounded-full w-8 h-8 flex items-center justify-center shrink-0">{item.step}</span>
+              <span class="text-xs font-bold text-primary bg-primary/10 rounded-lg w-8 h-8 flex items-center justify-center shrink-0">{item.step}</span>
               <div>
                 <h4 class="text-sm font-bold text-on-surface">{item.title}</h4>
                 <p class="text-xs text-on-surface-variant mt-0.5">{item.desc}</p>
@@ -485,7 +478,7 @@ const practiceAreas = [
               <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Extracted Issues & Keywords</span>
               <div class="flex flex-wrap gap-1.5">
                 {['Builder Default', 'Delay in Possession', 'Refund Claims', 'Apartment Delivery'].map(tag => (
-                  <span class="text-xs font-semibold text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full">{tag}</span>
+                  <span class="text-xs font-medium text-on-surface-variant bg-surface-container/80 border border-surface-container-high px-2.5 py-1 rounded-md">{tag}</span>
                 ))}
               </div>
             </div>
@@ -520,7 +513,7 @@ const practiceAreas = [
           ].map(doc => (
             <div class="bg-surface-container p-3 rounded-xl flex items-center justify-between">
               <span class="text-xs font-semibold text-on-surface">{doc.name}</span>
-              <span class={`text-[9px] font-bold px-2 py-0.5 rounded-full ${doc.type === 'Active' ? 'bg-primary/10 text-primary' : 'bg-outline-variant text-outline'}`}>{doc.type}</span>
+              <span class={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${doc.type === 'Active' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-surface-container-high text-outline border border-surface-container-high'}`}>{doc.type}</span>
             </div>
           ))}
         </div>
@@ -717,55 +710,6 @@ const practiceAreas = [
     </div>
   </section>
 
-  <!-- =========================================================
-       ROADMAP
-  ========================================================= -->
-  <section id="roadmap" class="py-28 px-5 md:px-16" aria-labelledby="roadmap-heading">
-    <div class="max-w-4xl mx-auto">
-
-      <div class="text-center mb-16 reveal-on-scroll">
-        <Badge variant="primary" class="mb-4">Timeline</Badge>
-        <h2 id="roadmap-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Roadmap for Indian Legal AI
-        </h2>
-        <p class="text-on-surface-variant text-lg">Our timeline from search re-ranking to a dedicated Legal LLM.</p>
-      </div>
-
-      <div class="relative">
-        <div class="absolute left-[3.25rem] top-0 bottom-0 w-px bg-surface-container-high md:left-1/2" aria-hidden="true"></div>
-
-        <div class="space-y-8 reveal-stagger">
-          {roadmapItems.map(({ quarter, label, status, desc }, i) => (
-            <div class={`flex items-start gap-6 ${i % 2 === 1 ? 'md:flex-row-reverse' : ''}`}>
-
-              <!-- Dot -->
-              <div class="relative z-10 shrink-0 flex flex-col items-center">
-                <div class={`w-7 h-7 rounded-full border-2 flex items-center justify-center
-                  ${status === 'active' ? 'bg-primary border-primary' : 'bg-surface-container-lowest border-surface-container-high'}`}>
-                  {status === 'active' && (
-                    <div class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></div>
-                  )}
-                </div>
-              </div>
-
-              <div class="glass-panel rounded-2xl p-6 flex-1 max-w-md">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold text-outline uppercase tracking-wider">{quarter}</span>
-                  <Badge variant={status === 'active' ? 'primary' : 'default'} size="sm">
-                    {status === 'active' ? 'Current MVP' : 'Planned'}
-                  </Badge>
-                </div>
-                <h3 class="font-semibold text-on-surface mb-1">{label}</h3>
-                <p class="text-sm text-on-surface-variant">{desc}</p>
-              </div>
-
-            </div>
-          ))}
-        </div>
-      </div>
-
-    </div>
-  </section>
 
   <!-- =========================================================
        FAQ
@@ -808,21 +752,40 @@ const practiceAreas = [
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-stagger">
-        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, gradientFrom, gradientTo }) => (
+        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, image, imageAlt }) => (
           <a
             href={`/blog/${slug}`}
-            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 outline-none focus-visible:ring-2 focus-visible:ring-primary flex flex-col h-full"
           >
-            <div class={`h-44 bg-gradient-to-br ${gradientFrom} ${gradientTo} relative overflow-hidden`}>
-              <div class="absolute inset-0 group-hover:scale-105 transition-transform duration-500 opacity-55 bg-gradient-to-br from-white/20 to-transparent"></div>
+            <div class="h-48 relative overflow-hidden shrink-0 bg-surface-container-high">
+              <img
+                src={image}
+                alt={imageAlt}
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-300"></div>
+              <div class="absolute top-4 left-4">
+                <span class={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider backdrop-blur-md shadow-sm border ${
+                  categoryColor === 'primary'
+                    ? 'bg-primary/90 text-white border-primary/20'
+                    : categoryColor === 'secondary'
+                    ? 'bg-secondary/90 text-white border-secondary/20'
+                    : 'bg-tertiary/90 text-white border-tertiary/20'
+                }`}>
+                  {category}
+                </span>
+              </div>
             </div>
-            <div class="p-6">
-              <span class={`text-xs font-bold text-${categoryColor} uppercase tracking-wider`}>{category}</span>
-              <h3 class="font-display font-semibold text-lg text-on-surface mt-2 mb-2 leading-snug group-hover:text-primary transition-colors">
-                {title}
-              </h3>
-              <p class="text-sm text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">{excerpt}</p>
-              <div class="flex items-center gap-2 text-xs text-outline">
+            <div class="p-6 flex flex-col justify-between flex-grow">
+              <div>
+                <h3 class="font-display font-semibold text-lg text-on-surface mb-2 leading-snug group-hover:text-primary transition-colors">
+                  {title}
+                </h3>
+                <p class="text-sm text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">{excerpt}</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-outline mt-auto border-t border-surface-container pt-4">
                 <time>{date}</time>
                 <span aria-hidden="true">·</span>
                 <span>{readTime}</span>

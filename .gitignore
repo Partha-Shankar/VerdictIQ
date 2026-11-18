@@ -83,3 +83,6 @@ backend/alembic.ini.bak
 *.sqlite3
 *.db
 backend/lawassist.db
+
+# Local credentials — never commit
+credentials.txt

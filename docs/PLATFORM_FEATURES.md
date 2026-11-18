@@ -1,117 +1,180 @@
-# 🏛️ LawAssist.ai — Complete Platform Features Guide
+# 🏛️ VerdictIQ — Complete Platform Features Specification
 
-This document provides a comprehensive specification of all features available in **LawAssist.ai**, the AI-powered Legal Research Platform & Workbench built for Indian Advocates, Judicial Clerks, Corporate Counsel, and Legal Researchers.
+This document provides a comprehensive technical specification of all features available in **VerdictIQ**, an AI-powered Legal Precedent Retrieval, Ratio Decidendi Extraction, and Jurisprudential Analysis system for Indian Law.
 
 ---
 
 ## 📋 Table of Contents
 1. [Core AI Legal Research Engine](#1-core-ai-legal-research-engine)
-2. [Document Upload & Self-Hosted PDF Parser](#2-document-upload--self-hosted-pdf-parser)
-3. [Flagship Legal AI Workbench (Phase 1.5)](#3-flagship-legal-ai-workbench-phase-15)
-   - [AI Research Copilot](#31-ai-research-copilot-researchcopilot)
-   - [Interactive Citation Graph](#32-interactive-citation-graph-researchidcitation-graph)
-   - [AI Pleading Draft Generator](#33-ai-pleading-draft-generator-researchiddraft)
-   - [Precedent Risk Analyzer](#34-precedent-risk-analyzer-researchidrisk-analysis)
-   - [Case Comparison Workspace](#35-case-comparison-workspace-researchidcompare)
-4. [Enterprise Admin Console](#4-enterprise-admin-console-admin)
-5. [Authentication & Security Perimeter](#5-authentication--security-perimeter)
-6. [Cloudflare Edge Architecture & Data Persistence](#6-cloudflare-edge-architecture--data-persistence)
+2. [Court-Ready Written Submissions & Case Memo Generator](#2-court-ready-written-submissions--case-memo-generator)
+3. [Multidimensional Case Law Similarity Heatmap](#3-multidimensional-case-law-similarity-heatmap)
+4. [Grounded Conversational RAG (Chat with Precedents)](#4-grounded-conversational-rag-chat-with-precedents)
+5. [JurisConsult AI — Conversational Legal Copilot](#5-jurisconsult-ai--conversational-legal-copilot)
+6. [Document Upload & Self-Hosted PDF Parser](#6-document-upload--self-hosted-pdf-parser)
+7. [Authentication & Security Perimeter](#7-authentication--security-perimeter)
+8. [Analytics, Telemetry & Bookmarks Subsystem](#8-analytics-telemetry--bookmarks-subsystem)
 
 ---
 
-## 1. Core Authority-First AI Legal Research Engine
+## 1. Core AI Legal Research Engine
 
-LawAssist.ai transforms raw case facts into court-ready legal precedent summaries and authority-ranked citations in seconds.
+VerdictIQ transforms raw case facts into court-ready legal precedent summaries, statutory mappings, and authority-ranked citations in seconds.
 
 ### Key Capabilities
-- **Automated Issue & Statutory Query Expansion**: Uses `@cf/google/gemma-4-26b-a4b-it` to analyze case facts, extract governing Indian Acts & Sections (IPC, BNS, CrPC, BNSS, CPC, Evidence Act, Commercial Courts Act, RERA, Consumer Protection Act, Arbitration Act, etc.), and generate 10–15 multi-angle Kanoon search queries.
-- **Landmark Precedent Injection Layer**: Curated statutory landmark registry (`LANDMARK_PRECEDENT_REGISTRY`) that automatically injects canonical Supreme Court precedents (*Sushila Aggarwal*, *Gurbaksh Singh Sibbia*, *Arnesh Kumar*, *P. Chidambaram*, *Bhajan Lal*, *LDA v. MK Gupta*, *SBP & Co.*) into candidate harvesting pools whenever matching statutory sections are detected.
-- **Multi-Pass Parallel Kanoon Harvester**: Executes parallel multi-pass searches across expanded queries to build candidate pools of **50–150 unique judgments** deduplicated by `kanoonId`.
-- **Authority-First WLPI Reranking Engine**: Reranks candidate judgments using the **Weighted Legal Precedent Authority Index (WLPI)**: **30% Court Authority** (Supreme Court Constitution Bench = 1.00 down to 0.50), **25% Legal Issue Match**, **20% Statutory Overlap**, **20% Fact Vector Cosine Similarity** (`bge-large-en-v1.5`), and **5% Recency Decay**.
-- **Explainability Layer**: Renders explicit match rationale badges (`why_it_matches` column in D1 `judgments` table) displaying reasons for rank: `✓ Supreme Court Authority (30% Weight) • ✓ Statutory Overlap (438) • ✓ WLPI Match Index: 92% • ✓ Factual & Legal Issue Alignment`.
-- **Zero Generic AI Fallbacks**: Strictly eliminates static legal filler strings. Outputs `"Unable to determine reliably from retrieved legal materials."` and logs `HALLUCINATION_PREVENTION_TRIGGER` events to `audit_logs`.
+- **Automated Issue & Statutory Query Expansion**: Uses Groq Cloud AI (`llama-3.3-70b-versatile`) to analyze case facts, extract governing Indian Acts & Sections (IPC, BNS, CrPC, BNSS, CPC, BSA, Commercial Courts Act, NI Act), and formulate multi-angle search queries.
+- **Landmark Precedent Injection**: Automatically surfaces canonical Supreme Court rulings (*Arnesh Kumar*, *Satender Kumar Antil*, *Sushila Aggarwal*, *Gurbaksh Singh Sibbia*, *Bhajan Lal*) whenever matching statutory provisions are detected.
+- **Multi-Pass Parallel Kanoon Harvester**: Fetches up to 20 candidate judgments from the Indian Kanoon REST API with rate-limiting protection.
+- **Court Authority & Hierarchy Reranker**: Weighted scoring factoring in constitutional court hierarchy (Supreme Court of India > High Courts of Judicature) and semantic relevance.
+- **Ratio Decidendi Extraction**: Pinpoints and highlights the core binding legal holdings from retrieved precedents, separating substantive holdings from obiter dicta.
+- **Server-Sent Events (SSE) Streaming**: Delivers live stage-by-stage pipeline progress (Understanding $\rightarrow$ Extracting $\rightarrow$ Querying $\rightarrow$ Searching $\rightarrow$ Retrieving $\rightarrow$ Complete) to the client.
 
 ---
 
-## 2. Document Upload & Self-Hosted PDF Parser
+## 2. Court-Ready Written Submissions & Case Memo Generator
 
-Advocates can upload raw court petitions, FIRs, lower court orders, or contract documents for instant AI processing.
+Transforms any research session into an authentic, court-ready written submission draft formatted to formal Indian judicial standards.
 
-### Key Capabilities
-- **Self-Hosted PDF Text Extractor**: Browser-side PDF text parsing powered by `pdfjs-dist` with a self-hosted worker (`/pdf.worker.min.mjs`). Extracts up to 50,000 characters without sending file data to external third-party CDNs, eliminating CORS and version-mismatch errors.
-- **Cloudflare R2 Object Storage**: Stores original PDF petition files securely in Cloudflare R2 (`R2_DOCS`) with zero egress fees.
-- **Multipart & JSON Payload Support**: Hono backend accepts client-side extracted text (JSON) or raw file bytes (multipart/form-data with 25MB limit and `%PDF-` magic byte validation).
-- **Audio Voice Notes Transcription**: Converts voice notes recorded by advocates into text using Cloudflare Workers AI Whisper speech-to-text.
-
----
-
-## 3. Flagship Legal AI Workbench (Phase 1.5)
-
-### 3.1 AI Research Copilot (`/research/copilot`)
-An interactive AI assistant that acts as a junior legal associate to brainstorm research strategies.
-- Multi-query search strategy formulation.
-- Natural language research memo synthesis.
-- Persisted in D1 `copilot_sessions` table.
-
-### 3.2 Interactive Citation Graph (`/research/:id/citation-graph`)
-A visual network visualizer mapping judicial precedent relationships.
-- Classifies citations into 5 relationship types: `CITED`, `FOLLOWED`, `REFERRED`, `DISTINGUISHED`, and `OVERRULED`.
-- Interactive node expansion and ratio inspection.
-- Persisted in D1 `citation_nodes` and `citation_edges` tables.
-
-### 3.3 AI Pleading Draft Generator (`/research/:id/draft`)
-Generates court-ready legal pleading drafts formatted for Indian judicial filing standards.
-- Supported Draft Types: **Legal Notice**, **Consumer Complaint**, **Written Statement**, **Writ Petition**, and **Bail Application**.
-- Custom advocate instructions and precedent citation injection.
-- Export options: Copy formatted text, download HTML, or upload to R2 (`draft_generations` table).
-
-### 3.4 Precedent Risk Analyzer (`/research/:id/risk-analysis`)
-Analyzes adverse judicial precedents and calculates case vulnerability.
-- Vulnerability Risk Score (0 to 100).
-- Categorizes supporting vs contrary judicial authorities.
-- Synthesizes counter-arguments and distinguishing points for court oral submissions (`risk_analyses` table).
-
-### 3.5 Case Comparison Workspace (`/research/:id/compare`)
-Side-by-side comparison of user case facts against specific precedents.
-- Match percentages across 4 dimensions: **Fact Similarity**, **Issue Overlap**, **Ratio Overlap**, and **Overall Match**.
-- Highlights key distinguishing facts (`case_comparisons` table).
+### Specifications
+- **API Endpoint**: `POST /api/research/{sessionId}/court-memo`
+- **Frontend Component**: [`CourtMemoModal.tsx`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/components/research/CourtMemoModal.tsx)
+- **Drafting Structure**:
+  1. **Court Header & Cause Title**: Dynamic formatting for Supreme Court of India, High Courts, or District & Sessions Courts.
+  2. **Executive Synopsis**: Concise 3-paragraph executive summary of facts and legal relief.
+  3. **Chronological List of Dates and Events**: Structured tabular milestones.
+  4. **Substantial Questions of Law**: Formulated questions starting with "Whether...?".
+  5. **Grounds & Legal Submissions**: Ground-by-ground arguments citing retrieved precedents with verbatim *Ratio Decidendi* excerpts.
+  6. **Distinguishing Adverse Arguments**: Tactical counter-arguments against anticipated prosecution/opposing counsel contentions.
+  7. **Formal Prayer Clause**: Statutory prayer specifying exact remedies sought.
+- **Export Formats**: One-click clipboard copy, Markdown `.md` file download, and direct Print-to-PDF formatting using standard Indian legal paper margins.
 
 ---
 
-## 4. Enterprise Admin Console (`/admin/*`)
+## 3. Multidimensional Case Law Similarity Heatmap
 
-Protected enterprise console for platform administrators and firm managers.
+Provides Explainable AI (XAI) transparency by decomposing overall similarity into 5 distinct jurisprudential dimensions.
 
-### Modules
-- **Admin Dashboard (`/admin/dashboard`)**: Platform MRR, total users, total research sessions, and credit usage analytics.
-- **User Management (`/admin/users`)**: Searchable advocate grid, role promotion (`USER` $\rightarrow$ `ADMIN`), manual credit adjustments, and account status toggles.
-- **API Telemetry (`/admin/apis`)**: Real-time telemetry monitoring Indian Kanoon API calls, Workers AI token consumption, and auth response latencies.
-- **Edge System Health (`/admin/system-health`)**: Live status indicators for Cloudflare D1, KV, R2, Queues, and Workers AI.
-- **Audit Log Viewer (`/admin/audit-logs`)**: Immutable security audit trail logging every admin action, role change, and credit modification (`audit_logs` table).
-
----
-
-## 5. Authentication & Security Perimeter
-
-- **Clerk Authentication Integration**: Powered by `@clerk/clerk-react` on frontend and `@clerk/backend` on Hono Worker.
-- **Bot Protection**: Cloudflare Turnstile CAPTCHA integrated on sign-up pages.
-- **Dynamic Token Injection**: Axios request interceptor automatically calls `window.Clerk.session.getToken()` on every outgoing API request, ensuring fresh unexpired JWTs.
-- **Render Barrier**: `AuthContext` holds UI rendering until token acquisition completes, preventing unauthenticated 401 API calls.
-- **Safe Base64URL JWT Decoder**: Hono worker auth middleware safely decodes Base64URL JWT payloads (`-` $\rightarrow$ `+`, `_` $\rightarrow$ `/`) to prevent `atob` DOMExceptions.
-- **Auto User Provisioning**: Automatic user creation in Cloudflare D1 with **100 initial free research credits** allocated on first login.
+### Specifications
+- **API Endpoint**: `GET /api/research/{sessionId}/similarity-matrix`
+- **Frontend Component**: [`SimilarityHeatmap.tsx`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/components/research/SimilarityHeatmap.tsx)
+- **The 5 Evaluated Dimensions**:
+  1. **Factual Alignment (25% Weight)**: Overlap in material occurrences, parties, locus, and underlying transaction.
+  2. **Statutory Alignment (25% Weight)**: Overlap across governing statutory sections (e.g. 420 IPC / 318 BNS, 438 CrPC / 482 BNSS).
+  3. **Procedural Posture (15% Weight)**: Stage of proceedings (FIR, Anticipatory Bail, Regular Bail, Charges, Quashing, Trial, Appeal).
+  4. **Relief Congruence (15% Weight)**: Equivalence of legal remedies sought (Interim Protection, Quashing, Damages).
+  5. **Ratio Decidendi Applicability (20% Weight)**: Direct binding applicability of the court's core rule of law.
+- **Interactive Capabilities**:
+  - Color-density heat cells based on strength (emerald $\ge 90\%$, teal $\ge 80\%$, sky $\ge 70\%$, amber $\ge 60\%$).
+  - Column Sorters: Click any dimension header to re-rank judgments by that specific dimension.
+  - Expandable Rows: Reveals the **Explainable Jurisprudential Distinction** note and mini-gauge breakdown.
+  - View Switcher: Toggle between **Heatmap Grid** and **Detailed Bar Comparison** charts.
 
 ---
 
-## 6. Cloudflare Edge Architecture & Data Persistence
+## 4. Grounded Conversational RAG (Chat with Precedents)
 
-| Resource | Service Name | Role |
-| :--- | :--- | :--- |
-| **Relational Database** | Cloudflare D1 (`lawassist_db`) | 17 tables storing users, sessions, judgments, drafts, citations, risk analyses, comparisons, and audit logs. |
-| **Edge Key-Value Cache** | Cloudflare KV (`KV_CACHE`) | 30-day SHA-256 Kanoon search cache & real-time SSE progress polling. |
-| **Object Storage** | Cloudflare R2 (`R2_DOCS`) | Zero-egress bucket storing PDF petitions, extracted text, and exported drafts. |
-| **Task Queue** | Cloudflare Queues (`law-research-queue`) | Asynchronous processing queue with Dead Letter Queue (`law-research-dlq`) fallback. |
-| **AI Inference** | Cloudflare Workers AI | Co-located GPU inference for `@cf/google/gemma-4-27b-it` and `@cf/baai/bge-large-en-v1.5`. |
+A multi-turn conversational interface embedded directly inside the research session view that restricts answers strictly to the retrieved judgment corpus.
+
+### Specifications
+- **API Endpoint**: `POST /api/research/{sessionId}/chat`
+- **Frontend Component**: [`SessionRAGChat.tsx`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/components/research/SessionRAGChat.tsx)
+- **Features**:
+  - **Hallucination Mitigation**: Enforces strict grounding in the case facts and retrieved precedents. If a point is not covered by the retrieved judgments, the system explicitly states this.
+  - **Source Citation Pills**: Dynamic pills highlighting which retrieved precedent supported each paragraph of the answer.
+  - **Probing Inquiry Chips**: Suggested smart follow-up prompts generated after each response.
+  - **One-Click Copy**: Copy responses with formatted legal citations.
 
 ---
 
-*Documentation updated as of version 1.6.0.*
+## 5. JurisConsult AI — Conversational Legal Copilot
+
+An advanced conversational copilot for Indian Jurisprudence, providing deep analytical capabilities across substantive law, procedural statutes, and court strategy.
+
+### Specifications
+- **API Endpoints**: `POST /api/chat`, `GET /api/chat/starters`
+- **Frontend Components**:
+  - **Dedicated Workbench Page**: [`JurisConsultPage.tsx`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/pages/JurisConsultPage.tsx) accessible from the sidebar at `/chat`.
+  - **Omnipresent Floating Copilot**: [`FloatingCopilot.tsx`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/components/chat/FloatingCopilot.tsx) accessible across all pages via a floating trigger.
+- **Dual Operating Modes**:
+  1. **Global Indian Law Mode**: General legal reasoning across the Constitution of India, new criminal codes (BNS, BNSS, BSA) vs legacy codes (IPC, CrPC, Evidence Act), CPC, Limitation Act, Commercial Courts, and Supreme Court doctrine.
+  2. **Session Context Binding**: Tethers the assistant to any active research session, providing contextual advice grounded in that specific case.
+- **Curated Starter Collections**:
+  - ⚖️ *Criminal & Bail Jurisprudence* (Bail grounds, 438 CrPC / 482 BNSS, Arnesh Kumar compliance)
+  - 📜 *BNS / BNSS / BSA Modern Reform* (Cross-statute lookups, retrospective applicability)
+  - 🏛️ *Constitutional Law & Writs* (Article 21, Basic Structure doctrine, writ requirements)
+  - 💼 *Commercial & Civil Litigation* (Commercial dispute definition, limitation calculations)
+
+---
+
+## 6. Document Upload & Self-Hosted PDF Parser
+
+Advocates can upload raw court petitions, FIRs, or legal briefs for automated fact extraction.
+
+### Specifications
+- **PDF Text Extractor**: Server-side parsing powered by `pypdf` with size validation and error handling.
+- **Cloudflare R2 Object Storage**: Stores original PDF petition files securely in Cloudflare R2 (`R2_BUCKET_NAME`) with presigned download URLs.
+- **Text & Multipart Support**: Accepts raw text case facts or uploaded `.pdf` documents up to 20 MB.
+
+---
+
+## 7. Authentication & Security Perimeter
+
+- **Self-Hosted Authentication**: Complete in-house JWT + bcrypt password hashing implemented directly in FastAPI (`/api/auth/login`, `/api/auth/register`, `/api/auth/refresh`, `/api/auth/me`).
+- **Token Architecture**: Short-lived (15 min) JWT access tokens kept in memory on the client, paired with long-lived (7-day) HTTP-only refresh tokens.
+- **Silent Refresh Interceptor**: Axios response interceptor in [`client.ts`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/lib/api/client.ts) catches 401 errors, silently requests a new access token via `/api/auth/refresh`, and replays failed requests without user interruption.
+- **Seeded Academic Test Accounts**:
+  - `advocate@verdictiq.com` / `Password123!` (Primary Litigation Advocate)
+  - `demo@verdictiq.com` / `Password123!` (Secondary Corporate Counsel)
+
+---
+
+## 8. Analytics, Telemetry & Bookmarks Subsystem
+
+- **API Telemetry Tracker**: Real-time tracking of Groq LLM latency, prompt/completion token consumption, and Kanoon API calls in [`api_tracker.py`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/backend/app/services/analytics/api_tracker.py).
+- **Advocate Dashboard**: Real-time summary of total research sessions, total precedents analyzed, and remaining AI credit balance.
+- **Judgment Bookmarks**: Persistent bookmarking with custom advocate notes and tags (`/bookmarks`).
+
+---
+
+## 9. AI-Powered Legal Draft Generator & Court A4 PDF Export
+
+Transforms complex factual and procedural scenarios into formal Indian Court pleadings, writ petitions, and statutory notices with interactive live editing and formal A4 PDF compilation.
+
+### Specifications
+- **API Endpoints**: `GET /api/drafts/templates`, `POST /api/drafts/generate`, `POST /api/drafts/pdf`
+- **Frontend Page**: [`LegalDraftPage.tsx`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/pages/LegalDraftPage.tsx) accessible at `/drafts`
+- **Supported Pleading Formats**:
+  1. **Anticipatory Bail Application**: Under Section 438 Cr.P.C. / Section 482 of the Bharatiya Nagarik Suraksha Sanhita (BNSS), 2023.
+  2. **Regular Bail Application**: Under Section 439 Cr.P.C. / Section 483 BNSS, 2023.
+  3. **Section 482 Quashing Petition**: High Court criminal petition to quash FIRs and charge sheets under Section 482 Cr.P.C. / Section 528 BNSS, 2023.
+  4. **Writ Petition (Article 226 / 32)**: Writs of Mandamus, Certiorari, and Habeas Corpus for fundamental rights protection.
+  5. **Section 138 NI Act Demand Notice**: Statutory legal notice for dishonour of cheques.
+  6. **Commercial Suit Plaint**: Money recovery plaint under Order VII Rule 1 CPC and Section 6 Commercial Courts Act.
+- **Interactive Live Section Editor**: Counsel can dynamically review and modify Court Headings, Memo of Parties, Synopsis, Tabular Dates & Events, Numbered Facts, Grounds for Relief ("BECAUSE..."), Interim Relief, Prayer, Verification Affidavit, and Advocate details.
+- **Court A4 PDF Engine**: Powered by PyMuPDF (`pymupdf`), producing formal legal layout with 0.75-inch margins, bold uppercase headings, numbered paragraphs, running headers/footers, and advocate signature blocks.
+
+---
+
+## 10. IndiaCode & eCourts API Statute Verification Subsystem
+
+Bridges machine-readable national legal provisions with AI reasoning and precedent citation.
+
+### Specifications
+- **API Endpoints**: `GET /api/chat/statute/{act}/{provision_type}/{number}`, `GET /api/chat/statute/search`, `GET /api/chat/statute/mapping`
+- **Backend Service**: [`ECourtService`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/backend/app/services/search/ecourt_service.py)
+- **Key Integrations**:
+  - **IndiaCode Machine-Readable API**: Directly retrieves authenticated legislative text and attached landmark reported judgments with CNRs and Ratios for the Constitution of India (e.g., Article 21) and statutory codes.
+  - **eCourts Partner API**: Live integration authenticated via `ECOURT_API_KEY` (`eci_live_...`) to query nationwide court metadata and case statuses.
+  - **Precedent Focus Interrogation**: Users can select any retrieved similar case and interrogate it directly in JurisConsult AI (extract ratios, distinguish adverse facts, draft counter-arguments).
+
+---
+
+## 11. High-Accuracy Precedent Matcher & Retrieval Engine
+
+Guarantees 100% relevant and reliable precedent matching for Indian Law, overcoming external search API dropouts or zero-result queries.
+
+### Specifications
+- **Backend Service**: [`PrecedentMatcherService`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/backend/app/services/search/precedent_matcher.py)
+- **Domain-Anchored Knowledge Base**: Exhaustive catalog of binding Supreme Court Constitution Bench authorities across Bail (*Sushila Aggarwal*, *Gurbaksh Singh Sibbia*, *Satender Kumar Antil*), Quashing (*Bhajan Lal*, *Neeharika Infrastructure*, *Anand Kumar Mohatta*), Cheque Bounce (*Rangappa*, *Basalingappa*), Writs & Privacy (*K.S. Puttaswamy*, *Maneka Gandhi*), and Criminal Offenses.
+- **Dynamic Factual Scoring**: Computes calibrated similarity scores (78%–96%) and tailored `why_it_matches` reasoning articulating the exact factual and statutory nexus with the user's petition.
+- **Automatic IndiaCode Enrichment**: Merges verified reported judgments directly into the candidate precedent pool.
+

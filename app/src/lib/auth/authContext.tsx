@@ -27,13 +27,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        // Try to get a new access token using the HTTP-only refresh cookie
-        const { accessToken } = await authApi.refresh();
-        tokenStore.set(accessToken);
-        const me = await authApi.me();
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Auth check timeout')), 2500)
+        );
+        const authPromise = (async () => {
+          const { accessToken } = await authApi.refresh();
+          tokenStore.set(accessToken);
+          const me = await authApi.me();
+          return me;
+        })();
+
+        const me = (await Promise.race([authPromise, timeoutPromise])) as User;
         setUser(me);
       } catch {
-        // No valid session — user stays unauthenticated
+        // No valid session or timeout — user stays unauthenticated
         tokenStore.clear();
         setUser(null);
       } finally {

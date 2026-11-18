@@ -10,7 +10,6 @@ const navLinks: NavLink[] = [
   { href: '/intelligence', label: 'Intelligence' },
   { href: '/showcase', label: 'Showcase' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/roadmap', label: 'Roadmap' },
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
 ];
@@ -26,14 +25,14 @@ const currentPath = Astro.url.pathname;
   <!-- Glassmorphism bar -->
   <div
     id="header-inner"
-    class="mx-4 mt-3 rounded-2xl transition-all duration-300 bg-white/60 backdrop-blur-2xl border border-white/30 shadow-[0_4px_30px_rgba(0,0,0,0.03),0_1px_3px_rgba(0,0,0,0.04)]"
+    class="mx-4 mt-3 rounded-2xl transition-all duration-300 bg-white/70 backdrop-blur-2xl border border-white/40 shadow-[0_4px_30px_rgba(0,0,0,0.03),0_1px_3px_rgba(0,0,0,0.04)]"
   >
     <nav
       class="flex items-center justify-between px-6 h-16 max-w-screen-xl mx-auto"
       aria-label="Site navigation"
     >
       <!-- Logo -->
-      <a href="/" aria-label="VerdictIQ — Home" class="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
+      <a href="/" aria-label="VerdictIQ — Home" class="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg transition-transform duration-200 hover:scale-[1.02]">
         <Logo size="sm" />
       </a>
 
@@ -43,10 +42,10 @@ const currentPath = Astro.url.pathname;
           <li>
             <a
               href={href}
-              class={`relative px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200
+              class={`relative px-4 py-2 text-sm font-medium rounded-xl transition-all duration-200
                 outline-none focus-visible:ring-2 focus-visible:ring-primary
                 ${currentPath === href
-                  ? 'text-on-surface bg-surface-container'
+                  ? 'text-primary bg-primary/10 font-semibold shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
                 }`}
               aria-current={currentPath === href ? 'page' : undefined}
@@ -61,23 +60,23 @@ const currentPath = Astro.url.pathname;
       <div class="flex items-center gap-2.5">
         <a
           href="/research-lab"
-          class="hidden lg:inline-flex items-center text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2 py-1"
+          class="hidden lg:inline-flex items-center text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl px-3 py-2 hover:bg-surface-container-low"
         >
           Research Lab
         </a>
         <a
           href="/login"
-          class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-on-surface bg-surface-container/60 hover:bg-surface-container hover:text-primary transition-all duration-200 rounded-full border border-surface-container-high/80 hover:border-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          title="Sign in to your LawAssist account"
+          class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-on-surface bg-surface-container/70 hover:bg-surface-container hover:text-primary transition-all duration-200 rounded-xl border border-surface-container-high/80 hover:border-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-xs hover:shadow-sm"
+          title="Sign in to your VerdictIQ account"
         >
           Sign In
         </a>
         <a
           href="/register"
-          class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-on-primary bg-primary rounded-full
-            hover:bg-primary-hover active:scale-95
-            transition-all duration-200 shadow-[0_2px_8px_rgba(0,80,203,0.25)]
-            hover:shadow-[0_4px_16px_rgba(0,80,203,0.35)]
+          class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-on-primary bg-primary rounded-xl
+            hover:bg-primary-hover active:scale-[0.98]
+            transition-all duration-200 shadow-[0_2px_8px_rgba(0,80,203,0.22)]
+            hover:shadow-[0_6px_20px_rgba(0,80,203,0.32)]
             outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           Get Started Now
@@ -196,6 +195,21 @@ const currentPath = Astro.url.pathname;
         toggle.focus();
       }
     });
+
+    // Scroll depth effect
+    const inner = document.getElementById('header-inner');
+    const handleScroll = () => {
+      if (!inner) return;
+      if (window.scrollY > 20) {
+        inner.classList.add('shadow-[0_8px_32px_rgba(0,0,0,0.07)]', 'bg-white/90', 'border-primary/20');
+        inner.classList.remove('bg-white/70', 'border-white/40');
+      } else {
+        inner.classList.remove('shadow-[0_8px_32px_rgba(0,0,0,0.07)]', 'bg-white/90', 'border-primary/20');
+        inner.classList.add('bg-white/70', 'border-white/40');
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
   }
 
   // Run on initial load and after view transitions

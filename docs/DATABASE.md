@@ -1,280 +1,192 @@
-# LawAssist.ai — Cloudflare D1 Database Schema Specification
+# VerdictIQ — Relational Database Architecture & Schema Specification
 
-The database uses **Cloudflare D1** (SQLite dialect at the edge). All primary keys use string UUIDs generated via `crypto.randomUUID()`.
+**Project**: VerdictIQ — AI-Powered Legal Precedent Retrieval & Jurisprudential Analysis  
+**Context**: College Major Project / Capstone Engineering System  
+**Lead Engineer**: Partha Shankar  
+
+The VerdictIQ persistence layer is engineered with **SQLAlchemy 2.0** in full asynchronous mode (`AsyncSession`). It supports a dual-dialect strategy: **PostgreSQL** (via `asyncpg` on Render PaaS) for production, and **SQLite** (via `aiosqlite` on `verdictiq.db`) for zero-friction local development and integration testing.
 
 ---
 
-## D1 Table Inventory & Relationships
+## 1. Entity-Relationship Architecture
 
 ```mermaid
 erDiagram
-    users ||--o{ user_credits : "has balance"
-    users ||--o{ credit_transactions : "records"
-    users ||--o{ subscriptions : "maintains"
-    users ||--o{ research_sessions : "owns"
+    users ||--o{ research_sessions : "initiates"
     users ||--o{ bookmarks : "saves"
-    users ||--o{ usage_events : "logs"
-    users ||--o{ audit_logs : "records"
     
-    research_sessions ||--o{ uploaded_documents : "contains"
-    research_sessions ||--o{ judgments : "retrieves"
-    research_sessions ||--o{ search_results : "ranks"
-    research_sessions ||--o{ citation_nodes : "graphs"
-    research_sessions ||--o{ citation_edges : "connects"
-    research_sessions ||--o{ risk_analyses : "evaluates"
-    research_sessions ||--o{ case_comparisons : "compares"
+    research_sessions ||--o| uploaded_documents : "attaches"
+    research_sessions ||--o{ judgments : "retrieves & ranks"
+    research_sessions ||--o{ bookmarks : "contains"
+    
+    judgments ||--o{ bookmarks : "target_precedent"
 
-    judgments ||--o{ search_results : "referenced_in"
-    judgments ||--o{ bookmarks : "bookmarked_as"
+    users ||--o{ api_call_logs : "triggers (contextual)"
+    research_sessions ||--o{ api_call_logs : "associated_with"
 ```
 
 ---
 
-## Complete D1 SQL DDL
+## 2. Table Inventory & Schema Definitions
+
+All entities inherit from `Base`, `UUIDMixin` (providing a string UUID primary key formatted as a 36-character canonical string), and `TimestampMixin` (providing `created_at` and `updated_at` timezone-aware timestamps).
+
+### 2.1 `users` Table
+Stores advocate identity, cryptographic password hash (`bcrypt`), practice domain, and subscription usage metrics.
 
 ```sql
--- 1. Users Table
 CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY NOT NULL,
-    email TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    email_verified INTEGER NOT NULL DEFAULT 0,
-    first_name TEXT NOT NULL,
-    last_name TEXT NOT NULL,
-    organization TEXT NOT NULL DEFAULT '',
-    practice_area TEXT NOT NULL DEFAULT 'litigation',
-    avatar_url TEXT,
-    role TEXT NOT NULL DEFAULT 'USER', -- 'USER', 'ADMIN', 'SUPER_ADMIN'
-    plan TEXT NOT NULL DEFAULT 'free', -- 'free', 'pro', 'max', 'ultra'
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    email_verified BOOLEAN NOT NULL DEFAULT 0,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    organization VARCHAR(200) NOT NULL DEFAULT '',
+    practice_area VARCHAR(50) NOT NULL DEFAULT 'litigation', -- 'litigation', 'corporate', 'criminal', 'family', 'ip', 'tax', 'real_estate', 'other'
+    avatar_url VARCHAR(500),
+    plan VARCHAR(50) NOT NULL DEFAULT 'free', -- 'free', 'pro', 'max', 'enterprise'
     credits_used INTEGER NOT NULL DEFAULT 0,
-    credits_reset_at TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    credits_reset_at VARCHAR(30),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_users_email UNIQUE (email)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email);
+```
 
--- 2. User Credits Ledger
-CREATE TABLE IF NOT EXISTS user_credits (
-    user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    credits_balance INTEGER NOT NULL DEFAULT 100,
-    credits_used INTEGER NOT NULL DEFAULT 0,
-    last_reset_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+### 2.2 `research_sessions` Table
+The central aggregate root for legal inquiries. Stores factual legal narratives, multi-stage pipeline state, structured AI analysis (issues, acts, sections, keywords), and aggregate precedent counts.
 
--- 3. Credit Transactions
-CREATE TABLE IF NOT EXISTS credit_transactions (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    amount INTEGER NOT NULL,
-    transaction_type TEXT NOT NULL, -- 'RESEARCH_SEARCH', 'DOCUMENT_UPLOAD', 'SUMMARY_GENERATION', 'ADMIN_ADJUSTMENT', 'BONUS_CREDIT'
-    description TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_credit_transactions_user_id ON credit_transactions(user_id);
-
--- 4. Subscriptions Table
-CREATE TABLE IF NOT EXISTS subscriptions (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    plan_type TEXT NOT NULL DEFAULT 'FREE', -- 'FREE', 'PRO', 'MAX', 'ULTRA'
-    status TEXT NOT NULL DEFAULT 'ACTIVE',
-    monthly_credits INTEGER NOT NULL DEFAULT 100,
-    current_period_start INTEGER NOT NULL,
-    current_period_end INTEGER NOT NULL,
-    created_at INTEGER NOT NULL DEFAULT (unixepoch())
-);
-CREATE INDEX IF NOT EXISTS ix_subscriptions_user ON subscriptions(user_id);
-
--- 5. Research Sessions Table
+```sql
 CREATE TABLE IF NOT EXISTS research_sessions (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'queued', -- 'queued', 'processing', 'reranking', 'summarizing', 'completed', 'failed'
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
+    user_id VARCHAR(36) NOT NULL,
+    title VARCHAR(500) NOT NULL DEFAULT '',
+    status VARCHAR(50) NOT NULL DEFAULT 'idle', 
+    -- Status states: 'idle', 'understanding', 'extracting', 'querying', 'searching', 'retrieving', 'ranking', 'summarizing', 'complete', 'error'
     error_message TEXT,
     case_facts TEXT,
-    ai_analysis_json TEXT,
+    ai_analysis_json TEXT, -- Serialized JSON: caseType, legalIssues, relevantActs, relevantSections, keywords, optimizedQuery
     judgment_count INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_research_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ix_research_sessions_user_id ON research_sessions(user_id);
 CREATE INDEX IF NOT EXISTS ix_research_sessions_status ON research_sessions(status);
 CREATE INDEX IF NOT EXISTS ix_research_sessions_created_at ON research_sessions(created_at);
+```
 
--- 6. Uploaded Documents Table
+### 2.3 `uploaded_documents` Table
+Stores transient metadata and extracted text from legal briefs, FIRs, charge sheets, or court petitions uploaded by advocates for automated ratio and fact extraction.
+
+```sql
 CREATE TABLE IF NOT EXISTS uploaded_documents (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    file_name TEXT NOT NULL,
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
+    session_id VARCHAR(36) NOT NULL UNIQUE,
+    file_name VARCHAR(500) NOT NULL,
     file_size INTEGER NOT NULL,
-    mime_type TEXT NOT NULL,
-    storage_key TEXT NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    storage_key VARCHAR(500) NOT NULL, -- R2 object key or local path
     extracted_text TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_uploaded_documents_session FOREIGN KEY (session_id) REFERENCES research_sessions(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS ix_uploaded_documents_session ON uploaded_documents(session_id);
+```
 
--- 7. Judgments Table
+### 2.4 `judgments` Table
+Stores authoritative precedents retrieved from Indian Kanoon or the landmark precedent registry. Contains court hierarchy data, extracted ratio decidendi paragraphs, legal issues, and explainable match justifications.
+
+```sql
 CREATE TABLE IF NOT EXISTS judgments (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    kanoon_id TEXT NOT NULL,
-    title TEXT NOT NULL,
-    court TEXT NOT NULL,
-    judges_json TEXT NOT NULL DEFAULT '[]',
-    citation TEXT NOT NULL DEFAULT '',
-    decision_date TEXT NOT NULL DEFAULT '',
-    indian_kanoon_url TEXT NOT NULL DEFAULT '',
-    similarity_score REAL NOT NULL DEFAULT 0,
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
+    session_id VARCHAR(36) NOT NULL,
+    kanoon_id VARCHAR(100) NOT NULL,
+    title VARCHAR(1000) NOT NULL,
+    court VARCHAR(300) NOT NULL,
+    judges_json TEXT NOT NULL DEFAULT '[]', -- JSON array of judge names
+    citation VARCHAR(500) NOT NULL DEFAULT '',
+    decision_date VARCHAR(30) NOT NULL DEFAULT '',
+    indian_kanoon_url VARCHAR(500) NOT NULL DEFAULT '',
+    similarity_score REAL NOT NULL DEFAULT 0.0,
     ai_summary TEXT NOT NULL DEFAULT '',
-    important_paragraphs_json TEXT NOT NULL DEFAULT '[]',
-    legal_issues_json TEXT NOT NULL DEFAULT '[]',
+    important_paragraphs_json TEXT NOT NULL DEFAULT '[]', -- JSON array: [{paragraph_number, text, relevance_note}]
+    legal_issues_json TEXT NOT NULL DEFAULT '[]', -- JSON array of string issues
     why_it_matches TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_judgments_session FOREIGN KEY (session_id) REFERENCES research_sessions(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ix_judgments_session_id ON judgments(session_id);
 CREATE INDEX IF NOT EXISTS ix_judgments_kanoon_id ON judgments(kanoon_id);
-CREATE INDEX IF NOT EXISTS ix_judgments_citation ON judgments(citation);
 CREATE INDEX IF NOT EXISTS ix_judgments_similarity_score ON judgments(similarity_score);
+```
 
--- 8. Search Results Table
-CREATE TABLE IF NOT EXISTS search_results (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    judgment_id TEXT NOT NULL REFERENCES judgments(id) ON DELETE CASCADE,
-    rank INTEGER NOT NULL,
-    similarity_score REAL NOT NULL,
-    summary TEXT NOT NULL DEFAULT '',
-    relevance_reason TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_search_results_session_rank ON search_results(session_id, rank);
-CREATE INDEX IF NOT EXISTS ix_search_results_judgment ON search_results(judgment_id);
+### 2.5 `bookmarks` Table
+Enables advocates to bookmark authoritative precedents across research sessions into curated collections with legal annotations.
 
--- 9. Copilot Sessions Table
-CREATE TABLE IF NOT EXISTS copilot_sessions (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    user_prompt TEXT NOT NULL,
-    search_variants_json TEXT NOT NULL DEFAULT '[]',
-    extracted_issues_json TEXT NOT NULL DEFAULT '[]',
-    research_memo TEXT NOT NULL DEFAULT '',
-    recommended_arguments_json TEXT NOT NULL DEFAULT '[]',
-    status TEXT NOT NULL DEFAULT 'completed',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_copilot_sessions_user_id ON copilot_sessions(user_id);
-
--- 10. Draft Generations Table
-CREATE TABLE IF NOT EXISTS draft_generations (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    session_id TEXT REFERENCES research_sessions(id) ON DELETE SET NULL,
-    draft_type TEXT NOT NULL,
-    title TEXT NOT NULL,
-    facts_text TEXT NOT NULL DEFAULT '',
-    grounds_json TEXT NOT NULL DEFAULT '[]',
-    prayer_text TEXT NOT NULL DEFAULT '',
-    draft_html TEXT NOT NULL DEFAULT '',
-    r2_storage_key TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_draft_generations_user_id ON draft_generations(user_id);
-CREATE INDEX IF NOT EXISTS ix_draft_generations_session_id ON draft_generations(session_id);
-
--- 11. Citation Nodes & Edges Tables
-CREATE TABLE IF NOT EXISTS citation_nodes (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    kanoon_id TEXT NOT NULL,
-    title TEXT NOT NULL,
-    court TEXT NOT NULL,
-    decision_year INTEGER NOT NULL DEFAULT 2024,
-    citation_count INTEGER NOT NULL DEFAULT 1,
-    is_landmark INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_citation_nodes_session ON citation_nodes(session_id);
-
-CREATE TABLE IF NOT EXISTS citation_edges (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    source_node_id TEXT NOT NULL,
-    target_node_id TEXT NOT NULL,
-    relationship_type TEXT NOT NULL,
-    strength_score REAL NOT NULL DEFAULT 1.0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_citation_edges_session ON citation_edges(session_id);
-
--- 12. Risk Analyses Table
-CREATE TABLE IF NOT EXISTS risk_analyses (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    risk_score INTEGER NOT NULL DEFAULT 50,
-    supporting_authorities_json TEXT NOT NULL DEFAULT '[]',
-    contrary_authorities_json TEXT NOT NULL DEFAULT '[]',
-    distinguishing_arguments_json TEXT NOT NULL DEFAULT '[]',
-    confidence_score REAL NOT NULL DEFAULT 0.85,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_risk_analyses_session ON risk_analyses(session_id);
-
--- 13. Case Comparisons Table
-CREATE TABLE IF NOT EXISTS case_comparisons (
-    id TEXT PRIMARY KEY NOT NULL,
-    session_id TEXT NOT NULL REFERENCES research_sessions(id) ON DELETE CASCADE,
-    judgment_id TEXT NOT NULL REFERENCES judgments(id) ON DELETE CASCADE,
-    fact_similarity REAL NOT NULL DEFAULT 0,
-    issue_similarity REAL NOT NULL DEFAULT 0,
-    legal_similarity REAL NOT NULL DEFAULT 0,
-    overall_match REAL NOT NULL DEFAULT 0,
-    differences_json TEXT NOT NULL DEFAULT '[]',
-    strengths_json TEXT NOT NULL DEFAULT '[]',
-    weaknesses_json TEXT NOT NULL DEFAULT '[]',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_case_comparisons_session ON case_comparisons(session_id);
-
--- 14. Bookmarks Table
+```sql
 CREATE TABLE IF NOT EXISTS bookmarks (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    judgment_id TEXT NOT NULL REFERENCES judgments(id) ON DELETE CASCADE,
-    session_id TEXT NOT NULL,
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
+    user_id VARCHAR(36) NOT NULL,
+    session_id VARCHAR(36) NOT NULL,
+    judgment_id VARCHAR(36) NOT NULL,
     note TEXT,
-    collection TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    collection VARCHAR(200),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_bookmarks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_bookmarks_session FOREIGN KEY (session_id) REFERENCES research_sessions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_bookmarks_judgment FOREIGN KEY (judgment_id) REFERENCES judgments(id) ON DELETE CASCADE,
+    CONSTRAINT uq_bookmarks_user_judgment UNIQUE (user_id, judgment_id)
 );
 CREATE INDEX IF NOT EXISTS ix_bookmarks_user_id ON bookmarks(user_id);
 CREATE INDEX IF NOT EXISTS ix_bookmarks_judgment_id ON bookmarks(judgment_id);
-
--- 15. Usage Events Table
-CREATE TABLE IF NOT EXISTS usage_events (
-    id TEXT PRIMARY KEY NOT NULL,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    event_type TEXT NOT NULL,
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    timestamp TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_usage_events_user_id ON usage_events(user_id);
-CREATE INDEX IF NOT EXISTS ix_usage_events_timestamp ON usage_events(timestamp);
-
--- 16. Audit Logs Table
-CREATE TABLE IF NOT EXISTS audit_logs (
-    id TEXT PRIMARY KEY NOT NULL,
-    actor_id TEXT,
-    action TEXT NOT NULL,
-    resource TEXT,
-    ip_address TEXT,
-    metadata_json TEXT,
-    timestamp TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS ix_audit_logs_actor ON audit_logs(actor_id);
-CREATE INDEX IF NOT EXISTS ix_audit_logs_action ON audit_logs(action);
-CREATE INDEX IF NOT EXISTS ix_audit_logs_timestamp ON audit_logs(timestamp);
 ```
+
+### 2.6 `api_call_logs` Table
+Persists telemetry for all external AI and legal data API calls (Groq Llama 3.3 and Indian Kanoon API). Tracks execution latency, token accounting, and cost estimation for academic benchmarking.
+
+```sql
+CREATE TABLE IF NOT EXISTS api_call_logs (
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
+    provider VARCHAR(50) NOT NULL, -- 'groq', 'indian_kanoon'
+    call_type VARCHAR(100) NOT NULL, -- e.g. 'extract_issues', 'search_kanoon', 'court_memo'
+    endpoint VARCHAR(500) NOT NULL,
+    status VARCHAR(20) NOT NULL, -- 'success', 'error'
+    latency_ms REAL NOT NULL DEFAULT 0.0,
+    model VARCHAR(100),
+    prompt_tokens INTEGER,
+    completion_tokens INTEGER,
+    total_tokens INTEGER,
+    estimated_cost_usd REAL,
+    session_id VARCHAR(36),
+    purpose VARCHAR(200),
+    query_or_doc_id TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_api_call_logs_provider ON api_call_logs(provider);
+CREATE INDEX IF NOT EXISTS ix_api_call_logs_session_id ON api_call_logs(session_id);
+CREATE INDEX IF NOT EXISTS ix_api_call_logs_created_at ON api_call_logs(created_at);
+```
+
+---
+
+## 3. Query Optimization & ORM Loading Strategies
+
+To prevent N+1 query bottlenecks during legal analysis retrieval, `ResearchSession` utilizes optimized loading strategies:
+
+1. **`joinedload`**: Employed for the 1-to-1 relationship with `UploadedDocument` to hydrate document metadata in a single SQL `LEFT OUTER JOIN`.
+2. **`selectinload`**: Employed for the 1-to-many relationship with `Judgment` records to fetch all associated precedents in a single secondary `SELECT ... WHERE session_id IN (...)` statement.
+3. **Cascading Deletions**: Configured with `cascade="all, delete-orphan"` and SQL-level `ON DELETE CASCADE` on all foreign keys so that purging a research session cleanly removes all associated judgments, uploaded documents, and bookmarks.
+
+---
+
+## 4. Database Migrations & Session Factory
+
+- **Session Provider**: `backend/app/db/session.py` initializes the async engine using `create_async_engine(settings.database_url, echo=settings.is_development)`.
+- **FastAPI Dependency**: Injected per request via `get_db() -> AsyncGenerator[AsyncSession, None]`.
+- **Automatic DDL Initialization**: In local mode, `init_db()` invokes `Base.metadata.create_all(bind=engine)` ensuring zero-configuration startup for student and researcher evaluation.

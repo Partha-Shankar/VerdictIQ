@@ -9,9 +9,13 @@ const breadcrumbItems = [
   { name: 'Legal Research Guide', item: '/blog/guide-to-legal-research-in-india' },
 ];
 
+const heroImage = '/images/blog/legal-research-guide.jpg';
+const heroImageAlt = 'Classical Indian law library with scholar advocate researching law digests';
+
 const postData = {
   headline: 'A Practical Guide to Legal Research in India: From Statutes to Precedents',
   datePublished: '2026-06-20',
+  image: heroImage,
 };
 ---
 
@@ -19,6 +23,7 @@ const postData = {
   title="A Practical Guide to Legal Research in India: Statutes & Precedents"
   description="Master legal research in India with this practical guide for young advocates. Learn how to verify central statutes, state amendments, and court binding values."
   breadcrumbItems={breadcrumbItems}
+  ogImage={heroImage}
   isBlogPost={true}
   blogPostData={postData}
 >
@@ -32,9 +37,24 @@ const postData = {
         <span class="text-xs text-outline font-medium">9 min read</span>
       </div>
 
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
         A Practical Guide to Legal Research in India: From Statutes to Precedents
       </h1>
+
+      <!-- Featured Hero Banner -->
+      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
+        <img
+          src={heroImage}
+          alt={heroImageAlt}
+          class="w-full h-auto aspect-video max-h-[460px] object-cover"
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
+          <span>Classical Jurisprudential Library — AIR, SCC & Statutory Digests</span>
+          <span class="font-mono text-[11px] text-secondary/80">Photo & Analysis: VerdictIQ Lab</span>
+        </figcaption>
+      </figure>
 
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
         <p>
@@ -61,6 +81,37 @@ const postData = {
           <li>It has only persuasive value in other High Courts.</li>
           <li>A Division Bench ruling (two judges) binds a Single Bench (one judge) of the same High Court.</li>
         </ul>
+
+        <!-- Judicial Precedent Hierarchy Card -->
+        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
+          <div class="font-display font-semibold text-base text-on-surface mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-secondary text-xl">account_balance</span>
+            Indian Court Hierarchy & Precedent Value
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-surface-container-lowest border border-surface-container-high flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <strong class="text-on-surface font-semibold">Supreme Court of India (Apex Court)</strong>
+                <p class="text-on-surface-variant text-[11px]">Binding on all courts, tribunals, and authorities across the territory of India.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-secondary/10 text-secondary font-mono text-[11px] font-bold shrink-0 self-start sm:self-auto">Article 141 (Absolute)</span>
+            </div>
+            <div class="p-3 rounded-xl bg-surface-container-lowest border border-surface-container-high flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <strong class="text-on-surface font-semibold">High Courts (State Apex)</strong>
+                <p class="text-on-surface-variant text-[11px]">Binding on all subordinate state courts; persuasive precedent for other High Courts.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-surface-container text-on-surface font-mono text-[11px] font-bold shrink-0 self-start sm:self-auto">Article 227 (State Binding)</span>
+            </div>
+            <div class="p-3 rounded-xl bg-surface-container-lowest border border-surface-container-high flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <strong class="text-on-surface font-semibold">District Courts & Specialized Tribunals</strong>
+                <p class="text-on-surface-variant text-[11px]">Bound by territorial High Court & Supreme Court; decisions do not create binding legal precedent.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-surface-container text-outline font-mono text-[11px] shrink-0 self-start sm:self-auto">Subordinate</span>
+            </div>
+          </div>
+        </div>
 
         <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Step 3: Conduct Structured Searches</h2>
         <p>

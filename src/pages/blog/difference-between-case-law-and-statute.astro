@@ -9,9 +9,13 @@ const breadcrumbItems = [
   { name: 'Case Law vs. Statute', item: '/blog/difference-between-case-law-and-statute' },
 ];
 
+const heroImage = '/images/blog/case-law-vs-statute.jpg';
+const heroImageAlt = 'Antique scales of justice balancing parliamentary statute against judicial case reporter';
+
 const postData = {
   headline: 'Difference Between Case Law and Statute: A Guide for Young Advocates',
   datePublished: '2026-06-12',
+  image: heroImage,
 };
 ---
 
@@ -19,6 +23,7 @@ const postData = {
   title="Difference Between Case Law and Statute: A Guide for Young Advocates"
   description="Learn about the key differences between statutes passed by legislature and case laws declared by courts in India, and how they interact in advocacy."
   breadcrumbItems={breadcrumbItems}
+  ogImage={heroImage}
   isBlogPost={true}
   blogPostData={postData}
 >
@@ -32,9 +37,24 @@ const postData = {
         <span class="text-xs text-outline font-medium">5 min read</span>
       </div>
 
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
         Difference Between Case Law and Statute: A Guide for Young Advocates
       </h1>
+
+      <!-- Featured Hero Banner -->
+      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
+        <img
+          src={heroImage}
+          alt={heroImageAlt}
+          class="w-full h-auto aspect-video max-h-[460px] object-cover"
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
+          <span>Parliamentary Enactments vs. Judicial Precedents — Jurisprudential Scales</span>
+          <span class="font-mono text-[11px] text-tertiary/80">Photo & Analysis: VerdictIQ Lab</span>
+        </figcaption>
+      </figure>
 
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
         <p>
@@ -56,6 +76,32 @@ const postData = {
         <p>
           Under Article 141 of the Indian Constitution, the law declared by the Supreme Court of India is binding on all subordinate courts. This means that a Supreme Court case law interpreting a section of a statute has the same binding value as the statute itself.
         </p>
+
+        <!-- Comparative Breakdown Card -->
+        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
+          <div class="font-display font-semibold text-base text-on-surface mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-tertiary text-xl">balance</span>
+            Key Differences at a Glance
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="font-bold text-tertiary uppercase tracking-wider text-[11px] block mb-2">Statute (Legislation)</span>
+              <ul class="space-y-2 text-on-surface-variant text-[11px]">
+                <li><strong>Source:</strong> Enacted by Parliament or State Assemblies.</li>
+                <li><strong>Application:</strong> Prospective; applies broadly to all future scenarios.</li>
+                <li><strong>Form:</strong> Codified sections, schedules, and official gazette notifications.</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="font-bold text-primary uppercase tracking-wider text-[11px] block mb-2">Case Law (Precedent)</span>
+              <ul class="space-y-2 text-on-surface-variant text-[11px]">
+                <li><strong>Source:</strong> Pronounced by High Courts & Supreme Court.</li>
+                <li><strong>Application:</strong> Applies retrospectively to the dispute and binds future courts.</li>
+                <li><strong>Form:</strong> Judgments containing case facts, ratio decidendi, and obiter dicta.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
 
         <h2 class="font-display font-semibold text-xl text-on-surface pt-4">How Do They Interact?</h2>
         <p>

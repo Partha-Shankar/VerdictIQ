@@ -104,7 +104,7 @@ const featureMatrix = [
         Simple, predictable pricing for Indian advocates. All plans feature baseline AI case understanding.
       </p>
 
-      <div class="mb-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/8 border border-primary/20 text-sm text-on-surface">
+      <div class="mb-10 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/8 border border-primary/20 text-sm text-on-surface shadow-xs">
         <span class="font-medium text-on-surface-variant">Already purchased a plan?</span>
         <a href="/login" class="font-semibold text-primary hover:underline inline-flex items-center gap-1">
           Sign in to your account &rarr;
@@ -112,16 +112,16 @@ const featureMatrix = [
       </div>
 
 
-      <!-- Toggle Switch matching Stitch specification -->
-      <div class="inline-flex items-center gap-4 bg-surface-container-low p-2 rounded-full glass-panel mx-auto select-none">
-        <span id="label-monthly" class="text-sm font-medium text-on-surface pl-4 transition-colors duration-200 cursor-pointer">Monthly</span>
+      <!-- Modern Segmented Billing Toggle -->
+      <div class="inline-flex items-center gap-4 bg-surface-container-low p-2.5 rounded-2xl glass-panel mx-auto select-none border border-surface-container-high/80 shadow-xs">
+        <span id="label-monthly" class="text-sm font-medium text-on-surface pl-3 transition-colors duration-200 cursor-pointer">Monthly</span>
         <label class="relative inline-flex items-center cursor-pointer">
           <input class="sr-only peer" id="billingToggle" type="checkbox"/>
-          <div class="w-14 h-7 bg-surface-container-highest rounded-full transition-colors duration-300 peer-checked:bg-primary"></div>
-          <div class="w-5 h-5 bg-white rounded-full shadow absolute top-1 left-1 transition-transform duration-300 peer-checked:translate-x-7 pointer-events-none"></div>
+          <div class="w-14 h-7 bg-surface-container-highest rounded-lg transition-colors duration-300 peer-checked:bg-primary border border-surface-container-high"></div>
+          <div class="w-5 h-5 bg-white rounded-md shadow-xs absolute top-1 left-1 transition-transform duration-300 peer-checked:translate-x-7 pointer-events-none"></div>
         </label>
-        <span id="label-annual" class="text-sm font-medium text-on-surface-variant pr-4 flex items-center gap-2 transition-colors duration-200 cursor-pointer">
-          Annually <span class="text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-full font-bold">Save 20%</span>
+        <span id="label-annual" class="text-sm font-medium text-on-surface-variant pr-3 flex items-center gap-2 transition-colors duration-200 cursor-pointer">
+          Annually <span class="text-[11px] bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-md font-semibold">Save 20%</span>
         </span>
       </div>
     </div>

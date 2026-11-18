@@ -10,7 +10,7 @@ from enum import Enum
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,8 +53,7 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173,"
             "http://127.0.0.1:4321"
         ),
-        alias="CORS_ORIGINS",
-        validation_alias="cors_origins",
+        validation_alias=AliasChoices("cors_origins", "cors_origin", "CORS_ORIGINS", "CORS_ORIGIN"),
     )
 
     @property
@@ -79,6 +78,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev_secret_key_change_this_in_production_min32",
         min_length=32,
+        validation_alias=AliasChoices("jwt_secret_key", "jwt_secret", "JWT_SECRET_KEY", "JWT_SECRET"),
     )
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
@@ -129,6 +129,13 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://localhost:6379/1"
     celery_result_backend: str = "redis://localhost:6379/2"
 
+    # ── AI Provider Selection ─────────────────────────────── #
+    ai_provider: str = Field(
+        default="auto",
+        validation_alias=AliasChoices("ai_provider", "AI_PROVIDER"),
+        description="Active AI provider: 'auto', 'gemini', 'groq', or 'openai'",
+    )
+
     # ── Groq ──────────────────────────────────────────────── #
     groq_api_key: str = Field(default="gsk_placeholder", min_length=1)
     groq_primary_model: str = "llama-3.3-70b-versatile"
@@ -137,11 +144,45 @@ class Settings(BaseSettings):
     groq_temperature: float = 0.1
     groq_timeout_seconds: int = 60
 
+    # ── Google Gemini ─────────────────────────────────────── #
+    gemini_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("gemini_api_key", "GEMINI_API_KEY", "GOOGLE_API_KEY"),
+    )
+    gemini_primary_model: str = "gemini-3.1-flash-lite"
+    gemini_fallback_model: str = "gemini-3.8-flash"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    gemini_timeout_seconds: int = 60
+
+    # ── OpenAI ────────────────────────────────────────────── #
+    openai_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("openai_api_key", "OPENAI_API_KEY"),
+    )
+    openai_primary_model: str = "gpt-4o"
+    openai_fallback_model: str = "gpt-4o-mini"
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_timeout_seconds: int = 60
+
     # ── Indian Kanoon ─────────────────────────────────────── #
     indian_kanoon_api_key: str = Field(default="placeholder_key", min_length=1)
     indian_kanoon_base_url: str = "https://api.indiankanoon.org"
     indian_kanoon_rate_limit_per_minute: int = 30
     indian_kanoon_max_results: int = 20
+
+    # ── eCourts India & IndiaCode Statute API ─────────────── #
+    ecourt_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("ecourt_api_key", "ecourt_key", "ECOURT_API_KEY", "ECOURTS_API_KEY"),
+    )
+    ecourt_base_url: str = Field(
+        default="https://webapi.ecourtsindia.com",
+        validation_alias=AliasChoices("ecourt_base_url", "ECOURT_BASE_URL"),
+    )
+    indiacode_base_url: str = Field(
+        default="https://indiacode.ecourtsindia.com/api/v1",
+        validation_alias=AliasChoices("indiacode_base_url", "INDIACODE_BASE_URL"),
+    )
 
     # ── Cloudflare R2 ─────────────────────────────────────────── #
     # Account ID from: https://b34d0c60e9989b238103fdd066b91e4e.r2.cloudflarestorage.com/lawassist

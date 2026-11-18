@@ -9,9 +9,13 @@ const breadcrumbItems = [
   { name: 'Section 138 NI Act', item: '/blog/what-is-section-138-ni-act' },
 ];
 
+const heroImage = '/images/blog/section-138-cheque.jpg';
+const heroImageAlt = 'Negotiable Instruments Act, bank cheque, legal notice and gavel';
+
 const postData = {
   headline: 'What is Section 138 of the Negotiable Instruments Act? A Comprehensive Guide',
   datePublished: '2026-07-04',
+  image: heroImage,
 };
 ---
 
@@ -19,6 +23,7 @@ const postData = {
   title="What is Section 138 of the Negotiable Instruments Act?"
   description="Learn about the essential ingredients of Cheque Bounce litigation under Section 138 of the NI Act and key Supreme Court precedents."
   breadcrumbItems={breadcrumbItems}
+  ogImage={heroImage}
   isBlogPost={true}
   blogPostData={postData}
 >
@@ -32,9 +37,24 @@ const postData = {
         <span class="text-xs text-outline font-medium">5 min read</span>
       </div>
 
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
         What is Section 138 of the Negotiable Instruments Act?
       </h1>
+
+      <!-- Featured Hero Banner -->
+      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
+        <img
+          src={heroImage}
+          alt={heroImageAlt}
+          class="w-full h-auto aspect-video max-h-[460px] object-cover"
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
+          <span>Negotiable Instruments Act, 1881 — Section 138 Criminal Liability</span>
+          <span class="font-mono text-[11px] text-tertiary/80">Photo & Analysis: VerdictIQ Lab</span>
+        </figcaption>
+      </figure>
 
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
         <p>
@@ -48,10 +68,35 @@ const postData = {
         <ol class="list-decimal pl-5 space-y-2">
           <li><strong>Legally Enforceable Debt:</strong> The cheque must have been issued to discharge a legally enforceable debt or liability, not as a gift or charity.</li>
           <li><strong>Presentation:</strong> The cheque must be presented to the bank within its validity period (currently 3 months).</li>
-          <li><strong>Dishour Memo:</strong> The cheque is returned unpaid by the bank due to insufficient funds or if it exceeds the amount arranged to be paid.</li>
+          <li><strong>Dishonour Memo:</strong> The cheque is returned unpaid by the bank due to insufficient funds or if it exceeds the amount arranged to be paid.</li>
           <li><strong>Statutory Demand Notice:</strong> The payee must make a demand for payment in writing within 30 days of receiving the return memo.</li>
           <li><strong>Failure to Pay:</strong> The drawer fails to make the payment within 15 days of receiving the demand notice.</li>
         </ol>
+
+        <!-- Procedural Timeline Card -->
+        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
+          <div class="font-display font-semibold text-base text-on-surface mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-tertiary text-xl">schedule</span>
+            Mandatory Section 138 Statutory Timeline
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-tertiary/10 text-tertiary font-mono font-bold block w-fit mb-1.5">Step 1</span>
+              <strong class="text-on-surface block mb-1">Presentation</strong>
+              <p class="text-on-surface-variant text-[11px]">Cheque presented to bank within 3 months of date of issuance.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-tertiary/10 text-tertiary font-mono font-bold block w-fit mb-1.5">Step 2</span>
+              <strong class="text-on-surface block mb-1">30-Day Notice</strong>
+              <p class="text-on-surface-variant text-[11px]">Formal legal demand notice dispatched within 30 days of bank memo receipt.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-tertiary/10 text-tertiary font-mono font-bold block w-fit mb-1.5">Step 3</span>
+              <strong class="text-on-surface block mb-1">15-Day Cure</strong>
+              <p class="text-on-surface-variant text-[11px]">Drawer given 15 days to pay. Cause of action arises on 16th day.</p>
+            </div>
+          </div>
+        </div>
 
         <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Key Defenses and Precedents</h2>
         <p>

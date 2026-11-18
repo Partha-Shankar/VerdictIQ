@@ -25,6 +25,19 @@ def _normalize_redis_url(url: str) -> str:
 broker_url = _normalize_redis_url(settings.celery_broker_url)
 result_backend = _normalize_redis_url(settings.celery_result_backend)
 
+def is_broker_reachable(timeout_seconds: float = 0.2) -> bool:
+    """Quick socket check to prevent hangs when Redis broker is offline."""
+    import socket
+    from urllib.parse import urlparse
+    try:
+        parsed = urlparse(settings.celery_broker_url)
+        host = parsed.hostname or "127.0.0.1"
+        port = parsed.port or 6379
+        with socket.create_connection((host, port), timeout=timeout_seconds):
+            return True
+    except OSError:
+        return False
+
 # ── Celery instance ────────────────────────────────────────── #
 celery_app = Celery(
     "lawassist_worker",
@@ -59,6 +72,10 @@ celery_app.conf.update(
         "*": {"queue": "default"},
     },
 
+    broker_connection_retry_on_startup=False,
+    broker_connection_max_retries=1,
+    broker_connection_timeout=1.0,
+
     # Redis Broker & Backend Transport Settings
     redis_backend_use_ssl=(
         {"ssl_cert_reqs": "none"}
@@ -73,6 +90,8 @@ celery_app.conf.update(
     broker_transport_options={
         "visibility_timeout": 3600,         # 1 hour
         "max_connections": 20,
+        "socket_timeout": 1.0,
+        "socket_connect_timeout": 1.0,
     },
 )
 

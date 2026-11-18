@@ -49,14 +49,14 @@ function AIProgressOverlay({
       className="absolute inset-0 z-20 flex items-center justify-center bg-surface-container-lowest/95 backdrop-blur-sm rounded-2xl"
     >
       <div className="w-full max-w-sm px-8 py-10 text-center">
-        {/* Animated orb */}
+        {/* Animated icon container */}
         <div className="relative w-16 h-16 mx-auto mb-6">
           <motion.div
-            className="absolute inset-0 rounded-full bg-primary/20"
-            animate={{ scale: [1, 1.3, 1] }}
+            className="absolute inset-0 rounded-2xl bg-primary/20"
+            animate={{ scale: [1, 1.2, 1] }}
             transition={{ duration: 2, repeat: Infinity }}
           />
-          <div className="absolute inset-2 rounded-full bg-primary/10 flex items-center justify-center">
+          <div className="absolute inset-2 rounded-xl bg-primary/10 flex items-center justify-center">
             <Sparkles size={20} className="text-primary" />
           </div>
         </div>
@@ -76,9 +76,9 @@ function AIProgressOverlay({
         </AnimatePresence>
 
         {/* Progress bar */}
-        <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden mb-6">
+        <div className="w-full h-1.5 rounded-sm bg-surface-container overflow-hidden mb-6">
           <motion.div
-            className="h-full rounded-full bg-primary"
+            className="h-full rounded-sm bg-primary"
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
           />
@@ -255,7 +255,7 @@ function AIInsightsPanel({ analysis }: { analysis: AIAnalysis | null }) {
         <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5 flex items-center gap-1.5">
           <Scale size={11} /> Case Type
         </p>
-        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary">
+        <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
           {analysis.caseType}
         </span>
       </div>
@@ -268,7 +268,7 @@ function AIInsightsPanel({ analysis }: { analysis: AIAnalysis | null }) {
         <ul className="space-y-1.5">
           {analysis.legalIssues.map((issue, i) => (
             <li key={i} className="flex items-start gap-2 text-xs text-on-surface">
-              <span className="w-4 h-4 rounded-full bg-surface-container-high flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-on-surface-variant mt-0.5">
+              <span className="w-4 h-4 rounded-md bg-surface-container-high flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-on-surface-variant mt-0.5">
                 {i + 1}
               </span>
               {issue}
@@ -284,7 +284,7 @@ function AIInsightsPanel({ analysis }: { analysis: AIAnalysis | null }) {
         </p>
         <div className="flex flex-wrap gap-1.5">
           {analysis.relevantActs.map((act) => (
-            <span key={act} className="text-xs px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-medium">
+            <span key={act} className="text-xs px-2 py-0.5 rounded-md bg-secondary/10 text-secondary font-medium border border-secondary/20">
               {act}
             </span>
           ))}
@@ -298,7 +298,7 @@ function AIInsightsPanel({ analysis }: { analysis: AIAnalysis | null }) {
         </p>
         <div className="flex flex-wrap gap-1.5">
           {analysis.relevantSections.map((sec) => (
-            <span key={sec} className="text-xs px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-medium">
+            <span key={sec} className="text-xs px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-medium border border-surface-container-highest">
               {sec}
             </span>
           ))}
@@ -312,7 +312,7 @@ function AIInsightsPanel({ analysis }: { analysis: AIAnalysis | null }) {
         </p>
         <div className="flex flex-wrap gap-1.5">
           {analysis.keywords.map((kw) => (
-            <span key={kw} className="text-xs px-2 py-0.5 rounded-full border border-outline-variant text-on-surface-variant">
+            <span key={kw} className="text-xs px-2 py-0.5 rounded-md border border-outline-variant text-on-surface-variant">
               {kw}
             </span>
           ))}
@@ -382,7 +382,7 @@ function JudgmentCard({ judgment, sessionId }: { judgment: Judgment; sessionId: 
               {judgment.title}
             </h3>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">
+              <span className="text-xs px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-medium border border-surface-container-high">
                 {judgment.court}
               </span>
               <span className="text-xs text-outline">{formatDate(judgment.decisionDate)}</span>

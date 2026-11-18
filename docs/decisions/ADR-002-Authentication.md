@@ -1,7 +1,10 @@
 # ADR-002: Clerk Authentication & Edge JWT Verification
 
-* **Status**: Accepted
+* **Status**: Superseded by [ADR-005](file:///docs/decisions/ADR-005-Academic-Project-Transition-and-Branding.md) and [ADR-006](file:///docs/decisions/ADR-006-Local-Runtime-Stabilization-and-Independent-Render-Service.md)
 * **Date**: 2026-08-08
+
+> [!NOTE]
+> **Historical Record**: This ADR documents the earlier third-party Clerk integration. VerdictIQ has transitioned to a 100% self-hosted cryptographic authentication architecture (FastAPI JWT + bcrypt + SQLite/PostgreSQL) suitable for academic evaluation with zero external authentication dependencies.
 
 ## Context
 Authentication requires low-latency identity verification, social login options, bot protection (Cloudflare Turnstile), and enterprise security for Indian advocates across edge worker instances.

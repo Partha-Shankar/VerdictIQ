@@ -12,6 +12,8 @@ import {
   ChevronRight,
   Zap,
   LogOut,
+  Sparkles,
+  FileText,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Logo } from '@/components/shared/Logo';
@@ -35,10 +37,12 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/analytics',     icon: Activity,        label: 'API Analytics' },
+  { to: '/chat',          icon: Sparkles,        label: 'JurisConsult AI' },
+  { to: '/drafts',        icon: FileText,        label: 'Legal Drafts' },
   { to: '/research/new',  icon: Plus,            label: 'New Research' },
   { to: '/history',       icon: History,         label: 'History' },
   { to: '/bookmarks',     icon: Bookmark,        label: 'Bookmarks' },
+  { to: '/analytics',     icon: Activity,        label: 'API Analytics' },
 ];
 
 const bottomNavItems: NavItem[] = [
@@ -162,16 +166,16 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             </span>
             <span className="text-xs text-on-surface-variant">/ {credits.total} remaining</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+          <div className="w-full h-1.5 rounded-sm bg-surface-container-high overflow-hidden">
             <div
-              className="h-full rounded-full bg-primary transition-all duration-500"
+              className="h-full rounded-sm bg-primary transition-all duration-500"
               style={{ width: `${credits.total > 0 ? Math.max(0, Math.min(100, ((credits.total - credits.used) / credits.total) * 100)) : 0}%` }}
             />
           </div>
           <div className="mt-2">
             <span
               className={cn(
-                'text-xs px-2 py-0.5 rounded-full font-semibold',
+                'text-[11px] px-2 py-0.5 rounded-md font-medium border border-current/15',
                 PLAN_COLORS[credits.plan]
               )}
             >

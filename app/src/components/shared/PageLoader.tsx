@@ -36,9 +36,9 @@ export function PageLoader() {
         </div>
 
         {/* Loading bar */}
-        <div className="w-40 h-1 rounded-full bg-surface-container overflow-hidden">
+        <div className="w-40 h-1 rounded-sm bg-surface-container overflow-hidden">
           <motion.div
-            className="h-full rounded-full bg-primary"
+            className="h-full rounded-sm bg-primary"
             initial={{ x: '-100%' }}
             animate={{ x: '200%' }}
             transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}

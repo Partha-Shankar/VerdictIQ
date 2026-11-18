@@ -91,7 +91,7 @@ function RecentSessionCard({ session, onClick }: { session: ResearchSession; onC
 
       <div className="flex items-center gap-2 flex-wrap">
         <span className={cn(
-          'text-xs px-2 py-0.5 rounded-full font-medium',
+          'text-xs px-2.5 py-1 rounded-md font-medium border border-current/10',
           session.status === 'complete'
             ? 'text-success bg-success-bg'
             : session.status === 'error'
@@ -293,7 +293,7 @@ export function DashboardPage() {
                   Subscription
                 </span>
               </div>
-              <span className={cn('text-sm font-bold px-3 py-1 rounded-full', PLAN_COLORS[user.plan])}>
+              <span className={cn('text-xs font-semibold px-3 py-1 rounded-lg border border-current/15', PLAN_COLORS[user.plan])}>
                 {PLAN_LABELS[user.plan]}
               </span>
               <p className="text-xs text-on-surface-variant mt-2">
@@ -363,7 +363,7 @@ export function DashboardPage() {
               <div className="space-y-2">
                 {data?.recentActivity?.slice(0, 4).map((item) => (
                   <div key={item.id} className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="w-6 h-6 rounded-lg bg-surface-container flex items-center justify-center flex-shrink-0 mt-0.5">
                       <Activity size={11} className="text-on-surface-variant" />
                     </div>
                     <div>

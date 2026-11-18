@@ -9,9 +9,13 @@ const breadcrumbItems = [
   { name: 'AI Legal Research', item: '/blog/how-ai-is-transforming-indian-legal-research' },
 ];
 
+const heroImage = '/images/blog/ai-legal-research.jpg';
+const heroImageAlt = 'Modern legal workspace with AI knowledge graph and Indian case law';
+
 const postData = {
   headline: 'How AI is Transforming Indian Legal Research for Independent Advocates',
   datePublished: '2026-06-28',
+  image: heroImage,
 };
 ---
 
@@ -19,6 +23,7 @@ const postData = {
   title="How AI is Transforming Indian Legal Research for Advocates"
   description="Explore how self-hosted LLMs and semantic search models are leveling the playing field for junior lawyers and independent advocates in India."
   breadcrumbItems={breadcrumbItems}
+  ogImage={heroImage}
   isBlogPost={true}
   blogPostData={postData}
 >
@@ -32,9 +37,24 @@ const postData = {
         <span class="text-xs text-outline font-medium">7 min read</span>
       </div>
 
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
         How AI is Transforming Indian Legal Research for Independent Advocates
       </h1>
+
+      <!-- Featured Hero Banner -->
+      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
+        <img
+          src={heroImage}
+          alt={heroImageAlt}
+          class="w-full h-auto aspect-video max-h-[460px] object-cover"
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
+          <span>AI Precedent Synthesis Chamber — High Court & Supreme Court Research</span>
+          <span class="font-mono text-[11px] text-primary/80">Photo & Analysis: VerdictIQ Lab</span>
+        </figcaption>
+      </figure>
 
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
         <p>
@@ -51,6 +71,36 @@ const postData = {
         <p>
           Instead of manually tagging dockets or building complex boolean search parameters, an advocate can input a simple plain-text description of their case. The AI reads the case facts, identifies relevant Acts, extracts legal issues, and constructs intelligent search queries.
         </p>
+
+        <!-- AI Pipeline Architecture Card -->
+        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
+          <div class="font-display font-semibold text-base text-on-surface mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-xl">hub</span>
+            The Modern Legal AI Research Pipeline
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 1</span>
+              <strong class="text-on-surface block mb-1">Fact Intake</strong>
+              <p class="text-on-surface-variant text-[11px]">Advocate pastes plain-text fact sheet without boilerplate legalese.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 2</span>
+              <strong class="text-on-surface block mb-1">Act Mapping</strong>
+              <p class="text-on-surface-variant text-[11px]">LLM identifies governing statutes, sections, and search intents.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 3</span>
+              <strong class="text-on-surface block mb-1">Semantic Retr.</strong>
+              <p class="text-on-surface-variant text-[11px]">Precedents retrieved via Kanoon API and vector similarity scores.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 4</span>
+              <strong class="text-on-surface block mb-1">Ratio Extraction</strong>
+              <p class="text-on-surface-variant text-[11px]">Extracts the binding <em>ratio decidendi</em> and flags dissenting opinions.</p>
+            </div>
+          </div>
+        </div>
 
         <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Beyond Simple Keyword Searches</h2>
         <p>

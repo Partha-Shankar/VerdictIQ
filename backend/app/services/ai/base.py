@@ -91,6 +91,10 @@ class AIProvider(ABC):
     async def generate(self, request: AIRequest) -> AIResponse:
         """Generate unstructured text completion."""
 
+    async def complete(self, request: AIRequest) -> AIResponse:
+        """Convenience alias for generate."""
+        return await self.generate(request)
+
     @abstractmethod
     async def generate_json(
         self,

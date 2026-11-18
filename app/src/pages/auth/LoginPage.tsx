@@ -90,7 +90,7 @@ export function LoginPage() {
         </div>
 
         <p className="text-xs text-outline">
-          © 2026 LawAssist.ai · Built for Indian Advocates
+          © 2026 VerdictIQ · Built for Indian Advocates
         </p>
       </motion.div>
 
@@ -113,7 +113,7 @@ export function LoginPage() {
               className="text-2xl font-bold text-on-surface mb-1.5"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              Sign in to LawAssist.ai
+              Sign in to VerdictIQ
             </h2>
             <p className="text-sm text-on-surface-variant">
               Enter your credentials to access your workspace.
@@ -227,7 +227,7 @@ export function LoginPage() {
           </form>
 
           <p className="mt-6 text-center text-sm text-on-surface-variant">
-            New to LawAssist.ai?{' '}
+            New to VerdictIQ?{' '}
             <Link to="/auth/register" className="text-primary font-semibold hover:underline">
               Create an account
             </Link>

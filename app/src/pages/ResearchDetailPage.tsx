@@ -5,13 +5,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, FileText, Clock, Scale, Tag,
   BookOpen, ChevronDown, ExternalLink, Copy, Bookmark,
-  AlertCircle, Zap, CheckCircle2
+  AlertCircle, Zap, CheckCircle2, LayoutGrid, MessageSquare, Sparkles, FileDown
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { researchApi } from '@/lib/api/research.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { API_BASE_URL } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query/queryClient';
+import { CourtMemoModal } from '@/components/research/CourtMemoModal';
+import { SimilarityHeatmap } from '@/components/research/SimilarityHeatmap';
+import { SessionRAGChat } from '@/components/research/SessionRAGChat';
 import {
   formatDate, formatRelativeDate, formatSimilarityScore,
   getSimilarityColor
@@ -126,6 +129,7 @@ function JudgmentDetailCard({
   rank: number;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const bookmarkMutation = useMutation({
@@ -262,6 +266,17 @@ function JudgmentDetailCard({
           {judgment.bookmarked ? 'Saved' : 'Save'}
         </button>
 
+        <button
+          onClick={() => {
+            navigate(`/jurisconsult?sessionId=${sessionId}&precedentId=${judgment.id}`);
+          }}
+          className="flex items-center gap-1.5 text-xs font-semibold px-3 h-7 rounded-lg text-primary bg-primary/10 hover:bg-primary/20 transition-all border border-primary/20 hover:scale-[1.02]"
+          title="Analyze this precedent in JurisConsult AI Copilot"
+        >
+          <Sparkles size={12} className="text-primary" />
+          <span>Ask in Chatbot</span>
+        </button>
+
         <a
           href={judgment.indianKanoonUrl}
           target="_blank"
@@ -309,6 +324,9 @@ function StatusBanner({ status }: { status: ResearchStatus }) {
 export function ResearchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState<'judgments' | 'heatmap' | 'ragChat'>('judgments');
+  const [isMemoOpen, setIsMemoOpen] = useState(false);
 
   const { data: session, isLoading, error } = useQuery({
     queryKey: queryKeys.research.detail(id!),
@@ -359,7 +377,7 @@ export function ResearchDetailPage() {
           <ArrowLeft size={13} /> Research History
         </button>
 
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1
               className="text-xl font-bold text-on-surface mb-1 leading-tight"
@@ -379,6 +397,24 @@ export function ResearchDetailPage() {
                 </span>
               )}
             </div>
+          </div>
+
+          {/* Actions: Legal Draft & Court Written Submissions */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => navigate(`/drafts?sessionId=${session.id}`)}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container border border-outline-variant text-on-surface text-xs md:text-sm font-semibold hover:bg-surface-container-high active:scale-95 transition-all shadow-xs flex-shrink-0"
+            >
+              <FileDown size={15} className="text-emerald-500" />
+              <span>Generate Legal Draft</span>
+            </button>
+            <button
+              onClick={() => setIsMemoOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-indigo-600 text-white text-xs md:text-sm font-semibold hover:shadow-lg hover:shadow-primary/25 active:scale-95 transition-all shadow-sm flex-shrink-0"
+            >
+              <FileText size={15} />
+              <span>Court Written Submissions</span>
+            </button>
           </div>
         </div>
       </motion.div>
@@ -406,76 +442,136 @@ export function ResearchDetailPage() {
         </div>
       )}
 
-      {/* Main grid: judgments (2/3) + AI insights (1/3) */}
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Judgments */}
-        <div className="lg:col-span-2 space-y-4">
-          {judgments.length === 0 && status === 'complete' ? (
-            <div className="card-surface rounded-xl p-10 text-center">
-              <Scale size={24} className="text-outline mx-auto mb-3" />
-              <p className="text-sm font-semibold text-on-surface mb-1">No matching judgments found</p>
-              <p className="text-xs text-on-surface-variant">
-                Try rephrasing your case facts with more legal detail.
-              </p>
-            </div>
-          ) : (
-            judgments.map((j, i) => (
-              <JudgmentDetailCard
-                key={j.id}
-                judgment={j}
-                sessionId={session.id}
-                rank={i + 1}
-              />
-            ))
+      {/* ── View Mode Navigation Tabs ───────────────────────── */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-surface-container border border-outline-variant text-xs mb-6 w-fit shadow-sm">
+        <button
+          onClick={() => setActiveTab('judgments')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all',
+            activeTab === 'judgments'
+              ? 'bg-surface text-primary font-bold shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
           )}
-        </div>
-
-        {/* Right sidebar */}
-        <div className="space-y-4">
-          {/* Case facts preview */}
-          {session.caseFacts && (
-            <div className="card-surface rounded-xl p-4">
-              <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
-                Case Facts
-              </p>
-              <p className="text-xs text-on-surface leading-relaxed line-clamp-6">
-                {session.caseFacts}
-              </p>
-            </div>
+        >
+          <Scale size={14} />
+          <span>Controlling Precedents ({judgments.length})</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('heatmap')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all',
+            activeTab === 'heatmap'
+              ? 'bg-surface text-primary font-bold shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
           )}
-
-          {/* PDF document */}
-          {session.uploadedDocument && (
-            <div className="card-surface rounded-xl p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <FileText size={16} className="text-primary" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-on-surface truncate">
-                    {session.uploadedDocument.fileName}
-                  </p>
-                  <p className="text-xs text-on-surface-variant">
-                    PDF document • {(session.uploadedDocument.fileSize / 1024).toFixed(0)} KB
-                  </p>
-                </div>
-              </div>
-              <a
-                href={`${API_BASE_URL}/research/${session.id}/document/download`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-xs font-semibold text-primary transition-colors flex-shrink-0"
-              >
-                <ExternalLink size={13} />
-                Open PDF
-              </a>
-            </div>
+        >
+          <LayoutGrid size={14} />
+          <span>5D Similarity Heatmap</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('ragChat')}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all',
+            activeTab === 'ragChat'
+              ? 'bg-surface text-primary font-bold shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
           )}
-
-          {/* AI Analysis */}
-          {aiAnalysis && <AnalysisPanel analysis={aiAnalysis} />}
-        </div>
+        >
+          <MessageSquare size={14} />
+          <span>Precedent RAG Chat</span>
+        </button>
       </div>
+
+      {/* ── Tab 1: Classic Judgments & AI Insights ──────────── */}
+      {activeTab === 'judgments' && (
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Judgments */}
+          <div className="lg:col-span-2 space-y-4">
+            {judgments.length === 0 && status === 'complete' ? (
+              <div className="card-surface rounded-xl p-10 text-center">
+                <Scale size={24} className="text-outline mx-auto mb-3" />
+                <p className="text-sm font-semibold text-on-surface mb-1">No matching judgments found</p>
+                <p className="text-xs text-on-surface-variant">
+                  Try rephrasing your case facts with more legal detail.
+                </p>
+              </div>
+            ) : (
+              judgments.map((j, i) => (
+                <JudgmentDetailCard
+                  key={j.id}
+                  judgment={j}
+                  sessionId={session.id}
+                  rank={i + 1}
+                />
+              ))
+            )}
+          </div>
+
+          {/* Right sidebar */}
+          <div className="space-y-4">
+            {/* Case facts preview */}
+            {session.caseFacts && (
+              <div className="card-surface rounded-xl p-4">
+                <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
+                  Case Facts
+                </p>
+                <p className="text-xs text-on-surface leading-relaxed line-clamp-6">
+                  {session.caseFacts}
+                </p>
+              </div>
+            )}
+
+            {/* PDF document */}
+            {session.uploadedDocument && (
+              <div className="card-surface rounded-xl p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <FileText size={16} className="text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-on-surface truncate">
+                      {session.uploadedDocument.fileName}
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      PDF document • {(session.uploadedDocument.fileSize / 1024).toFixed(0)} KB
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={`${API_BASE_URL}/research/${session.id}/document/download`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-xs font-semibold text-primary transition-colors flex-shrink-0"
+                >
+                  <ExternalLink size={13} />
+                  Open PDF
+                </a>
+              </div>
+            )}
+
+            {/* AI Analysis */}
+            {aiAnalysis && <AnalysisPanel analysis={aiAnalysis} />}
+          </div>
+        </div>
+      )}
+
+      {/* ── Tab 2: Multidimensional Similarity Heatmap ──────── */}
+      {activeTab === 'heatmap' && (
+        <SimilarityHeatmap sessionId={session.id} />
+      )}
+
+      {/* ── Tab 3: Grounded Precedent RAG Chat ────────────────── */}
+      {activeTab === 'ragChat' && (
+        <SessionRAGChat sessionId={session.id} sessionTitle={session.title} />
+      )}
+
+      {/* ── Court-Ready Written Submissions Modal ───────────── */}
+      <CourtMemoModal
+        sessionId={session.id}
+        sessionTitle={session.title}
+        isOpen={isMemoOpen}
+        onClose={() => setIsMemoOpen(false)}
+      />
     </div>
   );
 }

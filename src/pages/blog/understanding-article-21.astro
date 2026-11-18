@@ -9,9 +9,13 @@ const breadcrumbItems = [
   { name: 'Article 21', item: '/blog/understanding-article-21' },
 ];
 
+const heroImage = '/images/blog/article-21-constitution.jpg';
+const heroImageAlt = 'Majestic Constitution of India book with scales of justice in a stately library';
+
 const postData = {
   headline: 'Understanding Article 21: Right to Life and Personal Liberty',
   datePublished: '2026-07-08',
+  image: heroImage,
 };
 ---
 
@@ -19,6 +23,7 @@ const postData = {
   title="Understanding Article 21: Right to Life and Personal Liberty"
   description="Explore the judicial expansions of Article 21 of the Indian Constitution, from Maneka Gandhi to K.S. Puttaswamy, and learn how to research landmark rulings."
   breadcrumbItems={breadcrumbItems}
+  ogImage={heroImage}
   isBlogPost={true}
   blogPostData={postData}
 >
@@ -32,9 +37,24 @@ const postData = {
         <span class="text-xs text-outline font-medium">8 min read</span>
       </div>
 
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
         Understanding Article 21: Right to Life and Personal Liberty
       </h1>
+
+      <!-- Featured Hero Banner -->
+      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
+        <img
+          src={heroImage}
+          alt={heroImageAlt}
+          class="w-full h-auto aspect-video max-h-[460px] object-cover"
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
+          <span>The Constitution of India — Preamble & Fundamental Rights</span>
+          <span class="font-mono text-[11px] text-secondary/80">Photo & Analysis: VerdictIQ Lab</span>
+        </figcaption>
+      </figure>
 
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
         <p>
@@ -59,6 +79,44 @@ const postData = {
           <li>The right to privacy (<em>K.S. Puttaswamy v. Union of India</em>)</li>
           <li>The right to a speedy trial (<em>Hussainara Khatoon v. State of Bihar</em>)</li>
         </ul>
+
+        <!-- Landmark Rulings Grid Card -->
+        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
+          <div class="font-display font-semibold text-base text-on-surface mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-secondary text-xl">gavel</span>
+            Landmark Precedent Evolution Under Article 21
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-on-surface font-display">Maneka Gandhi (1978)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] bg-secondary/10 text-secondary font-mono">7-Judge Bench</span>
+              </div>
+              <p class="text-on-surface-variant">Overruled A.K. Gopalan. Established that procedure affecting liberty must be just, fair, and reasonable.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-on-surface font-display">Olga Tellis (1985)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] bg-secondary/10 text-secondary font-mono">5-Judge Bench</span>
+              </div>
+              <p class="text-on-surface-variant">Right to livelihood is an integral facet of the Right to Life under Article 21.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-on-surface font-display">M.C. Mehta (1987)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] bg-secondary/10 text-secondary font-mono">Oleum Gas Leak</span>
+              </div>
+              <p class="text-on-surface-variant">Articulated absolute liability doctrine and incorporated pollution-free environment into Article 21.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-on-surface font-display">K.S. Puttaswamy (2017)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] bg-secondary/10 text-secondary font-mono">9-Judge Bench</span>
+              </div>
+              <p class="text-on-surface-variant">Unanimously declared Privacy as a fundamental right protected under Article 21 and Part III.</p>
+            </div>
+          </div>
+        </div>
 
         <h2 class="font-display font-semibold text-xl text-on-surface pt-4">How to Research Article 21 Precedents</h2>
         <p>

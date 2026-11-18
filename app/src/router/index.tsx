@@ -18,6 +18,8 @@ const ProfilePage       = lazy(() => import('@/pages/ProfilePage').then(m => ({ 
 const SettingsPage      = lazy(() => import('@/pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const AnalyticsPage     = lazy(() => import('@/pages/AnalyticsPage'));
 const HelpPage          = lazy(() => import('@/pages/HelpPage').then(m => ({ default: m.HelpPage })));
+const JurisConsultPage  = lazy(() => import('@/pages/JurisConsultPage').then(m => ({ default: m.JurisConsultPage })));
+const LegalDraftPage    = lazy(() => import('@/pages/LegalDraftPage').then(m => ({ default: m.LegalDraftPage })));
 
 export function AppRouter() {
   return (
@@ -25,13 +27,22 @@ export function AppRouter() {
       <Routes>
         {/* ── Public auth routes ──────────────────────────────── */}
         <Route path="/auth/login"    element={<LoginPage />} />
+        <Route path="/login"         element={<LoginPage />} />
+        <Route path="/signin"        element={<LoginPage />} />
         <Route path="/auth/register" element={<RegisterPage />} />
+        <Route path="/register"      element={<RegisterPage />} />
+        <Route path="/signup"        element={<RegisterPage />} />
 
         {/* ── Protected routes ────────────────────────────────── */}
         <Route element={<AuthGuard />}>
           <Route element={<AppShell />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard"         element={<DashboardPage />} />
+            <Route path="/chat"              element={<JurisConsultPage />} />
+            <Route path="/drafts"            element={<LegalDraftPage />} />
+            <Route path="/draft"             element={<Navigate to="/drafts" replace />} />
+            <Route path="/legal-drafts"      element={<Navigate to="/drafts" replace />} />
+            <Route path="/legal-draft"       element={<Navigate to="/drafts" replace />} />
             <Route path="/analytics"         element={<AnalyticsPage />} />
             <Route path="/research/new"      element={<NewResearchPage />} />
             <Route path="/research/:id"      element={<ResearchDetailPage />} />

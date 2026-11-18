@@ -3,38 +3,6 @@ import Layout from '../layouts/Layout.astro';
 import Badge from '../components/ui/Badge.astro';
 import Button from '../components/ui/Button.astro';
 
-const roadmapPhases = [
-  {
-    phase: 'Phase 1',
-    label: 'AI Kanoon Search',
-    status: 'active',
-    icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
-  },
-  {
-    phase: 'Phase 2',
-    label: 'OCR & PDF Analysis',
-    status: 'upcoming',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-  },
-  {
-    phase: 'Phase 3',
-    label: 'Proprietary Legal RAG',
-    status: 'upcoming',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-  },
-  {
-    phase: 'Phase 4',
-    label: 'Indian Legal LLM',
-    status: 'upcoming',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-  },
-  {
-    phase: 'Phase 5',
-    label: 'Complete Legal AI',
-    status: 'upcoming',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-  },
-];
 ---
 
 <Layout
@@ -116,7 +84,7 @@ const roadmapPhases = [
               ].map(({ label, value, color }) => (
                 <div class="bg-surface-container rounded-xl p-3">
                   <div class="text-[10px] font-semibold text-outline uppercase tracking-wider mb-1">{label}</div>
-                  <div class={`text-xs font-bold px-2 py-0.5 rounded-full w-fit ${color}`}>{value}</div>
+                  <div class={`text-xs font-semibold px-2 py-0.5 rounded-md w-fit ${color}`}>{value}</div>
                 </div>
               ))}
             </div>
@@ -163,7 +131,7 @@ const roadmapPhases = [
               <circle cx="205" cy="125" r="3" fill="#6a38d4" opacity="0.7"/>
             </svg>
             <div class="absolute bottom-3 left-1/2 -translate-x-1/2">
-              <span class="text-[10px] font-bold text-primary bg-surface-container-lowest/90 px-3 py-1 rounded-full border border-primary/20 backdrop-blur-sm">Indian Kanoon API Connected</span>
+              <span class="text-[10px] font-semibold text-primary bg-surface-container-lowest/90 px-3 py-1 rounded-lg border border-primary/20 backdrop-blur-sm shadow-xs">Indian Kanoon API Connected</span>
             </div>
           </div>
         </div>
@@ -192,7 +160,7 @@ const roadmapPhases = [
             ].map(({ case: c, match, color, bg }) => (
               <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-surface-container-lowest border border-surface-container-high gap-4">
                 <span class="text-sm text-on-surface font-medium truncate">{c}</span>
-                <span class={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${color} ${bg}`}>{match}% Match</span>
+                <span class={`text-xs font-semibold px-2.5 py-1 rounded-md shrink-0 ${color} ${bg}`}>{match}% Match</span>
               </div>
             ))}
           </div>
@@ -228,13 +196,13 @@ const roadmapPhases = [
 
             <!-- Text mockup -->
             <div class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-high flex flex-col gap-3 relative">
-              <div class="h-2.5 w-2/3 bg-primary/20 rounded-full"></div>
-              <div class="h-2 w-full bg-surface-container-highest rounded-full"></div>
-              <div class="h-2 w-5/6 bg-surface-container-highest rounded-full"></div>
-              <div class="h-2 w-full bg-surface-container-highest rounded-full"></div>
-              <div class="h-2 w-3/4 bg-surface-container-highest rounded-full"></div>
+              <div class="h-2.5 w-2/3 bg-primary/20 rounded-sm"></div>
+              <div class="h-2 w-full bg-surface-container-highest rounded-sm"></div>
+              <div class="h-2 w-5/6 bg-surface-container-highest rounded-sm"></div>
+              <div class="h-2 w-full bg-surface-container-highest rounded-sm"></div>
+              <div class="h-2 w-3/4 bg-surface-container-highest rounded-sm"></div>
               <div class="absolute bottom-4 right-4">
-                <div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
+                <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
                   <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                   </svg>
@@ -248,67 +216,6 @@ const roadmapPhases = [
     </div>
   </section>
 
-  <!-- =========================================================
-       EVOLUTION ROADMAP
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="roadmap-heading">
-    <div class="max-w-screen-xl mx-auto">
-
-      <div class="text-center mb-16 reveal-on-scroll">
-        <Badge variant="primary" class="mb-4">Evolution Roadmap</Badge>
-        <h2 id="roadmap-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Our path toward a dedicated<br/>Indian Legal LLM
-        </h2>
-        <p class="text-on-surface-variant text-lg max-w-2xl mx-auto">Five phases mapping our evolution from an AI search assistant to a fully fine-tuned legal model.</p>
-      </div>
-
-      <!-- Phase stepper -->
-      <div class="relative max-w-5xl mx-auto">
-        <!-- Connecting line (desktop only) -->
-        <div class="hidden md:block absolute top-6 left-[calc(10%+24px)] right-[calc(10%+24px)] h-0.5 bg-surface-container-high z-0" aria-hidden="true"></div>
-
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-8 relative z-10 reveal-stagger">
-          {roadmapPhases.map(({ phase, label, status }) => (
-            <div class={`flex flex-col items-center text-center gap-4 ${status === 'upcoming' ? 'opacity-50' : ''}`}>
-              <!-- Phase dot -->
-              <div class={`w-12 h-12 rounded-full border-4 border-surface-container-lowest flex items-center justify-center shadow-sm transition-transform duration-200 hover:scale-110
-                ${status === 'done'
-                  ? 'bg-primary text-on-primary shadow-[0_4px_12px_rgba(0,80,203,0.3)]'
-                  : status === 'active'
-                  ? 'bg-surface-container-lowest border-2 border-primary text-primary relative'
-                  : 'bg-surface-container text-on-surface-variant border-2 border-surface-container-high'
-                }`}>
-                {status === 'active' && (
-                  <div class="absolute inset-0 rounded-full bg-primary/10 animate-ping"></div>
-                )}
-                {status === 'done' ? (
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
-                  </svg>
-                ) : status === 'active' ? (
-                  <svg class="w-5 h-5 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                  </svg>
-                ) : (
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                )}
-              </div>
-              <div>
-                <p class={`text-xs font-bold uppercase tracking-widest mb-1 ${status === 'active' ? 'text-primary' : 'text-on-surface'}`}>{phase}</p>
-                <p class={`text-sm font-medium ${status === 'active' ? 'text-primary' : 'text-on-surface-variant'}`}>{label}</p>
-                {status === 'active' && (
-                  <span class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary uppercase tracking-wider">Current MVP</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-    </div>
-  </section>
 
   <!-- =========================================================
        COMPARISON TABLE

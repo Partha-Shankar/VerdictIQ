@@ -27,9 +27,10 @@ In the Indian judicial ecosystem, legal research relies heavily on manual Boolea
 
 | Role | Operational Needs | Evaluated System Features |
 | :--- | :--- | :--- |
-| **Junior Litigators & Interns** | Rapid case law orientation, precedent verification | Research Copilot, Ratio Decidendi Extraction |
-| **Judicial Researchers** | Structured statutory mapping, citation graph analysis | Interactive Citation Graph, Case Comparison |
-| **Academic Faculty & Evaluators** | Verification of RAG groundedness and source attribution | Multi-pass Kanoon Harvester, Kanoon Deep-links |
+| **Junior Litigators & Interns** | Rapid case law orientation, precedent verification, court brief generation | Research Copilot, Court Memo Generator, Ratio Decidendi Extraction |
+| **Judicial Researchers & Law Clerks** | Structured statutory mapping, citation graph analysis, 5D similarity decomposition | Interactive Citation Graph, 5D Similarity Heatmap, Case Comparison |
+| **Advocates & Legal Counsel** | Strategy formulation, adversarial risk analysis, real-time precedent interrogation | Grounded Precedent RAG, JurisConsult AI Workbench, Risk Analyzer |
+| **Academic Faculty & Evaluators** | Verification of RAG groundedness, algorithmic explainability, and source attribution | Multi-pass Kanoon Harvester, 5D Explainable Matrix, Citation Pill Auditing |
 
 ---
 
@@ -51,6 +52,23 @@ In the Indian judicial ecosystem, legal research relies heavily on manual Boolea
 ### Module 4: Pleading & Brief Draft Generator
 - Generates structured court pleadings (Legal Notice, Consumer Complaint, Written Statement, Writ Petition skeleton).
 
+### Module 5: Court-Ready Written Submissions & Case Memo Generator
+- Formulates professional written submissions structured for Indian judicial practice:
+  - Statement of Jurisdiction (Articles 32/226, Section 438/482 CrPC, Section 11 Arbitration Act).
+  - Precise Formulation of Questions of Law.
+  - Controlling Precedent Tabulation with pinpoint paragraph ratio citations.
+  - Submissions on Behalf of Petitioner / Respondent.
+  - Formal Prayer for Relief with jurisdiction formatting for Supreme Court, High Courts, and District Courts.
+
+### Module 6: Multidimensional Case Law Similarity Heatmap
+- Replaces black-box semantic cosine scores with an explainable 5-vector similarity matrix:
+  - Factual Alignment (25%), Statutory Overlap (25%), Procedural Posture (15%), Relief Alignment (15%), and Ratio Concordance (20%).
+  - Provides sortable table views, visual similarity badges, and expandable factual distinction drawers identifying actionable points of differentiation.
+
+### Module 7: Grounded Precedent RAG & JurisConsult AI Workbench
+- **In-Session Grounded Dialog**: Natural language inquiry engine strictly bound to the matter's retrieved precedents, equipped with interactive citation pills (`[kanoonId:title]`) and anti-hallucination barriers.
+- **JurisConsult AI Copilot**: Dual-mode intelligence available both as a full-screen dedicated workbench (`/chat`) with categorized prompt starters (Bail, BNS Transition, Writs, Commercial) and as an omnipresent floating drawer (`FloatingCopilot.tsx`) mounted globally across the application.
+
 ---
 
 ## 5. Comparative Evaluation
@@ -60,6 +78,10 @@ In the Indian judicial ecosystem, legal research relies heavily on manual Boolea
 | **Natural Language Fact Ingestion** | ❌ Keyword query required | ✅ Automated issue decomposition |
 | **Semantic & Dense Embeddings** | ❌ Pure lexical matching | ✅ Contextual RAG pipeline |
 | **Ratio Decidendi Extraction** | ❌ Manual reading required | ✅ Real-time LLM extraction |
-| **Citation Hierarchy Reranker** | ❌ Chronological / TF-IDF | ✅ Authority-First Weighted Ranking |
-| **Adverse Precedent Analysis** | ❌ Manual discovery | ✅ Automated Risk Assessment |
+| **Citation Hierarchy Reranker** | ❌ Chronological / TF-IDF | ✅ Authority-First Weighted Ranking (WLPI) |
+| **Explainable Precedent Similarity** | ❌ Single opaque percentage | ✅ 5-Dimensional Explainable Heatmap |
+| **Grounded Conversational Dialogue** | ❌ Unavailable | ✅ In-Session RAG with clickable citation pills |
+| **Omnipresent Legal Intelligence** | ❌ Static database view | ✅ JurisConsult AI Dual-Mode Copilot & Workbench |
+| **Adverse Precedent Analysis** | ❌ Manual discovery | ✅ Automated Risk Assessment & Distinguishing Grounds |
+| **Court-Ready Pleading Generation** | ❌ Manual drafting | ✅ Automated Written Submissions & Prayer Formatting |
 | **Deployment Architecture** | Centralized legacy servers | Hybrid Cloud (Render Backend + Cloudflare Edge) |

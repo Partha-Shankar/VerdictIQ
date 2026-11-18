@@ -1,6 +1,5 @@
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/lib/auth/authContext';
 import { queryClient } from '@/lib/query/queryClient';
@@ -25,7 +24,6 @@ export function App() {
             }}
           />
         </AuthProvider>
-        {(import.meta as unknown as { env: { DEV: boolean } }).env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
       </QueryClientProvider>
     </BrowserRouter>
   );

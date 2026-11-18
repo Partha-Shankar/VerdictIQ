@@ -9,9 +9,13 @@ const breadcrumbItems = [
   { name: 'Similar Judgments', item: '/blog/how-to-find-similar-supreme-court-judgments' },
 ];
 
+const heroImage = '/images/blog/supreme-court-ai.jpg';
+const heroImageAlt = 'Supreme Court of India with artificial intelligence precedent retrieval overlay';
+
 const postData = {
   headline: 'How to Find Similar Supreme Court Judgments Using AI',
   datePublished: '2026-07-12',
+  image: heroImage,
 };
 ---
 
@@ -19,6 +23,7 @@ const postData = {
   title="How to Find Similar Supreme Court Judgments Using AI"
   description="Discover how semantic AI search helps Indian advocates find similar Supreme Court judgments based on facts rather than rigid keywords."
   breadcrumbItems={breadcrumbItems}
+  ogImage={heroImage}
   isBlogPost={true}
   blogPostData={postData}
 >
@@ -32,9 +37,24 @@ const postData = {
         <span class="text-xs text-outline font-medium">6 min read</span>
       </div>
 
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-8" style="letter-spacing: -0.02em;">
+      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
         How to Find Similar Supreme Court Judgments Using AI
       </h1>
+
+      <!-- Featured Hero Banner -->
+      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
+        <img
+          src={heroImage}
+          alt={heroImageAlt}
+          class="w-full h-auto aspect-video max-h-[460px] object-cover"
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
+          <span>Supreme Court of India — AI Precedent Synthesis</span>
+          <span class="font-mono text-[11px] text-primary/80">Photo & Analysis: VerdictIQ Lab</span>
+        </figcaption>
+      </figure>
 
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
         <p>
@@ -58,6 +78,24 @@ const postData = {
           <li>Statutory references (e.g., Section 18 of RERA Act)</li>
           <li>Legal keywords and search intent</li>
         </ul>
+
+        <!-- Visual Comparison Infographic Card -->
+        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
+          <div class="font-display font-semibold text-base text-on-surface mb-3 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-xl">compare_arrows</span>
+            Traditional Keyword Search vs. Semantic Vector Search
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-surface-container-high">
+              <span class="font-bold text-error uppercase tracking-wider text-[11px] block mb-1">Traditional Lexical Match</span>
+              <p class="text-on-surface-variant leading-relaxed">Matches exact character strings. Misses rulings where the judge wrote <em>"failure to hand over physical delivery of flat"</em> instead of <em>"builder delay"</em>.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-primary/10 border border-primary/20">
+              <span class="font-bold text-primary uppercase tracking-wider text-[11px] block mb-1">VerdictIQ Semantic Vector Search</span>
+              <p class="text-on-surface-variant leading-relaxed">Encodes legal principles and factual context into high-dimensional embeddings to match substantive legal issues irrespective of wording.</p>
+            </div>
+          </div>
+        </div>
 
         <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Re-ranking and Synthesizing Rulings</h2>
         <p>

@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
 import { MobileNav } from './MobileNav';
+import { FloatingCopilot } from '@/components/chat/FloatingCopilot';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -50,6 +51,9 @@ export function AppShell() {
 
       {/* ── Bottom nav (mobile) ─────────────────────────────── */}
       <MobileNav />
+
+      {/* ── Omnipresent JurisConsult AI Floating Copilot ───── */}
+      <FloatingCopilot />
     </div>
   );
 }

@@ -32,6 +32,7 @@ from app.schemas.session import (
 from app.services.storage import get_pdf_parser_service, get_storage_service
 from app.services.storage.pdf_parser import PdfParserService
 from app.services.storage.r2_storage import StorageService
+from app.workers.celery_app import is_broker_reachable
 from app.workers.tasks import process_research_pipeline_task
 
 logger = get_logger(__name__)
@@ -71,10 +72,11 @@ async def create_text_research(
     await db.commit()
     await db.refresh(session)
 
-    try:
-        process_research_pipeline_task.delay(session.id)
-    except Exception as exc:
-        logger.warning("Could not enqueue Celery task", error=str(exc))
+    if is_broker_reachable():
+        try:
+            process_research_pipeline_task.apply_async(args=[session.id], retry=False)
+        except Exception as exc:
+            logger.warning("Could not enqueue Celery task", error=str(exc))
 
     from app.workers.tasks import run_async_pipeline
     asyncio.create_task(run_async_pipeline(session.id))
@@ -139,10 +141,11 @@ async def create_pdf_research(
     await db.commit()
     await db.refresh(session)
 
-    try:
-        process_research_pipeline_task.delay(session.id)
-    except Exception as exc:
-        logger.warning("Could not enqueue Celery task", error=str(exc))
+    if is_broker_reachable():
+        try:
+            process_research_pipeline_task.apply_async(args=[session.id], retry=False)
+        except Exception as exc:
+            logger.warning("Could not enqueue Celery task", error=str(exc))
 
     from app.workers.tasks import run_async_pipeline
     asyncio.create_task(run_async_pipeline(session.id))
@@ -349,3 +352,104 @@ async def stream_research_progress(
             await redis.aclose()
 
     return EventSourceResponse(event_generator())
+
+
+@router.post(
+    "/{sessionId}/court-memo",
+    summary="Generate court-ready written submissions & case memo",
+)
+async def generate_court_memo_endpoint(
+    sessionId: str,
+    payload: dict[str, Any] | None = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Generate formal court-ready written submissions citing retrieved precedents."""
+    session = await ResearchSession.get_by_id_and_user(
+        db,
+        session_id=sessionId,
+        user_id=current_user.id,
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Research session '{sessionId}' not found",
+        )
+
+    court_type = (payload or {}).get("courtType", "High Court")
+    party_side = (payload or {}).get("partySide", "Petitioner")
+
+    from app.services.legal_intel_service import legal_intel_service
+
+    return await legal_intel_service.generate_court_memo(
+        session=session,
+        court_type=court_type,
+        party_side=party_side,
+    )
+
+
+@router.get(
+    "/{sessionId}/similarity-matrix",
+    summary="Get multidimensional case law similarity heatmap matrix",
+)
+async def get_similarity_matrix_endpoint(
+    sessionId: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return 5-dimensional explainable similarity matrix for session judgments."""
+    session = await ResearchSession.get_by_id_and_user(
+        db,
+        session_id=sessionId,
+        user_id=current_user.id,
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Research session '{sessionId}' not found",
+        )
+
+    from app.services.legal_intel_service import legal_intel_service
+
+    return legal_intel_service.compute_similarity_matrix(session=session)
+
+
+@router.post(
+    "/{sessionId}/chat",
+    summary="Grounded conversational RAG chat with retrieved precedents",
+)
+async def chat_with_session_precedents_endpoint(
+    sessionId: str,
+    payload: dict[str, Any],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Execute grounded multi-turn legal Q&A against retrieved precedents."""
+    session = await ResearchSession.get_by_id_and_user(
+        db,
+        session_id=sessionId,
+        user_id=current_user.id,
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Research session '{sessionId}' not found",
+        )
+
+    message = payload.get("message", "").strip()
+    if not message:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Message field is required",
+        )
+
+    history = payload.get("history", [])
+
+    from app.services.legal_intel_service import legal_intel_service
+
+    return await legal_intel_service.chat_with_precedents(
+        session=session,
+        message=message,
+        history=history,
+    )
+

@@ -16,8 +16,8 @@ const blogPosts = [
     date: 'July 12, 2026',
     readTime: '6 min read',
     slug: 'how-to-find-similar-supreme-court-judgments',
-    gradientFrom: 'from-primary/15',
-    gradientTo: 'to-blue-100',
+    image: '/images/blog/supreme-court-ai.jpg',
+    imageAlt: 'Supreme Court of India with AI semantic neural search overlay',
   },
   {
     category: 'Constitution',
@@ -27,8 +27,8 @@ const blogPosts = [
     date: 'July 8, 2026',
     readTime: '8 min read',
     slug: 'understanding-article-21',
-    gradientFrom: 'from-secondary/15',
-    gradientTo: 'to-violet-100',
+    image: '/images/blog/article-21-constitution.jpg',
+    imageAlt: 'Constitution of India book with scales of justice in a stately library',
   },
   {
     category: 'Acts',
@@ -38,8 +38,8 @@ const blogPosts = [
     date: 'July 4, 2026',
     readTime: '5 min read',
     slug: 'what-is-section-138-ni-act',
-    gradientFrom: 'from-tertiary/15',
-    gradientTo: 'to-teal-100',
+    image: '/images/blog/section-138-cheque.jpg',
+    imageAlt: 'Negotiable Instruments Act, bank cheque, legal notice and gavel',
   },
   {
     category: 'AI',
@@ -49,8 +49,8 @@ const blogPosts = [
     date: 'June 28, 2026',
     readTime: '7 min read',
     slug: 'how-ai-is-transforming-indian-legal-research',
-    gradientFrom: 'from-primary/10',
-    gradientTo: 'to-indigo-100',
+    image: '/images/blog/ai-legal-research.jpg',
+    imageAlt: 'Modern legal workspace with AI knowledge graph and Indian case law',
   },
   {
     category: 'Legal Research',
@@ -60,8 +60,8 @@ const blogPosts = [
     date: 'June 20, 2026',
     readTime: '9 min read',
     slug: 'guide-to-legal-research-in-india',
-    gradientFrom: 'from-secondary/10',
-    gradientTo: 'to-fuchsia-100',
+    image: '/images/blog/legal-research-guide.jpg',
+    imageAlt: 'Classical Indian law library with scholar advocate researching law digests',
   },
   {
     category: 'Indian Laws',
@@ -71,8 +71,8 @@ const blogPosts = [
     date: 'June 12, 2026',
     readTime: '5 min read',
     slug: 'difference-between-case-law-and-statute',
-    gradientFrom: 'from-tertiary/10',
-    gradientTo: 'to-emerald-100',
+    image: '/images/blog/case-law-vs-statute.jpg',
+    imageAlt: 'Antique scales of justice balancing parliamentary statute against judicial case reporter',
   }
 ];
 ---
@@ -108,18 +108,35 @@ const blogPosts = [
   <section class="pb-28 px-5 md:px-16" aria-label="Latest Articles">
     <div class="max-w-screen-xl mx-auto">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8 reveal-stagger">
-        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, gradientFrom, gradientTo }) => (
+        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, image, imageAlt }) => (
           <a
             href={`/blog/${slug}`}
-            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-1 outline-none focus-visible:ring-2 focus-visible:ring-primary flex flex-col h-full"
+            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 outline-none focus-visible:ring-2 focus-visible:ring-primary flex flex-col h-full"
           >
-            <div class={`h-48 bg-gradient-to-br ${gradientFrom} ${gradientTo} relative overflow-hidden shrink-0`}>
-              <div class="absolute inset-0 group-hover:scale-105 transition-transform duration-500 opacity-55 bg-gradient-to-br from-white/20 to-transparent"></div>
+            <div class="h-52 relative overflow-hidden shrink-0 bg-surface-container-high">
+              <img
+                src={image}
+                alt={imageAlt}
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-300"></div>
+              <div class="absolute top-4 left-4">
+                <span class={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider backdrop-blur-md shadow-sm border ${
+                  categoryColor === 'primary'
+                    ? 'bg-primary/90 text-white border-primary/20'
+                    : categoryColor === 'secondary'
+                    ? 'bg-secondary/90 text-white border-secondary/20'
+                    : 'bg-tertiary/90 text-white border-tertiary/20'
+                }`}>
+                  {category}
+                </span>
+              </div>
             </div>
             <div class="p-6 flex flex-col justify-between flex-grow">
               <div>
-                <span class={`text-xs font-bold text-${categoryColor} uppercase tracking-wider`}>{category}</span>
-                <h3 class="font-display font-semibold text-lg text-on-surface mt-2 mb-2 leading-snug group-hover:text-primary transition-colors">
+                <h3 class="font-display font-semibold text-lg text-on-surface mb-2 leading-snug group-hover:text-primary transition-colors">
                   {title}
                 </h3>
                 <p class="text-sm text-on-surface-variant line-clamp-3 mb-6 leading-relaxed">{excerpt}</p>

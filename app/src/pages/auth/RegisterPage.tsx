@@ -75,7 +75,7 @@ export function RegisterPage() {
         <Logo size="md" />
 
         <div>
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-secondary bg-secondary/10 px-3 py-1.5 rounded-full mb-6">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-secondary bg-secondary/10 px-3 py-1.5 rounded-md border border-secondary/20 mb-6">
             Platform Live & Operational
           </span>
           <h1
@@ -87,7 +87,7 @@ export function RegisterPage() {
             <span className="text-secondary">smarter today.</span>
           </h1>
           <p className="text-on-surface-variant text-lg leading-relaxed mb-10">
-            Create your LawAssist.ai account and get immediate access to AI-powered legal research.
+            Create your VerdictIQ account and get immediate access to AI-powered legal research.
           </p>
 
           <ul className="space-y-3.5" role="list">
@@ -101,7 +101,7 @@ export function RegisterPage() {
         </div>
 
         <p className="text-xs text-outline">
-          © 2026 LawAssist.ai · Built exclusively for Indian Advocates
+          © 2026 VerdictIQ · Built exclusively for Indian Advocates
         </p>
       </motion.div>
 

@@ -34,8 +34,10 @@ logger = get_logger(__name__)
 
 
 # ── Rate limiter (shared across all endpoints) ───────────── #
-_storage_uri = "memory://" if (settings.is_production and "localhost" in settings.redis_url) else (
-    settings.redis_url if settings.redis_url.startswith(("redis://", "rediss://")) else "memory://"
+_storage_uri = (
+    settings.redis_url
+    if (settings.is_production and settings.redis_url.startswith(("redis://", "rediss://")) and "localhost" not in settings.redis_url)
+    else "memory://"
 )
 limiter = Limiter(
     key_func=get_remote_address,
