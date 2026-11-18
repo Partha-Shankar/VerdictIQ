@@ -42,8 +42,8 @@ export async function GET(context) {
     <item>
       <title><![CDATA[${post.title}]]></title>
       <description><![CDATA[${post.description}]]></description>
-      <link>${new URL(post.link, context.site || 'https://verdictiq.pages.dev').href}</link>
-      <guid>${new URL(post.link, context.site || 'https://verdictiq.pages.dev').href}</guid>
+      <link>${new URL(post.link, context.site || 'https://verdictiq-portal.pages.dev').href}</link>
+      <guid>${new URL(post.link, context.site || 'https://verdictiq-portal.pages.dev').href}</guid>
       <pubDate>${post.pubDate.toUTCString()}</pubDate>
     </item>
   `).join('');
@@ -53,8 +53,8 @@ export async function GET(context) {
   <channel>
     <title>VerdictIQ Blog</title>
     <description>AI-powered legal research and precedent retrieval assistant for Indian law.</description>
-    <link>${context.site || 'https://verdictiq.pages.dev/'}</link>
-    <atom:link href="${new URL('/rss.xml', context.site || 'https://verdictiq.pages.dev/').href}" rel="self" type="application/rss+xml"/>
+    <link>${context.site || 'https://verdictiq-portal.pages.dev/'}</link>
+    <atom:link href="${new URL('/rss.xml', context.site || 'https://verdictiq-portal.pages.dev/').href}" rel="self" type="application/rss+xml"/>
     ${itemsXml}
   </channel>
 </rss>`;
