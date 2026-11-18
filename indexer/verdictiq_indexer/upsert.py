@@ -1,7 +1,7 @@
 """Qdrant collection creator and idempotent point upserter (`docs/parallel/README.md` §2.3).
 
 Contract specification for `sc_judgments_v1`:
-- Named dense vector `dense`: 1024-d, Cosine distance, `BAAI/bge-m3`, on-disk originals, int8 scalar quantization
+- Named dense vector `dense`: 384-d, Cosine distance, `BAAI/bge-small-en-v1.5`, on-disk originals, int8 scalar quantization
 - Named sparse vector `bm25`: `Qdrant/bm25`, IDF modifier enabled
 - Point ID: `uuid5(NAMESPACE_URL, f"{case_id}|{chunk_type}|{chunk_index}")`
 - Payload fields:

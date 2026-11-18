@@ -1,10 +1,12 @@
-"""Hybrid dense (`BAAI/bge-m3`) + sparse (`Qdrant/bm25`) batch embedder.
+"""Hybrid dense (`BAAI/bge-small-en-v1.5`) + sparse (`Qdrant/bm25`) batch embedder.
 
-Follows `docs/parallel/README.md` §2.3:
-- Dense vector `dense`: 1024-d, Cosine distance, model `BAAI/bge-m3`, L2-normalized.
+Contract (docs/parallel/README.md §2.3, revised by the Captain 2026-11-18):
+- Dense vector `dense`: 384-d, Cosine, model `BAAI/bge-small-en-v1.5` via fastembed (ONNX), L2-normalized.
+  Chosen because the SAME model must embed queries inside the 512 MB Render backend
+  (bge-m3 is 2.2 GB and would need an external embedding API).
 - Sparse vector `bm25`: `fastembed` `Qdrant/bm25` (indices + values).
 - Includes a local SQLite content-addressable cache (`indexer/output/embed_cache.sqlite`)
-  so re-runs and resumable indexing do not re-compute identical `BAAI/bge-m3` embeddings on CPU.
+  so re-runs and resumable indexing do not re-compute identical dense embeddings on CPU.
 """
 
 from __future__ import annotations
@@ -17,17 +19,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import torch
-from fastembed import SparseTextEmbedding
-from sentence_transformers import SentenceTransformer
+from fastembed import SparseTextEmbedding, TextEmbedding
 
 logger = logging.getLogger(__name__)
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
-DEFAULT_DENSE_MODEL = "BAAI/bge-m3"
+DEFAULT_DENSE_MODEL = os.environ.get("INDEX_DENSE_MODEL", "BAAI/bge-small-en-v1.5")
 DEFAULT_SPARSE_MODEL = "Qdrant/bm25"
-DENSE_DIM = 1024
+DENSE_DIM = 384
 INDEXER_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -41,7 +41,7 @@ class SparseVectorData:
 
 @dataclass
 class HybridEmbeddings:
-    """Paired dense (N, 1024) and sparse BM25 (N,) embeddings for a batch of texts."""
+    """Paired dense (N, 384) and sparse BM25 (N,) embeddings for a batch of texts."""
 
     dense: list[list[float]]
     sparse: list[SparseVectorData]
@@ -55,7 +55,7 @@ def _cache_key(model_name: str, text: str) -> str:
 
 
 class HybridEmbedder:
-    """Loads `BAAI/bge-m3` (dense 1024-d normalized) and `Qdrant/bm25` (sparse) once and embeds in batches."""
+    """Loads the dense model (384-d, normalized) and `Qdrant/bm25` (sparse) once and embeds in batches."""
 
     def __init__(
         self,
@@ -74,7 +74,7 @@ class HybridEmbedder:
             if cache_path is not None
             else (INDEXER_ROOT / "output" / "embed_cache.sqlite")
         )
-        self._dense_model: SentenceTransformer | None = None
+        self._dense_model: TextEmbedding | None = None
         self._sparse_model: SparseTextEmbedding | None = None
 
     def _init_cache_db(self) -> sqlite3.Connection:
@@ -86,14 +86,10 @@ class HybridEmbedder:
         return conn
 
     @property
-    def dense_model(self) -> SentenceTransformer:
+    def dense_model(self) -> TextEmbedding:
         if self._dense_model is None:
-            if self.device is None and not torch.cuda.is_available():
-                torch.set_num_threads(min(6, os.cpu_count() or 4))
-            logger.info("Loading dense embedding model %s...", self.dense_model_name)
-            model = SentenceTransformer(self.dense_model_name, device=self.device)
-            model.max_seq_length = self.max_seq_length
-            self._dense_model = model
+            logger.info("Loading dense embedding model %s (fastembed/ONNX)...", self.dense_model_name)
+            self._dense_model = TextEmbedding(model_name=self.dense_model_name, threads=min(6, os.cpu_count() or 4))
         return self._dense_model
 
     @property
@@ -109,7 +105,7 @@ class HybridEmbedder:
         batch_size: int = 16,
         show_progress: bool = False,
     ) -> list[list[float]]:
-        """Compute L2-normalized 1024-d `BAAI/bge-m3` dense embeddings with disk caching."""
+        """Compute L2-normalized 384-d dense embeddings with disk caching."""
         if not texts:
             return []
 
@@ -134,17 +130,12 @@ class HybridEmbedder:
 
             if missing_texts:
                 logger.info(
-                    "Computing BAAI/bge-m3 embeddings for %d/%d uncached texts...",
+                    "Computing %s embeddings for %d/%d uncached texts...",
+                    self.dense_model_name,
                     len(missing_texts),
                     len(texts),
                 )
-                vecs = self.dense_model.encode(
-                    missing_texts,
-                    batch_size=batch_size,
-                    normalize_embeddings=True,
-                    show_progress_bar=show_progress,
-                    convert_to_numpy=True,
-                )
+                vecs = list(self.dense_model.embed(missing_texts, batch_size=batch_size))
                 vecs_np = np.asarray(vecs, dtype=np.float32)
                 if vecs_np.ndim == 1:
                     vecs_np = vecs_np.reshape(1, -1)
@@ -187,7 +178,7 @@ class HybridEmbedder:
         sparse_batch_size: int = 64,
         show_progress: bool = False,
     ) -> HybridEmbeddings:
-        """Compute both dense `BAAI/bge-m3` and sparse `Qdrant/bm25` vectors for `texts`."""
+        """Compute both dense and sparse `Qdrant/bm25` vectors for `texts`."""
         dense_vecs = self.embed_dense(texts, batch_size=dense_batch_size, show_progress=show_progress)
         sparse_vecs = self.embed_sparse(texts, batch_size=sparse_batch_size)
         return HybridEmbeddings(dense=dense_vecs, sparse=sparse_vecs)

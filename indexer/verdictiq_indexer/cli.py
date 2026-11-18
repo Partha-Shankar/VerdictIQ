@@ -146,9 +146,9 @@ def run_pipeline(
         sample_path = INDEXER_ROOT / "sample" / "sample_cases.jsonl"
         export_sample_fixture_jsonl(processed_cases, fixture_path=sample_path, max_cases=20)
 
-    # 4. Compute hybrid dense (BAAI/bge-m3) + sparse (Qdrant/bm25) vectors
+    # 4. Compute hybrid dense (bge-small, 384-d) + sparse (Qdrant/bm25) vectors
     chunk_texts = [rec.chunk.text for rec in prepared_chunks]
-    logger.info("Embedding %d chunks with BAAI/bge-m3 (dense) + Qdrant/bm25 (sparse)...", len(chunk_texts))
+    logger.info("Embedding %d chunks with bge-small (dense) + Qdrant/bm25 (sparse)...", len(chunk_texts))
     embedder = HybridEmbedder()
     embeddings = embedder.embed_hybrid(
         chunk_texts,

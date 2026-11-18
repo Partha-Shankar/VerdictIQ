@@ -51,6 +51,16 @@ SAMPLE_PRIORITY_KEYWORDS = (
     "rera",
     "consumer protection",
     "arbitration and conciliation",
+    # Added by the Captain: core litigation domains + landmark authorities lawyers cite most.
+    "quash", "section 482", "s. 482", "inherent power", "bhajan lal", "neeharika",
+    "regular bail", "section 439", "s. 439", "satender kumar antil", "gurbaksh singh sibbia", "siddharam",
+    "article 21", "article 14", "article 226", "article 32", "habeas corpus", "personal liberty",
+    "maneka gandhi", "puttaswamy", "kesavananda", "lalita kumari", "d.k. basu",
+    "section 302", "murder", "section 307", "section 376", "section 420", "cheating", "section 406",
+    "criminal breach of trust", "section 34", "common intention", "circumstantial evidence",
+    "section 125", "maintenance", "domestic violence", "rangappa", "dashrath rupsingh",
+    "specific performance", "injunction", "limitation act", "condonation of delay", "order vii rule 11",
+    "service law", "reservation", "land acquisition", "motor vehicles act", "compensation",
 )
 
 
