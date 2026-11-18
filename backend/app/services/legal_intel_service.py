@@ -75,8 +75,12 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", (text or "").lower())).strip()
 
 
+# Party-name filler that differs between reporters ("& Ors." vs "AND OTHERS") — ignored when matching.
+_FILLER = {"ors", "others", "anr", "anrs", "another", "etc", "versus", "through", "thru", "nct", "and"}
+
+
 def _party_tokens(title: str) -> set[str]:
-    return set(tokenize(re.split(r"\bon\s+\d", title or "")[0]))
+    return set(tokenize(re.split(r"\bon\s+\d", title or "")[0])) - _FILLER
 
 
 def _title_match(name: str, judgments: list[Judgment]) -> Judgment | None:
@@ -85,10 +89,11 @@ def _title_match(name: str, judgments: list[Judgment]) -> Judgment | None:
     ("A @ B @ C ... vs State"), so we use containment: most of the cited name's
     tokens must appear in the stored title, including its first party token.
     """
-    a = set(tokenize(name))
+    name_tokens = [t for t in tokenize(name) if t not in _FILLER]
+    a = set(name_tokens)
     if len(a) < 2:
         return None
-    first = next(iter(tokenize(name)), "")
+    first = name_tokens[0]
     best, best_score = None, 0.0
     for j in judgments:
         b = _party_tokens(j.title or "")
@@ -123,10 +128,16 @@ def _quote_supported(quote: str, source: str) -> bool:
     return len(qt) >= 5 and sum(t in st for t in qt) / len(qt) >= 0.85
 
 
+_BAD_START = {"ors", "anr", "others", "another", "the", "and", "in", "see", "also", "case"}
+
+
 def extract_case_names(text: str, limit: int = 8) -> list[str]:
     seen: list[str] = []
     for m in _CASE_NAME.finditer(text or ""):
         name = m.group(1).strip(" .")
+        first = name.split()[0].strip(".,").lower() if name.split() else ""
+        if first in _BAD_START:
+            continue
         if len(name) > 8 and name not in seen:
             seen.append(name)
         if len(seen) >= limit:

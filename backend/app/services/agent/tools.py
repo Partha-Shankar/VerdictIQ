@@ -47,8 +47,9 @@ class Evidence:
 TOOL_SPECS: list[ToolSpec] = [
     ToolSpec(
         name="search_case_law",
-        description="Search Indian case law (Supreme Court and High Courts) on Indian Kanoon. Use short keyword queries, "
-        "e.g. 'anticipatory bail 498A matrimonial'. Returns titles, courts, dates and ids to pass to read_judgment.",
+        description="Search Indian case law: VerdictIQ's Supreme Court index (semantic + keyword) and Indian Kanoon. "
+        "Use a short description of the legal point, e.g. 'anticipatory bail 498A matrimonial dispute'. "
+        "Returns titles, courts, dates, citations and ids to pass to read_judgment.",
         parameters={
             "type": "object",
             "properties": {"query": {"type": "string", "description": "Short keyword query"}},
@@ -113,14 +114,19 @@ class ToolRunner:
         self.question = question
         self.kanoon = IndianKanoonService()
         self._failures: dict[str, int] = {}
+        self._calls: dict[str, int] = {}
 
     def specs(self) -> list[ToolSpec]:
         return TOOL_SPECS + ([MATTER_TOOL] if self.session is not None else [])
 
     async def run(self, name: str, args: dict[str, Any]) -> str:
         handler = getattr(self, f"_t_{name}", None)
+        self._calls[name] = self._calls.get(name, 0) + 1
         if handler is None:
             result: Any = {"error": f"unknown tool {name}"}
+        elif name == "search_case_law" and self._calls.get(name, 0) > 3:
+            result = {"error": "Search limit reached for this question. Read the most relevant results with "
+                               "read_judgment, or write the answer from the results you already have."}
         elif self._failures.get(name, 0) >= 2:
             # Circuit breaker: don't burn time on a dead external service.
             result = {"error": f"{name} is unavailable right now (external service not responding). "
@@ -141,18 +147,48 @@ class ToolRunner:
 
     # ── tools ─────────────────────────────────────────────────────────── #
     async def _t_search_case_law(self, query: str, **_: Any) -> dict[str, Any]:
-        hits = (await self.kanoon.search(query=query, pagenum=0))[:6]
-        for h in hits:
-            self.evidence.add(SourceRef(title=h.title, court=h.court, date=h.decision_date, url=h.doc_url, kanoon_id=h.kanoon_id))
-        return {
-            "summary": f"{len(hits)} results for '{query}'",
-            "results": [
-                {"id": h.kanoon_id, "title": h.title, "court": h.court, "date": h.decision_date, "snippet": h.headline[:220]}
-                for h in hits
-            ],
-        }
+        """VerdictIQ's own Supreme Court index first (fast, has FACTS/RATIO passages), Indian Kanoon second."""
+        from app.services.search.case_index_service import CaseIndexUnavailable, case_index_service
+
+        results: list[dict[str, Any]] = []
+        notes: list[str] = []
+        if case_index_service.is_configured():
+            try:
+                for h in await case_index_service.search(query, limit_cases=5):
+                    self.evidence.add(SourceRef(title=h.title, court=h.court, date=h.decision_date, url=h.kanoon_search_url, kanoon_id=f"sc:{h.case_id}"))
+                    ratio = h.passage("ratio") or h.passage("ruling") or (h.passages[0] if h.passages else None)
+                    results.append({"id": f"sc:{h.case_id}", "title": h.title, "court": h.court, "date": h.decision_date,
+                                    "citation": h.citation, "holding_snippet": (ratio.text[:240] if ratio else "")})
+            except CaseIndexUnavailable:
+                notes.append("VerdictIQ index unavailable")
+        if len(results) < 5:
+            try:
+                for h in (await self.kanoon.search(query=query, pagenum=0))[:4]:
+                    self.evidence.add(SourceRef(title=h.title, court=h.court, date=h.decision_date, url=h.doc_url, kanoon_id=h.kanoon_id))
+                    results.append({"id": h.kanoon_id, "title": h.title, "court": h.court, "date": h.decision_date, "snippet": h.headline[:220]})
+            except Exception as exc:  # noqa: BLE001
+                notes.append(f"Indian Kanoon unavailable ({type(exc).__name__})")
+                if not results:
+                    raise
+        return {"summary": f"{len(results)} results for '{query}'" + (f" ({'; '.join(notes)})" if notes else ""), "results": results}
 
     async def _t_read_judgment(self, kanoon_id: str, focus: str = "", **_: Any) -> dict[str, Any]:
+        if str(kanoon_id).startswith("sc:"):
+            from app.services.search.case_index_service import case_index_service
+
+            passages = await case_index_service.fetch_case_passages(str(kanoon_id)[3:])
+            if not passages:
+                return {"summary": f"{kanoon_id} not found", "error": "not found"}
+            known = self.evidence.sources.get(str(kanoon_id))
+            if known is not None:
+                known.read = True
+            return {
+                "summary": f"read {known.title[:60] if known else kanoon_id}",
+                "title": known.title if known else "",
+                "court": known.court if known else "Supreme Court of India",
+                "date": known.date if known else "",
+                "passages": [{"role": ps.chunk_type, "text": ps.text[:550]} for ps in passages[:6]],
+            }
         doc = await self.kanoon.fetch_document(str(kanoon_id))
         terms = set(tokenize(f"{focus} {self.question}"))
         paras = sorted(doc.paragraphs, key=lambda p: len(terms & set(tokenize(p.text))), reverse=True)[:4]

@@ -28,3 +28,16 @@ def test_quote_support_check() -> None:
     source = "The police officers shall not arrest the accused unnecessarily and the magistrate shall not authorise detention casually."
     assert _quote_supported("police officers shall not arrest the accused unnecessarily", source)
     assert not _quote_supported("bail is the rule and jail is the exception in all economic offences", source)
+
+
+def test_reporter_filler_words_do_not_block_match() -> None:
+    js = [_j("SUSHILA AGGARWAL AND OTHERS versus STATE (NCT OF DELHI) AND ANR.")]
+    assert _title_match("Sushila Aggarwal & Ors. v. State (NCT of Delhi) & Anr.", js) is not None
+    assert _title_match("Ors. v. State", js) is None
+
+
+def test_fragment_starting_with_filler_is_not_a_case_name() -> None:
+    from app.services.legal_intel_service import extract_case_names
+
+    names = extract_case_names("In **Sushila Aggarwal & Ors. v. State** the Court held...")
+    assert all(not n.lower().startswith("ors") for n in names)

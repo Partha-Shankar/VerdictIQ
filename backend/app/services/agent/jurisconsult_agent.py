@@ -18,7 +18,7 @@ from app.services.ai import AIRequest, ChatMessage, create_ai_provider
 
 logger = get_logger(__name__)
 
-MAX_STEPS = 4
+MAX_STEPS = 5
 REVISION_STEPS = 2
 
 SYSTEM_PROMPT = """You are VerdictIQ JurisConsult, a research assistant for Indian law.
@@ -58,27 +58,45 @@ def _match(name: str, sources: list[SourceRef]) -> SourceRef | None:
     return hit.ref if hit is not None else None
 
 
+_TOOL_MARKUP = re.compile(r"<tool_call>.*?(</tool_call>|$)|<function=.*?(</function>|$)", re.DOTALL | re.IGNORECASE)
+
+
+def _clean_answer(text: str) -> str:
+    """Remove pseudo tool-call markup some models print instead of calling tools."""
+    return _TOOL_MARKUP.sub("", text or "").strip()
+
+
 async def _loop(ai: Any, runner: ToolRunner, messages: list[ChatMessage], steps: int) -> tuple[str, Any]:
-    """Run model ⇄ tools until the model answers without tool calls (or steps run out)."""
+    """Run model ⇄ tools until the model answers without tool calls (or the tool budget is spent)."""
     resp = None
-    for step in range(steps + 1):
-        allow_tools = step < steps
+    for step in range(steps):
         resp = await ai.generate(
-            AIRequest(
-                messages=messages,
-                tools=runner.specs() if allow_tools else [],
-                temperature=0.15,
-                max_tokens=1800,
-                metadata={"purpose": "jurisconsult_agent"},
-            )
+            AIRequest(messages=messages, tools=runner.specs(), temperature=0.15, max_tokens=1800,
+                      metadata={"purpose": "jurisconsult_agent"})
         )
-        if not resp.tool_calls or not allow_tools:
-            return resp.content, resp
+        if not resp.tool_calls:
+            answer = _clean_answer(resp.content)
+            if answer:
+                return answer, resp
+            break  # model printed tool markup instead of calling tools → force a final answer below
         messages.append(ChatMessage(role="assistant", content=resp.content or None, tool_calls=resp.tool_calls))
         for call in resp.tool_calls[:4]:
             result = await runner.run(call.name, call.parsed_arguments())
             messages.append(ChatMessage(role="tool", tool_call_id=call.id, name=call.name, content=result))
-    return (resp.content if resp else ""), resp
+    # Tool budget spent: answer now from what was retrieved.
+    for _ in range(2):
+        messages.append(ChatMessage(
+            role="user",
+            content="Tool budget reached. Write the final answer NOW from the tool results above. "
+            "Do not call tools or print tool syntax. If the results do not cover something, say so.",
+        ))
+        resp = await ai.generate(
+            AIRequest(messages=messages, temperature=0.15, max_tokens=1800, metadata={"purpose": "jurisconsult_agent"})
+        )
+        answer = _clean_answer(resp.content)
+        if answer:
+            return answer, resp
+    return "I could not complete this answer. Please rephrase or try again.", resp
 
 
 async def run_jurisconsult_agent(

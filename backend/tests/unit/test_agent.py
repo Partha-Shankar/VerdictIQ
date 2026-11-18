@@ -97,6 +97,15 @@ async def test_circuit_breaker_stops_calling_dead_service(monkeypatch, db_sessio
 
 
 @pytest.mark.asyncio
+async def test_printed_tool_markup_is_not_returned_as_answer(monkeypatch, kanoon, db_session) -> None:
+    markup = "<tool_call>\n<function=search_case_law>\n<parameter=query>498A</parameter>\n</function>\n</tool_call>"
+    llm = ScriptedLLM([_text(markup), _text(REAL), _text(REAL)])  # 3rd = verification round (no tool retrieved it)
+    _use(monkeypatch, llm)
+    out = await run_jurisconsult_agent("498A bail?", [], db_session)
+    assert "<tool_call>" not in out["answer"] and out["answer"].startswith("**Arnesh Kumar")
+
+
+@pytest.mark.asyncio
 async def test_greeting_needs_no_tools(monkeypatch, kanoon, db_session) -> None:
     llm = ScriptedLLM([_text("Hello! How can I help with your legal research?")])
     _use(monkeypatch, llm)
