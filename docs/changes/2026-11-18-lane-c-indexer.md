@@ -50,3 +50,10 @@
 - Known gaps / unverified data: none
 - New dependencies needed (Captain adds them): none
 
+### SUBMITTED C-07 — upsert.py + export.py + cli.py: collection sc_judgments_v1 per contract and Parquet side outputs
+- What changed: `indexer/verdictiq_indexer/upsert.py`, `indexer/verdictiq_indexer/export.py`, `indexer/verdictiq_indexer/cli.py`, `indexer/verdictiq_indexer/__main__.py`
+- How to verify: `.\indexer\.venv\Scripts\python.exe -m pytest indexer/tests/test_segment_chunk_upsert.py -v` and `.\indexer\.venv\Scripts\python.exe -m verdictiq_indexer run --years 2020-2021 --limit 200 --qdrant local` → creates collection `sc_judgments_v1` with named vectors `dense` (1024-d, Cosine, `on_disk=True`) and `bm25` (IDF modifier), `int8` scalar quantization (`quantile=0.99`, `always_ram=True`), payload indexes (`year` integer, `chunk_type`/`provisions`/`case_id` keyword), idempotent `uuid5(NAMESPACE_URL, f"{case_id}|{chunk_type}|{chunk_index}")` point IDs, and exports `indexer/output/cases.parquet` and `indexer/output/citation_edges.parquet`.
+- Known gaps / unverified data: none
+- New dependencies needed (Captain adds them): none
+
+
