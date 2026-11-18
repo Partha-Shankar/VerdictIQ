@@ -43,3 +43,10 @@
 - How to verify: `.\indexer\.venv\Scripts\python.exe -m pytest indexer/tests/test_entities.py -v` → `34 passed` (32 provision normalizer variants across all 12 canonical act slugs in `docs/parallel/README.md` §2.1 including CPC Orders/Sections, hyphenated sub-section letters, `u/s`, `r/w`, and eSCR headnote styles, plus precedent citation, judge, bench size, and disposal extraction tests).
 - Known gaps / unverified data: none
 - New dependencies needed (Captain adds them): none
+
+### SUBMITTED C-06 — chunk.py + embed.py: role-aware chunks ≤1500 chars; bge-m3 dense + bm25 sparse
+- What changed: `indexer/verdictiq_indexer/chunk.py`, `indexer/verdictiq_indexer/embed.py`
+- How to verify: `.\indexer\.venv\Scripts\python.exe -c "import numpy as np; from verdictiq_indexer.embed import HybridEmbedder; e = HybridEmbedder(); r = e.embed_hybrid(['Anticipatory bail under Section 438 CrPC in Section 498A IPC FIR']); d = np.array(r.dense[0]); print(d.shape, round(float(np.linalg.norm(d)), 6), len(r.sparse[0].indices))"` → prints `(1024,) 1.0 9` (1024-d L2-normalized `BAAI/bge-m3` dense vector and non-empty `Qdrant/bm25` sparse vector).
+- Known gaps / unverified data: none
+- New dependencies needed (Captain adds them): none
+
