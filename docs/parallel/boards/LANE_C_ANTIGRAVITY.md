@@ -9,14 +9,15 @@ Rules: read `AGENTS.md` §3. Work top to bottom. Submit each task per AGENTS.md 
 ## Phase 3a: Pipeline on a 200-judgment sample, local (spec: "Prompt A deliverables")
 | ID | Task | Status | Validation (Captain runs) |
 |---|---|---|---|
-| C-01 | Scaffold: `indexer/README.md`, Python 3.10 env via `uv`, deps file, `.env.example`, `.gitignore` (output/) | TODO | Setup steps reproduce from a clean shell |
-| C-02 | `download.py`: SC metadata (parquet) + selected years from AWS Open Data, resumable | TODO | `--years 2020-2021 --limit 200` downloads |
-| C-03 | `extract.py`: PDF → clean text | TODO | No page headers/footers in 5 sampled outputs |
-| C-04 | `segment.py`: rhetorical roles → `chunk_type` (OpenNyAI, or the documented fallback; record which) | TODO | FACTS + RATIO found in ≥70% of the sample |
-| C-05 | `entities.py`: provisions (canonical IDs), precedents cited, judges, bench size, disposal; ≥25 normalizer tests | TODO | Tests |
+| C-01 | Scaffold: `indexer/README.md`, Python 3.10 env via `uv`, deps file, `.env.example`, `.gitignore` (output/) | ✅ VALIDATED | Setup steps reproduce from a clean shell |
+| C-02 | `download.py`: SC metadata (parquet) + selected years from AWS Open Data, resumable | ✅ VALIDATED | `--years 2020-2021 --limit 200` downloads |
+| C-03 | `extract.py`: PDF → clean text | ✅ VALIDATED | No page headers/footers in 5 sampled outputs |
+| C-04 | `segment.py`: rhetorical roles → `chunk_type` (OpenNyAI, or the documented fallback; record which) | ✅ VALIDATED (see C-04b) | FACTS + RATIO found in ≥70% of the sample |
+| C-05 | `entities.py`: provisions (canonical IDs), precedents cited, judges, bench size, disposal; ≥25 normalizer tests | ✅ VALIDATED | Tests |
 | C-06 | `chunk.py` + `embed.py`: role-aware chunks ≤1500 chars; bge-m3 dense + bm25 sparse | TODO | Shapes: 1024-d normalized; sparse non-empty |
 | C-07 | `upsert.py` + `export.py`: collection `sc_judgments_v1` **exactly per contract** (int8 quantization, payload indexes, uuid5 ids); `cases.parquet`, `citation_edges.parquet` | TODO | Captain inspects the collection schema in local mode |
 | C-08 | `search_demo.py` (dense + sparse prefetch, RRF) for 3 fact patterns incl. 498A anticipatory bail; commit fixture `indexer/sample/` (≤5 MB, ~20 cases JSONL) | TODO | Top 10 relevant; fixture loads |
+| C-04b | **Ratio precision** (do right after C-08). `ratio` is over-inclusive: the Captain measured 72k of 106k chars labelled ratio in *Arifur Rahman Khan v. DLF*, starting with procedural history ("On 28 September 2018, this Court set aside…"), and *Om Prakash v. Suresh Kumar* ratio starts with a quoted earlier judgment. Fix: (1) passages quoted from other judgments (inside quotation marks or introduced by "held/observed as under:") → `analysis`, never `ratio`; (2) chronology / "this Court set aside / directed" history → `facts`; (3) `ratio` = the court's own conclusions (cues: "we hold", "in our considered view", "we are of the opinion", "accordingly", "the principle is"), typically the final third before the operative order; (4) report the median ratio share over the 200-sample in your log (target ≤ 35% of body chars) + 3 hand-checked examples | TODO | Captain re-samples 3 judgments |
 | C-09 | Tests green (segmenter, normalizer, chunker, id stability) | TODO | `pytest indexer/tests` |
 
 ## Phase 3b: Full build + evaluation (spec: "Prompt B deliverables")
@@ -33,4 +34,4 @@ Rules: read `AGENTS.md` §3. Work top to bottom. Submit each task per AGENTS.md 
 | C-14 | `indexer/client/citations.py`: extract citations from free text (SCC, AIR, SCR, INSC neutral, Kanoon URLs, "X v. Y (year)") and resolve them to `case_id` via `cases.parquet` (exact citation, then fuzzy title + year). Returns `{raw, normalized, case_id or None, confidence}`; ≥30 tests | QUEUED | Feeds the Citation Verifier (A-14) |
 
 ## Captain's validation notes
-*(empty)*
+- 2026-11-18: C-01…C-05 validated (34 tests pass; 200 real SC PDFs downloaded; extraction clean). C-04 meets its stated ≥70% criterion but ratio labels are over-inclusive — follow-up C-04b added after C-08. Great pace — keep going.
