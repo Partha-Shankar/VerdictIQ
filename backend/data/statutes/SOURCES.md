@@ -2,7 +2,7 @@
 
 Retrieved **2026-11-18**. Transformations are in `backend/scripts/seed_statutes.py --build-json`.
 
-Official texts of Indian Acts are **not copyrighted** (government of India). Third-party JSON encodings carry the licences of their repositories. Mapping rows that were **not** checked against the Gazette English text are stored with `verified=false`. **Do not treat unverified rows as legal advice.**
+Official texts of Indian Acts are **not copyrighted** (Government of India). Third-party JSON encodings carry the licences of their repositories. Mapping rows that were **not** checked against the Gazette English text are stored with `verified=false`. **Do not treat unverified rows as legal advice.**
 
 ## Files in this directory
 
@@ -18,13 +18,13 @@ Official texts of Indian Acts are **not copyrighted** (government of India). Thi
 - **Source:** [Yash-Handa/The_Constitution_Of_India](https://github.com/Yash-Handa/The_Constitution_Of_India) `COI.json` (master, MIT licence).
 - **URL:** https://raw.githubusercontent.com/Yash-Handa/The_Constitution_Of_India/master/COI.json
 - **Transformation:** Flatten `ArtNo` / `Name` / `ArtDesc` / `Clauses` / `Explanations`. Article `0` stored as `preamble`. Numbers lowercased (`21a`).
-- **Coverage gap:** This upstream file only contains the Preamble and Articles **1–35** (43 records). It is enough for Article 21. Later articles (e.g. 226, 32 beyond this dump's 32, 368) are **not** in the seed. Do not invent them.
+- **Coverage gap:** This upstream file only contains the Preamble and Articles **1–35** (43 records). It is enough for Article 21. Later articles are **not** in the seed. Do not invent them.
 
 ## IPC, CrPC, IEA, CPC, NI Act
 
 - **Source:** [civictech-India/Indian-Law-Penal-Code-Json](https://github.com/civictech-India/Indian-Law-Penal-Code-Json) (`main`).
   - `ipc.json`, `crpc.json`, `iea.json`, `cpc.json`, `nia.json`
-- **Licence:** check the repository README (civic-tech encoding of public-domain bare acts).
+- **Licence:** civic-tech encoding of public-domain bare acts (see the repository README).
 - **Transformation:** Map `Section`/`section`/`title` + description fields to `{number, heading, text}`. Numbers normalised (`498A` → `498a`).
 - **Caveat:** Civictech text can lag amendments. Treat as a working corpus, not an authenticated bare act.
 
@@ -39,7 +39,7 @@ Official texts of Indian Acts are **not copyrighted** (government of India). Thi
   - https://www.ncrb.gov.in/uploads/SankalanPortal/SectionTableBNSS.html
   - https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBSA.html
 - **Transformation:** Split Gazette body on `^(section no).`; attach NCRB heading when present. Gazette bilingual artefacts and page furniture may remain in some bodies.
-- **India Code bitstream** for BNSS was requested (`indiacode.nic.in/bitstream/123456789/20340/1/bnss,_2023.pdf`) and **failed** (CDN error) on 2026-11-18; Gazette PDF used instead.
+- **India Code bitstream** for BNSS was requested (`indiacode.nic.in/bitstream/.../bnss,_2023.pdf`) and **failed** (CDN error) on 2026-11-18; Gazette PDF used instead.
 
 ## Mapping tables
 

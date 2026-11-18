@@ -15,6 +15,7 @@ from app.api.v1.endpoints.dashboard import router as dashboard_router
 from app.api.v1.endpoints.drafts import router as drafts_router
 from app.api.v1.endpoints.profile import router as profile_router
 from app.api.v1.endpoints.research import router as research_router
+from app.api.v1.endpoints.statutes import router as statutes_router
 
 api_router = APIRouter()
 
@@ -26,4 +27,5 @@ api_router.include_router(profile_router)
 api_router.include_router(analytics_router)
 api_router.include_router(chat_router)
 api_router.include_router(drafts_router)
+api_router.include_router(statutes_router)
 
