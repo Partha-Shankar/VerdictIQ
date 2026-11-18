@@ -2,11 +2,13 @@
 
 Usage:
     python -m verdictiq_indexer run --years 2020-2021 --limit 200 --qdrant local
+    python -m verdictiq_indexer upsert-parquet --qdrant cloud --max-cases 1200   # resumable (C-10)
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 import time
@@ -14,21 +16,30 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from verdictiq_indexer.chunk import chunk_sections
 from verdictiq_indexer.download import download_corpus
 from verdictiq_indexer.embed import HybridEmbedder
-from verdictiq_indexer.entities import extract_case_entities, extract_provisions
+from verdictiq_indexer.entities import extract_case_entities
 from verdictiq_indexer.export import (
     ProcessedCaseRecord,
     export_parquet_side_outputs,
     export_sample_fixture_jsonl,
 )
 from verdictiq_indexer.extract import extract_pdf_text
+from verdictiq_indexer.parquet_upsert import (
+    DEFAULT_BATCH_SIZE,
+    DEFAULT_MAX_CHUNKS_PER_CASE,
+    DEFAULT_UPSERT_BATCH_SIZE,
+    ParquetCaseSource,
+    audit_collection,
+    collection_point_count,
+    prepare_case_records,
+    redact,
+    upsert_from_parquet,
+)
 from verdictiq_indexer.segment import SEGMENTER_BACKEND, segment_judgment
 from verdictiq_indexer.upsert import (
     COLLECTION_NAME,
     PreparedChunkRecord,
-    build_chunk_payload,
     ensure_collection,
     get_qdrant_client,
     upsert_prepared_chunks,
@@ -101,27 +112,9 @@ def run_pipeline(
             self_case_id=meta.case_id,
         )
 
-        chunks = chunk_sections(
-            case_id=meta.case_id,
-            sections=sections,
-            max_chunks_per_case=max_chunks_per_case,
+        prepared_chunks.extend(
+            prepare_case_records(meta, entities, sections, max_chunks_per_case=max_chunks_per_case)
         )
-
-        for ch in chunks:
-            chunk_provs = extract_provisions(ch.text)
-            payload = build_chunk_payload(
-                meta=meta,
-                entities=entities,
-                chunk=ch,
-                chunk_provisions=chunk_provs,
-            )
-            prepared_chunks.append(
-                PreparedChunkRecord(
-                    point_id=ch.point_id,
-                    chunk=ch,
-                    payload=payload,
-                )
-            )
 
         processed_cases.append(
             ProcessedCaseRecord(
@@ -213,7 +206,127 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_p.add_argument("--batch-size", type=int, default=16, help="Dense embedding batch size")
     run_p.add_argument("--recreate", action="store_true", help="Recreate Qdrant collection from scratch")
+
+    up_p = subparsers.add_parser(
+        "upsert-parquet",
+        help="Resumable, checkpointed embed + upsert of output/cases.parquet into Qdrant (C-10).",
+    )
+    up_p.add_argument("--parquet", type=str, default=None, help="Path to cases.parquet (default output/cases.parquet)")
+    up_p.add_argument(
+        "--qdrant",
+        type=str,
+        choices=["local", "cloud", "memory"],
+        default="cloud",
+        help="Qdrant target (cloud reads QDRANT_URL / QDRANT_API_KEY from indexer/.env)",
+    )
+    up_p.add_argument("--collection", type=str, default=COLLECTION_NAME)
+    up_p.add_argument(
+        "--checkpoint",
+        type=str,
+        default=None,
+        help="Checkpoint JSON (default output/upsert_checkpoint.json)",
+    )
+    up_p.add_argument(
+        "--start-case",
+        type=int,
+        default=None,
+        help="Position in the de-duplicated case list to start from (default: resume from checkpoint)",
+    )
+    up_p.add_argument("--max-cases", type=int, default=None, help="Process at most this many cases in this run")
+    up_p.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Texts per embed+upsert batch")
+    up_p.add_argument(
+        "--max-chunks-per-case",
+        type=int,
+        default=DEFAULT_MAX_CHUNKS_PER_CASE,
+        help="Role-prioritised chunk cap per case (0 for unlimited)",
+    )
+    up_p.add_argument("--dense-batch-size", type=int, default=16, help="fastembed dense batch size")
+    up_p.add_argument(
+        "--upsert-batch-size",
+        type=int,
+        default=DEFAULT_UPSERT_BATCH_SIZE,
+        help="Points per Qdrant upsert request",
+    )
+    up_p.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Ignore the existing checkpoint and start a new one (ids are stable, so this only re-uploads)",
+    )
+
+    au_p = subparsers.add_parser(
+        "audit-collection",
+        help="Compare the Qdrant collection with the parquet build (missing / stale / extra points).",
+    )
+    au_p.add_argument("--parquet", type=str, default=None)
+    au_p.add_argument("--qdrant", type=str, choices=["local", "cloud", "memory"], default="cloud")
+    au_p.add_argument("--collection", type=str, default=COLLECTION_NAME)
+    au_p.add_argument("--max-chunks-per-case", type=int, default=DEFAULT_MAX_CHUNKS_PER_CASE)
+    au_p.add_argument(
+        "--delete-stale",
+        action="store_true",
+        help="Delete points whose case_id is in the parquet but whose id the current build does not produce",
+    )
     return parser
+
+
+def run_audit_collection(args: argparse.Namespace) -> dict[str, object]:
+    """`audit-collection` subcommand: report missing / stale / extra points (optionally delete stale)."""
+    load_dotenv(INDEXER_ROOT / ".env")
+    out_dir = INDEXER_ROOT / "output"
+    parquet_path = Path(args.parquet) if args.parquet else out_dir / "cases.parquet"
+    max_chunks = None if args.max_chunks_per_case <= 0 else args.max_chunks_per_case
+    client = get_qdrant_client(mode=args.qdrant, local_path=out_dir / "qdrant")
+    try:
+        try:
+            report = audit_collection(
+                client,
+                ParquetCaseSource(parquet_path),
+                collection_name=args.collection,
+                max_chunks_per_case=max_chunks,
+                delete_stale=args.delete_stale,
+            )
+        except Exception as exc:
+            raise RuntimeError(f"audit-collection failed: {type(exc).__name__}: {redact(exc)[:500]}") from None
+        report["qdrant_point_count"] = collection_point_count(client, args.collection)
+    finally:
+        client.close()
+    print(json.dumps({k: v for k, v in report.items() if k != "deleted_point_ids"}, indent=2))
+    return report
+
+
+def run_upsert_parquet(args: argparse.Namespace) -> dict[str, object]:
+    """`upsert-parquet` subcommand: checkpointed upload of cases.parquet; prints the Qdrant point count."""
+    load_dotenv(INDEXER_ROOT / ".env")
+    out_dir = INDEXER_ROOT / "output"
+    parquet_path = Path(args.parquet) if args.parquet else out_dir / "cases.parquet"
+    checkpoint_path = Path(args.checkpoint) if args.checkpoint else out_dir / "upsert_checkpoint.json"
+    max_chunks = None if args.max_chunks_per_case <= 0 else args.max_chunks_per_case
+
+    client = get_qdrant_client(mode=args.qdrant, local_path=out_dir / "qdrant")
+    try:
+        try:
+            summary = upsert_from_parquet(
+                parquet_path,
+                client,
+                checkpoint_path,
+                collection_name=args.collection,
+                start_case=args.start_case,
+                max_cases=args.max_cases,
+                resume=not args.no_resume,
+                batch_size=args.batch_size,
+                max_chunks_per_case=max_chunks,
+                dense_batch_size=args.dense_batch_size,
+                upsert_batch_size=args.upsert_batch_size,
+            )
+        except Exception as exc:
+            # Never let a client/HTTP error message leak QDRANT_URL / QDRANT_API_KEY.
+            raise RuntimeError(f"upsert-parquet failed: {type(exc).__name__}: {redact(exc)[:500]}") from None
+        summary["qdrant_point_count"] = collection_point_count(client, args.collection)
+    finally:
+        client.close()
+    print(json.dumps(summary, indent=2))
+    print(f"Qdrant point count ({args.collection}): {summary['qdrant_point_count']}")
+    return summary
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -221,12 +334,22 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
+    # httpx logs every request URL at INFO, which would print the Qdrant Cloud host.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     args_list = list(argv) if argv is not None else sys.argv[1:]
     if not args_list or args_list[0].startswith("-"):
         args_list = ["run", *args_list]
 
     parser = build_parser()
     args = parser.parse_args(args_list)
+
+    if args.command == "upsert-parquet":
+        run_upsert_parquet(args)
+        return 0
+    if args.command == "audit-collection":
+        run_audit_collection(args)
+        return 0
 
     limit_val = None if (args.limit is not None and args.limit <= 0) else args.limit
     max_chunks_val = (
