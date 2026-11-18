@@ -26,4 +26,11 @@
 - Known gaps / unverified data: none
 - New dependencies needed (Captain adds them): none
 
+### SUBMITTED C-03 — extract.py: PDF → clean text with PyMuPDF
+- What changed: `indexer/verdictiq_indexer/extract.py`
+- How to verify: `.\indexer\.venv\Scripts\python.exe -c "from pathlib import Path; from verdictiq_indexer.extract import extract_pdf_text; pdfs = sorted(Path('indexer/output/raw/pdfs').rglob('*.pdf'))[:5]; print([any('SUPREME COURT REPORTS' in ln for ln in extract_pdf_text(p).splitlines()) for p in pdfs])"` → prints `[False, False, False, False, False]` (zero page headers/footers or SCR margin letters in sampled outputs).
+- Known gaps / unverified data: none
+- New dependencies needed (Captain adds them): none
+
+
 
