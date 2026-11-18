@@ -1,4 +1,5 @@
 ---
+import { APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
 import Badge from '../components/ui/Badge.astro';
 import Button from '../components/ui/Button.astro';
@@ -34,7 +35,7 @@ const breadcrumbItems = [
       </div>
 
       <div class="flex flex-wrap justify-center gap-4">
-        <Button href="/register" variant="primary">Get Started Now</Button>
+        <Button href={APP_REGISTER_URL} variant="primary">Get Started Now</Button>
         <Button href="/contact" variant="outline">Contact Us</Button>
       </div>
     </div>

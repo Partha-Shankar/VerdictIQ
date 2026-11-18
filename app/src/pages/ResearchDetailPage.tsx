@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -353,7 +353,18 @@ export function ResearchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'judgments' | 'heatmap' | 'ragChat' | 'network' | 'adverse' | 'compare'>('judgments');
+  // Active tab lives in the URL (?tab=…) so Back/Forward move between tabs and tab links can be shared.
+  type ResearchTab = 'judgments' | 'heatmap' | 'ragChat' | 'network' | 'adverse' | 'compare';
+  const TABS: ResearchTab[] = ['judgments', 'heatmap', 'ragChat', 'network', 'adverse', 'compare'];
+  const [tabParams, setTabParams] = useSearchParams();
+  const tabParam = tabParams.get('tab') as ResearchTab | null;
+  const activeTab: ResearchTab = tabParam && TABS.includes(tabParam) ? tabParam : 'judgments';
+  const setActiveTab = (tab: ResearchTab) => {
+    const next = new URLSearchParams(tabParams);
+    if (tab === 'judgments') next.delete('tab');
+    else next.set('tab', tab);
+    setTabParams(next);
+  };
   const [isMemoOpen, setIsMemoOpen] = useState(false);
 
   const { data: session, isLoading, error } = useQuery({

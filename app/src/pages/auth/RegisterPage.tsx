@@ -10,7 +10,9 @@ import { registerSchema, type RegisterFormValues } from '@/lib/utils/schemas';
 import { extractApiError } from '@/lib/api/client';
 import { PRACTICE_AREA_LABELS } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { useReturnTo } from '@/components/auth/GuestOnly';
 import { Logo } from '@/components/shared/Logo';
+import { PORTAL_URL } from '@/lib/portal';
 
 const highlights = [
   'Access all Supreme Court + High Court judgments',
@@ -34,6 +36,8 @@ export function RegisterPage() {
     resolver: zodResolver(registerSchema),
   });
 
+  const returnTo = useReturnTo();
+
   const onSubmit = async (values: RegisterFormValues) => {
     try {
       await registerUser({
@@ -45,7 +49,7 @@ export function RegisterPage() {
         practiceArea: values.practiceArea,
       });
       toast.success('Account created! Welcome to LawAssist.ai.');
-      navigate('/dashboard', { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (err) {
       const msg = extractApiError(err);
       setError('root', { message: msg });
@@ -114,6 +118,9 @@ export function RegisterPage() {
       >
         <div className="w-full max-w-md py-8">
 
+          <a href={PORTAL_URL} className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-variant hover:text-primary mb-6">
+            <span aria-hidden="true">←</span> VerdictIQ home
+          </a>
           <div className="mb-8 lg:hidden">
             <Logo size="sm" />
           </div>
@@ -281,11 +288,11 @@ export function RegisterPage() {
               />
               <span className="text-xs text-on-surface-variant leading-relaxed">
                 I agree to LawAssist.ai's{' '}
-                <a href="/terms" className="text-primary hover:underline" target="_blank" rel="noreferrer">
+                <a href={`${PORTAL_URL}/terms`} className="text-primary hover:underline" target="_blank" rel="noreferrer">
                   Terms of Service
                 </a>{' '}
                 and{' '}
-                <a href="/privacy" className="text-primary hover:underline" target="_blank" rel="noreferrer">
+                <a href={`${PORTAL_URL}/privacy`} className="text-primary hover:underline" target="_blank" rel="noreferrer">
                   Privacy Policy
                 </a>
                 . My case data will never be used to train shared models.
@@ -310,7 +317,7 @@ export function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-on-surface-variant">
             Already have an account?{' '}
-            <Link to="/auth/login" className="text-primary font-semibold hover:underline">
+            <Link to={returnTo !== "/dashboard" ? `/login?from=${encodeURIComponent(returnTo)}` : "/login"} className="text-primary font-semibold hover:underline">
               Sign in
             </Link>
           </p>

@@ -1,4 +1,5 @@
 ---
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../../config/app';
 import Logo from '../icons/Logo.astro';
 
 interface NavLink {
@@ -65,14 +66,14 @@ const currentPath = Astro.url.pathname;
           Research Lab
         </a>
         <a
-          href="/login"
+          href={APP_LOGIN_URL}
           class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-on-surface bg-surface-container/70 hover:bg-surface-container hover:text-primary transition-all duration-200 rounded-xl border border-surface-container-high/80 hover:border-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-xs hover:shadow-sm"
           title="Sign in to your VerdictIQ account"
         >
           Sign In
         </a>
         <a
-          href="/register"
+          href={APP_REGISTER_URL}
           class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-on-primary bg-primary rounded-xl
             hover:bg-primary-hover active:scale-[0.98]
             transition-all duration-200 shadow-[0_2px_8px_rgba(0,80,203,0.22)]
@@ -133,13 +134,13 @@ const currentPath = Astro.url.pathname;
       </a>
       <div class="pt-2 mt-2 border-t border-surface-container flex flex-col gap-2">
         <a
-          href="/login"
+          href={APP_LOGIN_URL}
           class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-surface bg-surface-container hover:bg-surface-container-high rounded-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           Sign In (Existing Members)
         </a>
         <a
-          href="/register"
+          href={APP_REGISTER_URL}
           class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-primary bg-primary rounded-xl hover:bg-primary-hover transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           Get Started Now

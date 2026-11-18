@@ -7,6 +7,7 @@ import { PageLoader } from '@/components/shared/PageLoader';
 // ── Auth pages (eagerly loaded — small, critical path) ─────── //
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { GuestOnly } from '@/components/auth/GuestOnly';
 
 // ── App pages (lazily loaded per route) ───────────────────── //
 const DashboardPage     = lazy(() => import('@/pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -23,18 +24,21 @@ const LegalDraftPage    = lazy(() => import('@/pages/LegalDraftPage').then(m => 
 const VerifyPage        = lazy(() => import('@/pages/VerifyPage'));
 const BnsConverterPage  = lazy(() => import('@/pages/BnsConverterPage'));
 const StatutesPage      = lazy(() => import('@/pages/StatutesPage'));
+const NotFoundPage      = lazy(() => import('@/pages/NotFoundPage'));
 
 export function AppRouter() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* ── Public auth routes ──────────────────────────────── */}
-        <Route path="/auth/login"    element={<LoginPage />} />
-        <Route path="/login"         element={<LoginPage />} />
-        <Route path="/signin"        element={<LoginPage />} />
-        <Route path="/auth/register" element={<RegisterPage />} />
-        <Route path="/register"      element={<RegisterPage />} />
-        <Route path="/signup"        element={<RegisterPage />} />
+        <Route element={<GuestOnly />}>
+          <Route path="/login"         element={<LoginPage />} />
+          <Route path="/register"      element={<RegisterPage />} />
+          <Route path="/auth/login"    element={<Navigate to="/login" replace />} />
+          <Route path="/signin"        element={<Navigate to="/login" replace />} />
+          <Route path="/auth/register" element={<Navigate to="/register" replace />} />
+          <Route path="/signup"        element={<Navigate to="/register" replace />} />
+        </Route>
 
         {/* ── Protected routes ────────────────────────────────── */}
         <Route element={<AuthGuard />}>
@@ -62,7 +66,7 @@ export function AppRouter() {
         </Route>
 
         {/* ── Catch-all ───────────────────────────────────────── */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

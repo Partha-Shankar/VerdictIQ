@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useEffect, useState } from 'react';
 import { authApi } from '@/lib/api/auth.api';
 import { tokenStore } from '@/lib/api/client';
 import { queryClient } from '@/lib/query/queryClient';
+import { clearSessionState } from '@/lib/hooks/useSessionState';
 import type { LoginPayload, RegisterPayload, User } from '@/types';
 
 interface AuthContextValue {
@@ -23,31 +24,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true); // true until initial auth check done
 
-  // ── Bootstrap: attempt silent token refresh on mount ──────── //
+  // ── Bootstrap: restore the session from the HTTP-only refresh cookie ── //
+  // No short timeout: a free-tier backend can take ~30-50 s to wake up, and giving up early
+  // would log a valid user out on every page refresh. A 401 means "no session".
   useEffect(() => {
+    let cancelled = false;
     const bootstrap = async () => {
       try {
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Auth check timeout')), 2500)
-        );
-        const authPromise = (async () => {
-          const { accessToken } = await authApi.refresh();
-          tokenStore.set(accessToken);
-          const me = await authApi.me();
-          return me;
-        })();
-
-        const me = (await Promise.race([authPromise, timeoutPromise])) as User;
-        setUser(me);
+        const { accessToken } = await authApi.refresh();
+        tokenStore.set(accessToken);
+        const me = await authApi.me();
+        if (!cancelled) setUser(me);
       } catch {
-        // No valid session or timeout — user stays unauthenticated
         tokenStore.clear();
-        setUser(null);
+        if (!cancelled) setUser(null);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
     void bootstrap();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = useCallback(async (payload: LoginPayload) => {
@@ -71,9 +69,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       tokenStore.clear();
       setUser(null);
-      // Clear all cached query data on logout
+      // Clear all cached query data and this tab's saved drafts/chat on logout
       queryClient.clear();
-      window.location.href = '/login';
+      clearSessionState('vq.');
+      // replace(): the Back button must not return to a protected page after logout
+      window.location.replace('/login');
     }
   }, []);
 

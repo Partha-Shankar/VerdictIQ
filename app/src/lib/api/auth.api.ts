@@ -1,14 +1,17 @@
 import { apiClient } from './client';
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '@/types';
 
+/** Auth calls may hit a sleeping free-tier backend (cold start ~30-50 s): allow time instead of failing. */
+const AUTH_TIMEOUT_MS = 60_000;
+
 export const authApi = {
   login: async (payload: LoginPayload): Promise<AuthResponse> => {
-    const { data } = await apiClient.post<AuthResponse>('/auth/login', payload);
+    const { data } = await apiClient.post<AuthResponse>('/auth/login', payload, { timeout: AUTH_TIMEOUT_MS });
     return data;
   },
 
   register: async (payload: Omit<RegisterPayload, 'confirmPassword' | 'terms'>): Promise<AuthResponse> => {
-    const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
+    const { data } = await apiClient.post<AuthResponse>('/auth/register', payload, { timeout: AUTH_TIMEOUT_MS });
     return data;
   },
 
@@ -17,12 +20,12 @@ export const authApi = {
   },
 
   refresh: async (): Promise<{ accessToken: string }> => {
-    const { data } = await apiClient.post<{ accessToken: string }>('/auth/refresh');
+    const { data } = await apiClient.post<{ accessToken: string }>('/auth/refresh', undefined, { timeout: AUTH_TIMEOUT_MS });
     return data;
   },
 
   me: async (): Promise<User> => {
-    const { data } = await apiClient.get<User>('/auth/me');
+    const { data } = await apiClient.get<User>('/auth/me', { timeout: AUTH_TIMEOUT_MS });
     return data;
   },
 };

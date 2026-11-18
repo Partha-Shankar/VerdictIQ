@@ -10,6 +10,8 @@ import { loginSchema, type LoginFormValues } from '@/lib/utils/schemas';
 import { extractApiError } from '@/lib/api/client';
 import { cn } from '@/lib/utils/cn';
 import { Logo } from '@/components/shared/Logo';
+import { useReturnTo } from '@/components/auth/GuestOnly';
+import { PORTAL_URL } from '@/lib/portal';
 
 const features = [
   { icon: Zap,      text: 'AI research in minutes, not hours' },
@@ -22,7 +24,8 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/dashboard';
+  const from = useReturnTo();
+  const sessionExpired = new URLSearchParams(location.search).get('session') === 'expired';
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -104,6 +107,9 @@ export function LoginPage() {
         <div className="w-full max-w-md">
 
           {/* Mobile logo */}
+          <a href={PORTAL_URL} className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-variant hover:text-primary mb-6">
+            <span aria-hidden="true">←</span> VerdictIQ home
+          </a>
           <div className="mb-8 lg:hidden">
             <Logo size="sm" />
           </div>
@@ -118,6 +124,11 @@ export function LoginPage() {
             <p className="text-sm text-on-surface-variant">
               Enter your credentials to access your workspace.
             </p>
+            {sessionExpired && (
+              <p role="status" className="mt-3 text-xs rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2">
+                Your session expired. Please sign in again — you'll return to where you were.
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
@@ -161,13 +172,9 @@ export function LoginPage() {
                 <label htmlFor="password" className="block text-sm font-medium text-on-surface">
                   Password
                 </label>
-                <Link
-                  to="#"
-                  className="text-xs text-primary hover:underline font-medium"
-                  tabIndex={0}
-                >
-                  Forgot password?
-                </Link>
+                <span className="text-[11px] text-on-surface-variant" title="Password reset by email is not available in this academic deployment">
+                  Forgot password? Ask your project admin to reset it.
+                </span>
               </div>
               <div className="relative">
                 <input
@@ -228,7 +235,7 @@ export function LoginPage() {
 
           <p className="mt-6 text-center text-sm text-on-surface-variant">
             New to VerdictIQ?{' '}
-            <Link to="/auth/register" className="text-primary font-semibold hover:underline">
+            <Link to={from !== "/dashboard" ? `/register?from=${encodeURIComponent(from)}` : "/register"} className="text-primary font-semibold hover:underline">
               Create an account
             </Link>
           </p>

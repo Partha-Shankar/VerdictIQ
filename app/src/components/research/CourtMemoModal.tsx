@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { chatApi, type CourtMemoResponse } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
 import { describeApiError } from '@/lib/utils/apiError';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface CourtMemoModalProps {
   sessionId: string;
@@ -75,6 +76,8 @@ export function CourtMemoModal({
   const handlePrint = () => {
     window.print();
   };
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 

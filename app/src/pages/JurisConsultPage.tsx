@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useSessionState } from '@/lib/hooks/useSessionState';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -51,15 +52,25 @@ interface ExtendedChatMessage extends ChatMessage {
 }
 
 export function JurisConsultPage() {
-  const [searchParams] = useSearchParams();
-  const urlSessionId = searchParams.get('sessionId') || '';
-  const urlPrecedentId = searchParams.get('precedentId') || '';
+  // The research case / precedent in focus live in the URL (shareable, survives Back/Forward and reload);
+  // changing them replaces the history entry so the Back button still leaves the page.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedSessionId = searchParams.get('sessionId') || '';
+  const selectedPrecedentId = searchParams.get('precedentId') || '';
+  const setFocus = (sessionId: string, precedentId: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (sessionId) next.set('sessionId', sessionId);
+    else next.delete('sessionId');
+    if (precedentId) next.set('precedentId', precedentId);
+    else next.delete('precedentId');
+    setSearchParams(next, { replace: true });
+  };
+  const setSelectedPrecedentId = (id: string) => setFocus(selectedSessionId, id);
 
-  const [messages, setMessages] = useState<ExtendedChatMessage[]>([]);
+  // The conversation is kept for this browser tab, so visiting a judgment and coming back keeps it.
+  const [messages, setMessages] = useSessionState<ExtendedChatMessage[]>('vq.consult.messages', []);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedSessionId, setSelectedSessionId] = useState<string>(urlSessionId);
-  const [selectedPrecedentId, setSelectedPrecedentId] = useState<string>(urlPrecedentId);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -98,16 +109,6 @@ export function JurisConsultPage() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, isLoading]);
-
-  // Sync from URL params
-  useEffect(() => {
-    if (urlSessionId && urlSessionId !== selectedSessionId) {
-      setSelectedSessionId(urlSessionId);
-    }
-    if (urlPrecedentId && urlPrecedentId !== selectedPrecedentId) {
-      setSelectedPrecedentId(urlPrecedentId);
-    }
-  }, [urlSessionId, urlPrecedentId]);
 
   const handleSend = async (customPrompt?: string) => {
     const text = (customPrompt || input).trim();
@@ -241,10 +242,7 @@ export function JurisConsultPage() {
             <span className="font-semibold text-on-surface-variant hidden sm:inline">Research Case:</span>
             <select
               value={selectedSessionId}
-              onChange={(e) => {
-                setSelectedSessionId(e.target.value);
-                setSelectedPrecedentId('');
-              }}
+              onChange={(e) => setFocus(e.target.value, '')}
               className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-xs font-medium text-on-surface outline-none focus:border-primary max-w-[200px] truncate"
             >
               <option value="">Global Indian Law Mode</option>

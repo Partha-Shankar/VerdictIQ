@@ -1,4 +1,5 @@
 ---
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
 import Badge from '../components/ui/Badge.astro';
 import Button from '../components/ui/Button.astro';
@@ -27,11 +28,11 @@ import Button from '../components/ui/Button.astro';
         </span>
       </h1>
       <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto mb-10">
-        Discover the workflow powering VerdictIQ. We combine self-hosted open-source LLMs with real-time statutory indexes to retrieve precedents with absolute precision.
+        Discover the workflow powering VerdictIQ. We combine our own Supreme Court case index, a statute database with IPC↔BNS mappings and open-weight language models — and we verify citations before showing them.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
-        <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
-        <Button href="/login" variant="outline" size="lg">Sign In</Button>
+        <Button href={APP_REGISTER_URL} variant="primary" size="lg">Get Started Now</Button>
+        <Button href={APP_LOGIN_URL} variant="outline" size="lg">Sign In</Button>
       </div>
     </div>
   </section>
@@ -64,7 +65,7 @@ import Button from '../components/ui/Button.astro';
           </div>
 
           <p class="text-on-surface-variant leading-relaxed relative z-10 max-w-lg">
-            Paste case facts or upload plain text pleadings. Our self-hosted Qwen/Llama models autonomously extract case types, core legal issues, central Acts, and sections to map search parameters instantly.
+            Paste case facts or upload plain text pleadings. A language model extracts the case type, legal issues, Acts and sections from your facts; each section is then grounded against our statute database (with IPC↔BNS mapping) before it is used for search.
           </p>
 
           <!-- Mockup: extraction results -->
@@ -91,8 +92,8 @@ import Button from '../components/ui/Button.astro';
           </div>
 
           <div class="flex items-center justify-between relative z-10 pt-4 border-t border-surface-container">
-            <span class="text-xs text-outline font-medium">Underlying Model: Self-hosted Open Source LLM</span>
-            <a href="/register" class="text-sm font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="text-xs text-outline font-medium">Models: open-weight LLMs (gpt-oss, Qwen) via Groq</span>
+            <a href={APP_REGISTER_URL} class="text-sm font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary">
               Get Started Now
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
@@ -269,8 +270,8 @@ import Button from '../components/ui/Button.astro';
       </h2>
       <p class="text-on-surface-variant mb-8 leading-relaxed">VerdictIQ is live and fully functional. Register your account and start discovering Supreme Court and High Court precedents in seconds.</p>
       <div class="flex flex-wrap justify-center gap-4">
-        <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
-        <Button href="/login" variant="outline" size="lg">Sign In</Button>
+        <Button href={APP_REGISTER_URL} variant="primary" size="lg">Get Started Now</Button>
+        <Button href={APP_LOGIN_URL} variant="outline" size="lg">Sign In</Button>
       </div>
     </div>
   </section>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
@@ -18,11 +18,14 @@ import { describeApiError } from '@/lib/utils/apiError';
 import { Markdown } from '@/components/shared/Markdown';
 import { AgentEvidence } from '@/components/chat/AgentEvidence';
 import type { AgentCitation } from '@/lib/api/chat.api';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 type CopilotMessage = ChatMessage & { citations?: AgentCitation[]; unverifiedCitations?: string[] };
 
 export function FloatingCopilot() {
   const [isOpen, setIsOpen] = useState(false);
+  const closeCopilot = useCallback(() => setIsOpen(false), []);
+  useEscapeKey(isOpen, closeCopilot);
   const [messages, setMessages] = useState<CopilotMessage[]>([
     {
       role: 'assistant',

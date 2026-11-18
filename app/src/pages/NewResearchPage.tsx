@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useCallback, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -24,7 +24,7 @@ const PROGRESS_STEPS = [
   { key: 'understanding', label: 'Understanding your case' },
   { key: 'extracting',    label: 'Extracting legal issues' },
   { key: 'querying',      label: 'Generating search query' },
-  { key: 'searching',     label: 'Searching Indian Kanoon' },
+  { key: 'searching',     label: 'Searching case index & Indian Kanoon' },
   { key: 'retrieving',    label: 'Retrieving judgments' },
   { key: 'ranking',       label: 'Ranking precedents' },
   { key: 'summarizing',   label: 'Generating AI summaries' },
@@ -344,8 +344,10 @@ function JudgmentCard({ judgment, sessionId }: { judgment: Judgment; sessionId: 
     setBookmarking(true);
     try {
       if (judgment.bookmarked) {
-        // We don't have bookmarkId here — navigate to bookmarks to remove
-        navigate('/bookmarks');
+        // Removing needs the bookmark record, which lives on the Bookmarks page — offer it, don't force it.
+        toast('Already in your bookmarks', {
+          action: { label: 'Open bookmarks', onClick: () => navigate('/bookmarks') },
+        });
       } else {
         await bookmarksApi.add({ sessionId, judgmentId: judgment.id });
         toast.success('Judgment bookmarked');
@@ -478,9 +480,38 @@ function JudgmentCard({ judgment, sessionId }: { judgment: Judgment; sessionId: 
 
 // ── NEW RESEARCH PAGE ──────────────────────────────────────── //
 
+const FACTS_DRAFT_KEY = 'vq.research.factsDraft';
+function readFactsDraft(): string {
+  try {
+    return sessionStorage.getItem(FACTS_DRAFT_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+function writeFactsDraft(value: string): void {
+  try {
+    if (value) sessionStorage.setItem(FACTS_DRAFT_KEY, value);
+    else sessionStorage.removeItem(FACTS_DRAFT_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export function NewResearchPage() {
   const navigate = useNavigate();
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  // The running/finished session lives in the URL (?session=…), so leaving the page and coming
+  // back with the browser's Back button restores the progress or results instead of a blank form.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sessionId = searchParams.get('session');
+  const setSessionId = useCallback(
+    (id: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      if (id) next.set('session', id);
+      else next.delete('session');
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [inputMode, setInputMode] = useState<'text' | 'pdf'>('text');
 
@@ -502,9 +533,14 @@ export function NewResearchPage() {
     formState: { errors },
   } = useForm<CaseFactsFormValues>({
     resolver: zodResolver(caseFactsSchema),
+    defaultValues: { caseFacts: readFactsDraft() },
   });
 
   const caseFacts = watch('caseFacts') ?? '';
+  // Keep the typed facts for this browser tab so navigating away doesn't lose them.
+  useEffect(() => {
+    writeFactsDraft(caseFacts);
+  }, [caseFacts]);
   const isProcessing = !!sessionId && !isComplete && !sseError;
 
   const onSubmitText = async (values: CaseFactsFormValues) => {
@@ -529,7 +565,8 @@ export function NewResearchPage() {
   };
 
   const handleClear = () => {
-    resetForm();
+    resetForm({ caseFacts: '' });
+    writeFactsDraft('');
     setPdfFile(null);
     setSessionId(null);
     reset();

@@ -99,6 +99,9 @@ cloudflare
 openrouter
 qdrantkey
 neonapikey
+renderkey
+renderkey.txt
+cloudflarekey
 
 # fastembed ONNX model cache
 .fastembed_cache/

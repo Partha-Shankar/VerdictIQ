@@ -1,4 +1,5 @@
 ---
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
 import Badge from '../components/ui/Badge.astro';
 import Button from '../components/ui/Button.astro';
@@ -161,7 +162,7 @@ const aiOutputExample = {
 
           <!-- Top Precedent Summary -->
           <div class="pt-4 border-t border-surface-container">
-            <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Top Ranked Precedent (96% Match)</span>
+            <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Top ranked precedent (illustrative example)</span>
             <div class="bg-primary/5 rounded-2xl p-5 border border-primary/10">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span class="font-display font-bold text-sm text-on-surface">{aiOutputExample.topPrecedent.name}</span>
@@ -188,8 +189,8 @@ const aiOutputExample = {
         VerdictIQ is fully launched and operational. Create your account and start researching Supreme Court and High Court judgments today.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
-        <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
-        <Button href="/login" variant="outline" size="lg">Sign In</Button>
+        <Button href={APP_REGISTER_URL} variant="primary" size="lg">Get Started Now</Button>
+        <Button href={APP_LOGIN_URL} variant="outline" size="lg">Sign In</Button>
       </div>
     </div>
   </section>

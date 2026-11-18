@@ -1,4 +1,5 @@
 ---
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
 import Card from '../components/ui/Card.astro';
 import Button from '../components/ui/Button.astro';
@@ -63,9 +64,9 @@ const breadcrumbItems = [
           <h3 class="font-display font-semibold text-lg text-on-surface mb-6">Our Operating Principles</h3>
           <div class="space-y-6">
             {[
-              { title: 'Exclusively Indian Focus', desc: 'Every model parameter and prompt is calibrated for the Indian Constitution, Central Acts, State Acts, and High Court jurisdictions.' },
-              { title: 'Zero Data Leakage', desc: 'Advocate briefs and uploaded filings are processed in a zero-retention environment. We do not train models on your proprietary work.' },
-              { title: 'Factual Grounding', desc: 'No AI hallucinations. Every insight and precedent matched is linked directly back to its official citation on Indian Kanoon.' },
+              { title: 'Exclusively Indian Focus', desc: 'Built for Indian law: a Supreme Court case index, the Constitution and the old and new criminal codes (IPC/BNS, CrPC/BNSS, IEA/BSA).' },
+              { title: 'Plain About Data', desc: 'Facts you submit go to a hosted model API to generate answers, and your research is saved to your account until you delete it. We never train models on what you submit.' },
+              { title: 'Factual Grounding', desc: 'Answers cite only judgments VerdictIQ actually retrieved; case names it cannot verify are flagged, and when AI is unavailable it says so instead of inventing an answer.' },
             ].map(({ title, desc }) => (
               <div class="flex gap-4">
                 <div class="w-1.5 h-12 bg-primary rounded-sm shrink-0"></div>
@@ -132,8 +133,8 @@ const breadcrumbItems = [
         VerdictIQ is fully launched and live. Create your account, choose your research plan, and instantly query Supreme Court and High Court precedents.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
-        <Button href="/register" variant="primary" size="lg">Get Started Now</Button>
-        <Button href="/login" variant="outline" size="lg">Sign In to Account</Button>
+        <Button href={APP_REGISTER_URL} variant="primary" size="lg">Get Started Now</Button>
+        <Button href={APP_LOGIN_URL} variant="outline" size="lg">Sign In to Account</Button>
       </div>
     </div>
   </section>

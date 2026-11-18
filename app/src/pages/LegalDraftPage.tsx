@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSessionState, clearSessionState } from '@/lib/hooks/useSessionState';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -26,26 +27,29 @@ import { cn } from '@/lib/utils/cn';
 import { toast } from 'sonner';
 import { describeApiError } from '@/lib/utils/apiError';
 
+const EXAMPLE = {
+  court: 'IN THE HIGH COURT OF DELHI AT NEW DELHI',
+  petitioner: 'e.g. Ramesh Sharma, S/o …, aged about 42 years, R/o …',
+  respondent: 'e.g. State (NCT of Delhi) through SHO, P.S. …',
+  caseFacts: 'e.g. The applicant is named in an FIR under Sections 420/406 IPC arising out of a commercial dispute over delayed software delivery; all records are documentary; no custodial interrogation is needed…',
+  firDetails: 'e.g. FIR No. …/2026, P.S. …',
+  statutorySections: 'e.g. Section 438 CrPC, Section 420 IPC, Article 21',
+};
+
 export function LegalDraftPage() {
   const [searchParams] = useSearchParams();
   const initialSessionId = searchParams.get('sessionId') || '';
 
   // ── States ───────────────────────────────────────────────────────────── //
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('anticipatory_bail');
-  const [court, setCourt] = useState<string>('IN THE HIGH COURT OF JUDICATURE AT NEW DELHI');
-  const [petitioner, setPetitioner] = useState<string>(
-    'Ramesh Sharma, S/o Late Shri K.L. Sharma, Aged about 42 years, R/o C-45, Vasant Kunj, New Delhi - 110070'
-  );
-  const [respondent, setRespondent] = useState<string>(
-    'State (NCT of Delhi) Through Sho P.S. Vasant Kunj & Anr.'
-  );
-  const [caseFacts, setCaseFacts] = useState<string>(
-    'The Applicant is a reputable professional with unblemished antecedents who has been falsely named in FIR No. 102/2026 registered under Sections 420/406/34 IPC (corresponding to Sections 318(4)/316(2)/3(5) BNS). The dispute stems purely from an alleged delay in software delivery under a commercial consultancy contract. No custodial interrogation is warranted as all email correspondences and payment receipts are matters of record. The Applicant is ready and willing to join investigation.'
-  );
-  const [firDetails, setFirDetails] = useState<string>('FIR No. 102/2026, P.S. Vasant Kunj (South-West Delhi)');
-  const [statutorySections, setStatutorySections] = useState<string>(
-    'Section 438 CrPC / Section 482 BNSS 2023, Section 420 IPC / 318 BNS, Article 21 Constitution of India'
-  );
+  // Form + draft persist for the browser session (Back/Forward or visiting another page must not lose work).
+  // No fictional client data is pre-filled: the example is shown as placeholders and via "Use example".
+  const [selectedTemplate, setSelectedTemplate] = useSessionState<string>('vq.draft.template', 'anticipatory_bail');
+  const [court, setCourt] = useSessionState<string>('vq.draft.court', '');
+  const [petitioner, setPetitioner] = useSessionState<string>('vq.draft.petitioner', '');
+  const [respondent, setRespondent] = useSessionState<string>('vq.draft.respondent', '');
+  const [caseFacts, setCaseFacts] = useSessionState<string>('vq.draft.facts', '');
+  const [firDetails, setFirDetails] = useSessionState<string>('vq.draft.fir', '');
+  const [statutorySections, setStatutorySections] = useSessionState<string>('vq.draft.sections', '');
   const [sessionId, setSessionId] = useState<string>(initialSessionId);
   // No invented advocate details: left blank (the draft prints "______" for anything not supplied).
   const [advocateName, setAdvocateName] = useState<string>('');
@@ -56,8 +60,22 @@ export function LegalDraftPage() {
   // Generation & Editing States
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
-  const [draft, setDraft] = useState<DraftModel | null>(null);
+  const [draft, setDraft] = useSessionState<DraftModel | null>('vq.draft.result', null);
   const [viewMode, setViewMode] = useState<'editor' | 'preview'>('editor');
+
+  const loadExample = () => {
+    setCourt(EXAMPLE.court);
+    setPetitioner(EXAMPLE.petitioner);
+    setRespondent(EXAMPLE.respondent);
+    setCaseFacts(EXAMPLE.caseFacts);
+    setFirDetails(EXAMPLE.firDetails);
+    setStatutorySections(EXAMPLE.statutorySections);
+  };
+  const startOver = () => {
+    clearSessionState('vq.draft.');
+    setCourt(''); setPetitioner(''); setRespondent(''); setCaseFacts(''); setFirDetails(''); setStatutorySections('');
+    setDraft(null);
+  };
   const [copied, setCopied] = useState<boolean>(false);
   const [activeAccordion, setActiveAccordion] = useState<string>('grounds');
 
@@ -94,11 +112,14 @@ export function LegalDraftPage() {
       }
       {
         // Sections identified from the user's own facts (not from the precedents' issues).
-        const detectedSections = (sessionDetail.aiAnalysis?.relevantSections ?? [])
-          .slice(0, 4)
-          .join(', ');
-        if (detectedSections) {
-          setStatutorySections((prev) => (prev.trim() ? `${prev}, ${detectedSections}` : detectedSections));
+        const detected = (sessionDetail.aiAnalysis?.relevantSections ?? []).slice(0, 4);
+        if (detected.length) {
+          // Merge without duplicates (the form persists across visits, so this effect can run again).
+          setStatutorySections((prev) => {
+            const have = prev.split(',').map((x) => x.trim()).filter(Boolean);
+            const merged = [...have, ...detected.filter((d) => !have.some((h) => h.toLowerCase() === d.toLowerCase()))];
+            return merged.join(', ');
+          });
         }
       }
     }
@@ -275,6 +296,10 @@ ${draft.advocateAddress}
               1
             </span>
             <h2 className="text-lg font-bold text-on-surface">Select Pleading Type & Enter Case Details</h2>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={loadExample} className="text-xs text-primary underline">Use example</button>
+              <button type="button" onClick={startOver} className="text-xs text-on-surface-variant underline">Clear form</button>
+            </div>
           </div>
 
           {/* Optional Session Import */}

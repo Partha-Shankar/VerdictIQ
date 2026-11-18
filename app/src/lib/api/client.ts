@@ -84,8 +84,12 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         tokenStore.clear();
-        // Redirect to login — refresh cookie is invalid/expired
-        window.location.href = '/login?session=expired';
+        // Session expired: go to login, remember where the user was, and don't leave the
+        // protected page in history (replace) so Back doesn't bounce them around.
+        const here = window.location.pathname + window.location.search;
+        if (!/^\/(auth\/)?(login|signin)/.test(window.location.pathname)) {
+          window.location.replace(`/login?session=expired&from=${encodeURIComponent(here)}`);
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

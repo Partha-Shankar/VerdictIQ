@@ -10,7 +10,7 @@ const breadcrumbItems = [
 
 <Layout
   title="Privacy Policy — Our Data Commitments"
-  description="Read how VerdictIQ handles advocate query details, secure document parsing, and account metadata."
+  description="What data VerdictIQ stores, which services receive it, and how to delete it."
   breadcrumbItems={breadcrumbItems}
 >
 
@@ -22,35 +22,35 @@ const breadcrumbItems = [
       </h1>
       
       <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
-        <p class="text-sm"><strong>Last Updated: July 2026</strong></p>
-        
+        <p class="text-sm"><strong>Last updated: November 2026</strong></p>
+
         <p>
-          At VerdictIQ, data privacy is integral to the services we provide to legal advocates. We operate a secure, zero-retention platform configured for Indian legal research and parameter extraction.
+          VerdictIQ is an academic major project for Indian legal research. This page explains, plainly, what data it handles and where that data goes.
         </p>
 
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Information We Process</h2>
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Information we store</h2>
         <p>
-          In Phase 1, we process user-submitted text facts and (optionally) petition uploads to identify legal issues and statutory references. This extraction uses localized model containers and transient storage.
+          Your name, email address and a bcrypt hash of your password; the research sessions you create (case facts, uploaded petition text and file, analysis, retrieved judgments, scores); bookmarks and notes; chat history; and basic request logs used to monitor errors and usage.
         </p>
 
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. Zero Retention Protocol</h2>
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. Services that receive your data</h2>
         <p>
-          Queries and documents processed by our models are cached temporarily to run similarity checks and summaries. Once the session ends or is deleted by the advocate, all parsed text blocks are removed from our storage systems.
+          To generate analysis, summaries, drafts and answers, the facts you submit are sent to a hosted language-model API (Groq; other OpenAI-compatible providers may be used as fallbacks). Search terms are sent to our Qdrant Cloud case index and to the Indian Kanoon API for live case-law search. Data is stored in Neon (Postgres) and the app is hosted on Render and Cloudflare. Each provider handles data under its own terms. Please use anonymised facts and do not submit confidential client information.
         </p>
 
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. No Training on Client Secrets</h2>
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. No training on your data</h2>
         <p>
-          We do not use client documents, litigation briefs, legal notices, or queries to train, tune, or refine our models. All fine-tuning is performed on publicly accessible Indian Supreme Court and High Court judgments.
+          VerdictIQ does not train or fine-tune any model on what you submit. The case index is built only from publicly available Supreme Court judgments.
         </p>
 
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">4. Third-Party Integrations</h2>
+        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">4. Deleting your data</h2>
         <p>
-          Our platform sends structured keyword queries to the Indian Kanoon API to retrieve citations. We do not transmit your raw brief text or client names to external search providers.
+          You can delete any research session, or clear all sessions, from History in the app. To have your account removed entirely, contact us at the address below.
         </p>
 
         <h2 class="font-display font-semibold text-lg text-on-surface pt-4">5. Inquiries</h2>
         <p>
-          For privacy audits or details about database encryption, reach out to us at <a href="mailto:parthashankaer21@gmail.com" class="text-primary hover:underline font-medium">parthashankaer21@gmail.com</a>.
+          For any privacy question or deletion request, write to <a href="mailto:parthashankaer21@gmail.com" class="text-primary hover:underline font-medium">parthashankaer21@gmail.com</a>.
         </p>
       </div>
     </div>

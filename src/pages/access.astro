@@ -1,4 +1,5 @@
 ---
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
 import Button from '../components/ui/Button.astro';
 
@@ -36,8 +37,8 @@ const sources = [
         VerdictIQ is a college major project. Every feature is available without charge for study, research and evaluation.
       </p>
       <div class="mt-8 flex justify-center gap-3">
-        <Button href="/register" variant="primary" size="md">Create an account</Button>
-        <Button href="/login" variant="outline" size="md">Sign in</Button>
+        <Button href={APP_REGISTER_URL} variant="primary" size="md">Create an account</Button>
+        <Button href={APP_LOGIN_URL} variant="outline" size="md">Sign in</Button>
       </div>
     </div>
   </section>

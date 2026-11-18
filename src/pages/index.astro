@@ -1,4 +1,5 @@
 ---
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
 import Badge from '../components/ui/Badge.astro';
 import Card from '../components/ui/Card.astro';
@@ -36,15 +37,15 @@ const faqItems = [
   },
   {
     question: 'How are judgments ranked?',
-    answer: 'Judgments are retrieved using key statutory parameters extracted from your facts. Our self-hosted open-source LLM then analyzes the retrieved texts and re-ranks them by fact and issue similarity, placing the most relevant precedents at the top.',
+    answer: 'Your facts are searched against our own index of Supreme Court judgments (meaning-based and keyword search combined), with live Indian Kanoon search as a supplement. Each precedent then gets a measured 5-dimension score — factual, statutory, procedural, relief and ratio similarity — and the most similar appear first. The app shows how every score was computed.',
   },
   {
     question: 'What is Section 18 of RERA?',
     answer: 'Section 18 of the Real Estate (Regulation and Development) Act, 2016, outlines the homebuyer\'s right to claim a refund and interest from a developer in case of delayed possession of a property.',
   },
   {
-    question: 'Which open-source models does VerdictIQ use?',
-    answer: 'We deploy self-hosted open-source models like Llama 3.3 70B and Llama 3.1 8B in private, isolated containers to guarantee data privacy and prevent third-party leaks.',
+    question: 'Which AI models does VerdictIQ use?',
+    answer: 'Open-weight language models (such as gpt-oss and Qwen) served through the Groq API, with other OpenAI-compatible providers as fallbacks. Because these are hosted APIs, the facts you submit are sent to the provider — use anonymised facts. Search embeddings (BAAI/bge-small-en-v1.5) run on our own server. If no model is available, VerdictIQ tells you so instead of showing a made-up answer.',
   },
   {
     question: 'Can I use this for Section 138 Negotiable Instruments Act cases?',
@@ -222,7 +223,7 @@ const practiceAreas = [
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 reveal-on-scroll" style="transition-delay: 180ms;">
           <!-- Primary CTA -->
           <a
-            href="/register"
+            href={APP_REGISTER_URL}
             class="group inline-flex items-center gap-3.5 bg-primary text-on-primary rounded-xl py-3.5 px-6
               shadow-[0_4px_16px_rgba(0,80,203,0.25)]
               hover:shadow-[0_8px_28px_rgba(0,80,203,0.38)]
@@ -268,13 +269,8 @@ const practiceAreas = [
           </div>
           <div class="h-2 w-3/4 bg-surface-container-highest rounded-sm mb-2"></div>
           <div class="h-2 w-1/2 bg-surface-container-highest rounded-sm mb-4"></div>
-          <div class="text-sm font-semibold text-on-surface">Section 18 RERA Mapped</div>
-          <div class="mt-2 flex items-center gap-1.5">
-            <div class="h-1.5 flex-1 rounded-sm bg-surface-container-highest">
-              <div class="h-full w-[98%] rounded-sm bg-primary"></div>
-            </div>
-            <span class="text-[10px] text-primary font-bold">98%</span>
-          </div>
+          <div class="text-sm font-semibold text-on-surface">IPC 420 → BNS 318(4)</div>
+          <div class="mt-2 text-[10px] text-primary font-bold">Mapped from the NCRB comparative table</div>
         </div>
 
         <!-- Citation graph card (bottom right, float-medium) -->
@@ -666,17 +662,17 @@ const practiceAreas = [
 
       <div class="reveal-on-scroll">
         <h2 id="security-heading" class="font-display font-bold text-white mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
-          Private Container Security
+          Honest about your data
         </h2>
         <p class="text-surface-dim text-lg leading-relaxed mb-10">
-          We implement secure data partitions. Your client fact sheets and dockets are processed inside zero-retention model environments, never stored or shared with training loops.
+          VerdictIQ is an academic project. Facts you submit are sent to a hosted model API to generate answers, and your research is saved to your account so you can return to it. Use anonymised facts, and delete sessions whenever you like.
         </p>
 
         <div class="space-y-4">
           {[
-            { icon: 'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z', title: 'Zero-Retention Architecture', desc: 'Queries are processed in RAM memory and deleted immediately after search.' },
-            { icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', title: 'AES-256 Storage Encryption', desc: 'Temporary docket indexes are encrypted using secure AES-256 standards.' },
-            { icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', title: 'Secure Authentication & Cloudflare', desc: 'Routing through Cloudflare firewall keeps all sessions secure from ddos.' },
+            { icon: 'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z', title: 'You control your history', desc: 'Delete any research session, or clear them all, from History in the app.' },
+            { icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', title: 'Secure sign-in', desc: 'Passwords stored only as bcrypt hashes; refresh token in an HttpOnly cookie.' },
+            { icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', title: 'No training on your data', desc: 'Nothing you submit is used to train or fine-tune any model.' },
           ].map(({ icon, title, desc }) => (
             <div class="flex items-start gap-4 border border-white/10 p-5 rounded-2xl hover:border-white/20 transition-colors">
               <div class="bg-white/10 p-2.5 rounded-xl shrink-0">
@@ -822,13 +818,13 @@ const practiceAreas = [
             VerdictIQ is fully launched. Sign in or register now to start analyzing case facts and retrieving precedents.
           </p>
           <div class="flex flex-col sm:flex-row items-center gap-4">
-            <Button href="/register" variant="primary" size="lg">
+            <Button href={APP_REGISTER_URL} variant="primary" size="lg">
               Get Started Now
               <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
               </svg>
             </Button>
-            <Button href="/login" variant="ghost" size="lg">
+            <Button href={APP_LOGIN_URL} variant="ghost" size="lg">
               Sign In
             </Button>
           </div>
