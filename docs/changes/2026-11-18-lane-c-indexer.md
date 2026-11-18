@@ -26,13 +26,6 @@
 - Known gaps / unverified data: none
 - New dependencies needed (Captain adds them): none
 
-### SUBMITTED C-04 — segment.py: rhetorical roles → chunk_type (documented heuristic fallback)
-- What changed: `indexer/verdictiq_indexer/segment.py`
-- How to verify: `.\indexer\.venv\Scripts\python.exe -c "import json; from pathlib import Path; from verdictiq_indexer.extract import extract_pdf_text; from verdictiq_indexer.segment import segment_judgment, SEGMENTER_BACKEND; m = json.loads(Path('indexer/output/raw/manifest.json').read_text(encoding='utf-8'))[:50]; both = sum({'facts','ratio'}.issubset({s.chunk_type for s in segment_judgment(extract_pdf_text(x['pdf_path']), x.get('headnote_text',''))}) for x in m); print(SEGMENTER_BACKEND, f'{both}/50')"` → prints `heuristic_fallback 50/50` (100% FACTS + RATIO coverage, exceeding the ≥70% threshold). Recorded path: `heuristic_fallback` (heading + discourse marker + positional state machine) because OpenNyAI pins `spacy==3.2.4` which lacks compatible binary wheels alongside modern `qdrant-client`/`fastembed`.
-- Known gaps / unverified data: none
-- New dependencies needed (Captain adds them): none
-
-
 ### SUBMITTED C-03 — extract.py: PDF → clean text with PyMuPDF
 - What changed: `indexer/verdictiq_indexer/extract.py`
 - How to verify: `.\indexer\.venv\Scripts\python.exe -c "from pathlib import Path; from verdictiq_indexer.extract import extract_pdf_text; pdfs = sorted(Path('indexer/output/raw/pdfs').rglob('*.pdf'))[:5]; print([any('SUPREME COURT REPORTS' in ln for ln in extract_pdf_text(p).splitlines()) for p in pdfs])"` → prints `[False, False, False, False, False]` (zero page headers/footers or SCR margin letters in sampled outputs).
@@ -45,6 +38,8 @@
 - Known gaps / unverified data: none
 - New dependencies needed (Captain adds them): none
 
-
-
-
+### SUBMITTED C-05 — entities.py: provisions (canonical IDs), precedents cited, judges, bench size, disposal; ≥25 normalizer tests
+- What changed: `indexer/verdictiq_indexer/entities.py`, `indexer/tests/test_entities.py`
+- How to verify: `.\indexer\.venv\Scripts\python.exe -m pytest indexer/tests/test_entities.py -v` → `34 passed` (32 provision normalizer variants across all 12 canonical act slugs in `docs/parallel/README.md` §2.1 including CPC Orders/Sections, hyphenated sub-section letters, `u/s`, `r/w`, and eSCR headnote styles, plus precedent citation, judge, bench size, and disposal extraction tests).
+- Known gaps / unverified data: none
+- New dependencies needed (Captain adds them): none
