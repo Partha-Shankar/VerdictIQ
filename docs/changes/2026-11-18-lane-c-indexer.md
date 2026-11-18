@@ -1,0 +1,22 @@
+# 2026-11-18 — Lane C (Antigravity): Offline Supreme Court Corpus Indexer & Hybrid Case Index
+
+## Prompts Received
+1. > "You are working on VerdictIQ in this folder (git worktree, branch v3/indexer). Read AGENTS.md, docs/REVISED_MASTER_PLAN.md, docs/parallel/README.md and docs/parallel/ANTIGRAVITY_TASK.md. Execute ONLY the "Prompt A deliverables" section: the offline indexer pipeline on a 200-judgment Supreme Court sample, using Qdrant local mode. Create files only under indexer/, plus your change log at docs/changes/2026-11-18-lane-c-indexer.md. Never touch backend/ or app/. Follow the Qdrant collection contract in docs/parallel/README.md §2.3 exactly: collection name, named vectors, payload fields and provision ID format. Use a separate Python 3.10 environment created with uv for the OpenNyAI models. If OpenNyAI can't be installed, use the documented fallback and record which path you used. Get the tests passing, show the hybrid search demo results for the 498A anticipatory-bail facts, make small commits, and push branch v3/indexer to origin (never lawassist, never main). End with a summary."
+2. > "read agents.md and do your task which is assigned to you"
+
+## Context & Governance Alignment
+- Working exclusively in git worktree `C:\Users\ParthaShankar\Projects\VerdictIQ-antigravity` on branch `v3/indexer`.
+- Reading live coordination files and task board from `C:\Users\ParthaShankar\Projects\LawAssist-clone\docs\parallel\`.
+- Creating/editing files strictly under `indexer/**` and `docs/changes/2026-11-18-lane-c-indexer.md` (plus `docs/EVALUATION.md` when reaching evaluation). Never touching `backend/` or `app/`.
+- Following `docs/parallel/README.md` §2.1 (canonical act slugs & provision IDs) and §2.3 (Qdrant collection `sc_judgments_v1` contract) to the letter.
+
+---
+
+## Work Log & Task Submissions
+
+### SUBMITTED C-01 — Scaffold: indexer README, Python 3.10 env via uv, deps file, .env.example, .gitignore
+- What changed: `indexer/README.md`, `indexer/pyproject.toml`, `indexer/.env.example`, `indexer/.gitignore`, `indexer/verdictiq_indexer/__init__.py`
+- How to verify: `python -m uv venv indexer/.venv --python 3.10` and `python -m uv pip install --python indexer/.venv/Scripts/python.exe -e "indexer[dev]"` → installs cleanly on Python 3.10.22; `indexer/.venv/Scripts/python.exe -c "import verdictiq_indexer; print(verdictiq_indexer.__version__)"` prints `0.3.0`.
+- Known gaps / unverified data: OpenNyAI (`spacy==3.2.4`) has binary wheel conflicts with modern `qdrant-client`/`fastembed`/`sentence-transformers` on Windows, so the pipeline supports optional OpenNyAI runtime detection and defaults to the documented heading/keyword rhetorical-role segmenter + canonical regex entity extractor fallback.
+- New dependencies needed (Captain adds them): none (isolated in `indexer/pyproject.toml` for the offline Python 3.10 environment).
+

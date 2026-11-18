@@ -1,0 +1,10 @@
+# Indexer outputs and local environments
+output/
+.venv/
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
