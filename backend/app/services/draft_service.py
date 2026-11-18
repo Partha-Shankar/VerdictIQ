@@ -26,6 +26,7 @@ from app.schemas.draft import (
 from app.services.ai.base import AIRequest
 from app.services.ai.exceptions import AISchemaParseError
 from app.services.ai.factory import create_ai_provider
+from app.services.statutes.dual_citation import dual_cite
 
 logger = get_logger(__name__)
 
@@ -124,6 +125,7 @@ class DraftService:
         self,
         payload: DraftGenerateRequest,
         session: ResearchSession | None = None,
+        db: Any = None,
     ) -> DraftModel:
         """Generate a complete, structured legal draft based on case facts and precedents."""
         draft_id = f"draft_{uuid.uuid4().hex[:10]}"
@@ -187,7 +189,9 @@ class DraftService:
             synopsis=str(ai_json.get("synopsis", "")),
             chronology=chronology_items,
             facts=[str(f) for f in (ai_json.get("facts") or [payload.caseFacts])],
-            statutoryProvisions=[str(s) for s in (ai_json.get("statutoryProvisions") or payload.statutorySections)],
+            statutoryProvisions=await dual_cite(
+                [str(s) for s in (ai_json.get("statutoryProvisions") or payload.statutorySections)], db
+            ),
             precedentsCited=self._vet_precedents(ai_json.get("precedentsCited") or [], session_judgments),
             grounds=grounds,
             interimPrayer=ai_json.get("interimPrayer") if payload.interimReliefNeeded else None,

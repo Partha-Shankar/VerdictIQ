@@ -162,6 +162,10 @@ class Settings(BaseSettings):
     qdrant_url: str = ""
     qdrant_api_key: str = ""
     case_index_collection: str = "sc_judgments_v1"
+    # Dense (semantic) query embeddings in-process. Set CASE_INDEX_DENSE=false to run BM25-only on tiny instances.
+    case_index_dense: bool = True
+    # Where fastembed stores the ONNX models; render.yaml pre-downloads them here at build time.
+    fastembed_cache_dir: str = ".fastembed_cache"
 
     # ── Indian Kanoon ─────────────────────────────────────── #
     indian_kanoon_api_key: str = Field(default="placeholder_key", min_length=1)

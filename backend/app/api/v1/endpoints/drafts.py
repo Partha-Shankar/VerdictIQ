@@ -61,7 +61,7 @@ async def generate_draft_endpoint(
             user_id=current_user.id,
         )
 
-    return await draft_service.generate_draft(payload=payload, session=session)
+    return await draft_service.generate_draft(payload=payload, session=session, db=db)
 
 
 @router.post(

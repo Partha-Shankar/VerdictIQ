@@ -4,8 +4,10 @@ services:
     name: verdictiq-backend
     plan: free
     env: python
+    region: singapore            # same region as the Neon database
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    # Pre-download the ONNX embedding models into the app folder so queries never wait for a download.
+    buildCommand: pip install -r requirements.txt && python -c "from fastembed import TextEmbedding, SparseTextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir='.fastembed_cache'); SparseTextEmbedding('Qdrant/bm25', cache_dir='.fastembed_cache')"
     startCommand: python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
@@ -23,6 +25,14 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: CASE_INDEX_DENSE
+        value: "true"               # set "false" if the 512 MB instance runs out of memory (BM25-only search)
+      - key: FASTEMBED_CACHE_DIR
+        value: .fastembed_cache
       - key: CORS_ORIGINS
         value: https://verdictiq.pages.dev,https://verdictiq-app.pages.dev
       - key: ALLOWED_HOSTS

@@ -61,3 +61,14 @@ async def test_transition_endpoint_converts_and_grounds(client: AsyncClient, aut
     assert body["converted_sections"][0]["to"] == ["BNSS 482"]
     assert "Section 438 CrPC (now Section 482 BNSS)" in body["dual_citation_text"]
     assert body["warnings"]
+
+
+@pytest.mark.asyncio
+async def test_dual_citation_helper(db_session: AsyncSession, statutes: None) -> None:
+    from app.services.statutes.dual_citation import dual_cite
+
+    out = await dual_cite(["Section 438 CrPC", "Section 482 BNSS", "Section 438 CrPC / 482 BNSS", "Article 21"], db_session)
+    assert out[0] == "Section 438 CrPC (now Section 482 BNSS)"
+    assert out[1] == "Section 482 BNSS (formerly Section 438 CrPC)"
+    assert out[2] == "Section 438 CrPC / 482 BNSS"  # already dual — untouched
+    assert out[3] == "Article 21"

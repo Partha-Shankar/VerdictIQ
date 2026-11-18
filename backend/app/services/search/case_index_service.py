@@ -65,10 +65,13 @@ class CaseHit:
 
 @lru_cache(maxsize=1)
 def _dense_model() -> Any | None:
+    if not settings.case_index_dense:
+        logger.info("Dense case-index embeddings disabled (CASE_INDEX_DENSE=false); using BM25 only")
+        return None
     try:
         from fastembed import TextEmbedding
 
-        return TextEmbedding(model_name=DENSE_MODEL, threads=2)
+        return TextEmbedding(model_name=DENSE_MODEL, threads=2, cache_dir=settings.fastembed_cache_dir)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Dense model unavailable; case index will use BM25 only", error=str(exc)[:200])
         return None
@@ -78,7 +81,7 @@ def _dense_model() -> Any | None:
 def _sparse_model() -> Any:
     from fastembed import SparseTextEmbedding
 
-    return SparseTextEmbedding(model_name=SPARSE_MODEL)
+    return SparseTextEmbedding(model_name=SPARSE_MODEL, cache_dir=settings.fastembed_cache_dir)
 
 
 @lru_cache(maxsize=1)
