@@ -431,3 +431,48 @@ async def chat_with_session_precedents_endpoint(
         db=db,
     )
 
+
+# ── Research insights: citation network, adverse precedents, comparison ── #
+async def _owned_session(db: AsyncSession, session_id: str, user: User) -> ResearchSession:
+    session = await ResearchSession.get_by_id_and_user(db, session_id=session_id, user_id=user.id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Research session '{session_id}' not found")
+    return session
+
+
+@router.get("/{sessionId}/citation-network", summary="Authorities cited by the retrieved precedents")
+async def citation_network_endpoint(
+    sessionId: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.services.verification.insights import citation_network
+
+    return await citation_network(await _owned_session(db, sessionId, current_user))
+
+
+@router.get("/{sessionId}/adverse-precedents", summary="Similar cases where comparable relief was refused")
+async def adverse_precedents_endpoint(
+    sessionId: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.services.verification.insights import adverse_precedents
+
+    return await adverse_precedents(await _owned_session(db, sessionId, current_user))
+
+
+@router.post("/{sessionId}/compare", summary="Compare 2-3 retrieved precedents side by side")
+async def compare_endpoint(
+    sessionId: str,
+    payload: dict[str, Any],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.services.verification.insights import compare_judgments
+
+    ids = [str(x) for x in (payload.get("judgmentIds") or [])]
+    result = await compare_judgments(await _owned_session(db, sessionId, current_user), ids)
+    if "error" in result:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=result["error"])
+    return result

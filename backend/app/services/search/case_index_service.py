@@ -188,4 +188,23 @@ class CaseIndexService:
         return await asyncio.to_thread(_scroll)
 
 
+async def fetch_case_meta(case_id: str) -> dict[str, Any] | None:
+    """Case-level payload (title, citation, disposal, provisions, precedents_cited) for one case."""
+    if not CaseIndexService().is_configured():
+        raise CaseIndexUnavailable("Case index (Qdrant) is not configured")
+
+    def _one() -> dict[str, Any] | None:
+        from qdrant_client import models
+
+        points, _ = _client().scroll(
+            collection_name=settings.case_index_collection,
+            scroll_filter=models.Filter(must=[models.FieldCondition(key="case_id", match=models.MatchValue(value=case_id))]),
+            limit=1,
+            with_payload=True,
+        )
+        return dict(points[0].payload) if points else None
+
+    return await asyncio.to_thread(_one)
+
+
 case_index_service = CaseIndexService()

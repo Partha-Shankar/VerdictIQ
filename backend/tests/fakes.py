@@ -40,6 +40,12 @@ FAKE_RESPONSES: dict[str, Any] = {
         "precedentsDistinguished": [],
         "prayer": "Grant anticipatory bail.",
     },
+    "compare_judgments": {
+        "commonGround": "Both concern arrest and bail in 498A cases.",
+        "differences": [{"aspect": "stage", "notes": {}}],
+        "strongest": {"id": "", "reason": "not clear"},
+    },
+    "adverse_precedent": {"againstRelief": True, "outcome": "Bail refused.", "howToDistinguish": ["Different facts"], "confidence": "low"},
     "legal_draft": {
         "courtHeader": "IN THE HIGH COURT OF DELHI AT NEW DELHI",
         "caseNumber": "BAIL APPLICATION NO. ______ OF 2026",
