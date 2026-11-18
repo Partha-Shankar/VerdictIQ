@@ -32,8 +32,7 @@ from app.schemas.session import (
 from app.services.storage import get_pdf_parser_service, get_storage_service
 from app.services.storage.pdf_parser import PdfParserService
 from app.services.storage.r2_storage import StorageService
-from app.workers.celery_app import is_broker_reachable
-from app.workers.tasks import process_research_pipeline_task
+from app.services import research_pipeline
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/research", tags=["Research"])
@@ -72,14 +71,7 @@ async def create_text_research(
     await db.commit()
     await db.refresh(session)
 
-    if is_broker_reachable():
-        try:
-            process_research_pipeline_task.apply_async(args=[session.id], retry=False)
-        except Exception as exc:
-            logger.warning("Could not enqueue Celery task", error=str(exc))
-
-    from app.workers.tasks import run_async_pipeline
-    asyncio.create_task(run_async_pipeline(session.id))
+    research_pipeline.launch(session.id)
 
     return {"sessionId": session.id}
 
@@ -141,14 +133,7 @@ async def create_pdf_research(
     await db.commit()
     await db.refresh(session)
 
-    if is_broker_reachable():
-        try:
-            process_research_pipeline_task.apply_async(args=[session.id], retry=False)
-        except Exception as exc:
-            logger.warning("Could not enqueue Celery task", error=str(exc))
-
-    from app.workers.tasks import run_async_pipeline
-    asyncio.create_task(run_async_pipeline(session.id))
+    research_pipeline.launch(session.id)
 
     return {"sessionId": session.id}
 
@@ -315,41 +300,33 @@ async def stream_research_progress(
         )
 
     async def event_generator() -> AsyncGenerator[dict[str, str], None]:
-        from redis.asyncio import Redis
+        """Stream status changes by polling the session row (no Redis required)."""
+        from app.db.session import AsyncSessionLocal
+        from app.services.research_pipeline import STAGE_PROGRESS, TERMINAL
 
-        redis = Redis.from_url(settings.redis_url, decode_responses=True)
-        pubsub = redis.pubsub()
-        channel = f"lawassist:events:{sessionId}"
-
-        await pubsub.subscribe(channel)
-
+        last_status: str | None = None
         try:
-            while True:
-                message = await pubsub.get_message(
-                    ignore_subscribe_messages=True,
-                    timeout=1.0,
-                )
-                if message and message.get("type") == "message":
-                    payload = json.loads(message["data"])
-                    event_type = payload.get("event", "progress")
-                    event_data = payload.get("data", {})
-
-                    yield {
-                        "event": event_type,
-                        "data": json.dumps(event_data),
-                    }
-
-                    if event_type in ["complete", "error"]:
-                        break
-
-                await asyncio.sleep(0.5)
-
+            for _ in range(600):  # ~10 minutes max
+                async with AsyncSessionLocal() as poll_db:
+                    row = await ResearchSession.get_by_id(poll_db, session_id=sessionId)
+                if row is None:
+                    yield {"event": "error", "data": json.dumps({"message": "Session not found"})}
+                    break
+                current = str(getattr(row.status, "value", row.status))
+                if current != last_status:
+                    last_status = current
+                    if current == "complete":
+                        yield {"event": "complete", "data": json.dumps({"sessionId": sessionId, "judgmentCount": row.judgment_count})}
+                    elif current == "error":
+                        yield {"event": "error", "data": json.dumps({"message": row.error_message or "Research failed"})}
+                    else:
+                        progress, message = STAGE_PROGRESS.get(current, (50, "Processing..."))
+                        yield {"event": "progress", "data": json.dumps({"status": current, "message": message, "progress": progress})}
+                if current in TERMINAL:
+                    break
+                await asyncio.sleep(1.0)
         except asyncio.CancelledError:
             logger.info("Client disconnected from SSE stream", session_id=sessionId)
-        finally:
-            await pubsub.unsubscribe(channel)
-            await pubsub.aclose()
-            await redis.aclose()
 
     return EventSourceResponse(event_generator())
 

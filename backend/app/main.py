@@ -26,7 +26,6 @@ from slowapi.util import get_remote_address
 
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
-from app.core.redis import close_redis, init_redis
 from app.db.session import engine
 from app.middleware.request_id import RequestIDMiddleware
 
@@ -34,11 +33,7 @@ logger = get_logger(__name__)
 
 
 # ── Rate limiter (shared across all endpoints) ───────────── #
-_storage_uri = (
-    settings.redis_url
-    if (settings.is_production and settings.redis_url.startswith(("redis://", "rediss://")) and "localhost" not in settings.redis_url)
-    else "memory://"
-)
+_storage_uri = "memory://"  # single Render instance; no Redis in v3
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[settings.rate_limit_default],
@@ -69,16 +64,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as exc:
         logger.warning("Database initialization failed", error=str(exc))
 
-    # Initialize Redis connection pool
+    # Sessions left mid-pipeline by a restart/spin-down can never finish: mark them honestly.
     try:
-        await init_redis()
+        from app.services.research_pipeline import mark_interrupted_sessions
+
+        interrupted = await mark_interrupted_sessions()
+        if interrupted:
+            logger.warning("Marked interrupted research sessions as error", count=interrupted)
     except Exception as exc:
-        logger.warning("Redis initialization failed", error=str(exc))
+        logger.warning("Could not reconcile interrupted sessions", error=str(exc))
 
     yield  # Application runs here
 
     logger.info("VerdictIQ backend shutting down")
-    await close_redis()
 
 
 # ── Application factory ───────────────────────────────────── #
@@ -141,6 +139,39 @@ def create_app() -> FastAPI:
             )
         return response
 
+    # ── AI unavailable → honest 503 (never a fabricated answer) ── #
+    from app.services.ai.exceptions import AIException, AIUnavailableError
+
+    def _cors_headers(request: Request) -> dict[str, str]:
+        origin = request.headers.get("origin")
+        return {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true"} if origin else {}
+
+    @app.exception_handler(AIUnavailableError)
+    async def ai_unavailable_handler(request: Request, exc: AIUnavailableError) -> JSONResponse:
+        logger.warning("AI unavailable", path=request.url.path, attempts=exc.attempts)
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "code": "AI_UNAVAILABLE",
+                "message": "The AI service is temporarily unavailable, so no answer was generated. Please try again shortly.",
+                "detail": "AI_UNAVAILABLE",
+            },
+            headers={**_cors_headers(request), "Retry-After": "30"},
+        )
+
+    @app.exception_handler(AIException)
+    async def ai_error_handler(request: Request, exc: AIException) -> JSONResponse:
+        logger.warning("AI error", path=request.url.path, error=str(exc))
+        return JSONResponse(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            content={
+                "code": "AI_ERROR",
+                "message": "The AI model returned an unusable response. Please retry.",
+                "detail": "AI_ERROR",
+            },
+            headers=_cors_headers(request),
+        )
+
     # ── Global exception handler ──────────────────────────── #
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -186,9 +217,6 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["health"], include_in_schema=False)
     async def health_check() -> dict[str, Any]:
         db_status = "ok"
-        redis_status = "ok"
-
-        # Check DB
         try:
             from sqlalchemy import text
             async with engine.connect() as conn:
@@ -196,25 +224,19 @@ def create_app() -> FastAPI:
         except Exception:
             db_status = "unreachable"
 
-        # Check Redis
-        try:
-            from redis.asyncio import Redis
+        from app.services.ai import create_ai_provider
 
-            from app.core.redis import get_redis_pool
-            client = Redis(connection_pool=get_redis_pool())
-            await client.ping()
-            await client.aclose()
-        except Exception:
-            redis_status = "unreachable"
+        chain = create_ai_provider()
+        llm_providers = [p.provider_name for p in getattr(chain, "providers", []) if p.is_configured()]
 
-        overall_status = "ok" if (db_status == "ok" and redis_status == "ok") else "degraded"
-
+        overall_status = "ok" if (db_status == "ok" and llm_providers) else "degraded"
         return {
             "status": overall_status,
             "version": settings.app_version,
             "components": {
                 "database": db_status,
-                "redis": redis_status,
+                "llm": "configured" if llm_providers else "not_configured",
+                "llmProviders": llm_providers,
             },
         }
 

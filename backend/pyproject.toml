@@ -22,8 +22,6 @@ dependencies = [
     "psycopg2-binary>=2.9.10",  # sync driver for Alembic CLI
 
     # Caching / task queue
-    "redis>=5.2.0",
-    "celery[redis]>=5.4.0",
 
     # Auth & security
     "python-jose[cryptography]>=3.3.0",
@@ -40,7 +38,6 @@ dependencies = [
     "tenacity>=9.0.0",           # retries with backoff
 
     # AI providers
-    "groq>=0.13.0",
 
     # PDF & HTML parsing
     "pymupdf>=1.25.0",

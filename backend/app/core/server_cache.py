@@ -59,31 +59,8 @@ class ServerCache:
         logger.debug("ServerCache SET (memory)", prefix=prefix, key=cache_key, ttl=ttl_seconds)
 
     async def get_async(self, prefix: str, key_data: str) -> Any | None:  # noqa: ANN401
-        """Retrieve from memory first, then Redis."""
-        # 1. Try memory cache
-        val = self.get(prefix, key_data)
-        if val is not None:
-            return val
-
-        # 2. Try Redis if configured
-        cache_key = self._hash_key(prefix, key_data)
-        try:
-            from redis.asyncio import Redis
-
-            redis = Redis.from_url(settings.redis_url, decode_responses=True)
-            raw = await redis.get(cache_key)
-            await redis.aclose()
-
-            if raw is not None:
-                parsed = json.loads(raw)
-                # Populate memory tier
-                self.set(prefix, key_data, parsed, ttl_seconds=1800)
-                logger.info("ServerCache HIT (Redis)", prefix=prefix, key=cache_key)
-                return parsed
-        except Exception as exc:
-            logger.debug("Redis cache get fallback skipped", error=str(exc))
-
-        return None
+        """Async alias of get() (in-memory only; Redis was removed in v3)."""
+        return self.get(prefix, key_data)
 
     async def set_async(
         self,
@@ -92,26 +69,12 @@ class ServerCache:
         value: Any,  # noqa: ANN401
         ttl_seconds: int = 3600,
     ) -> None:
-        """Set in memory tier and Redis asynchronously."""
+        """Async alias of set() (in-memory only)."""
+        if isinstance(value, BaseModel):
+            value = value.model_dump()
+        elif isinstance(value, list) and value and isinstance(value[0], BaseModel):
+            value = [item.model_dump() for item in value]
         self.set(prefix, key_data, value, ttl_seconds=ttl_seconds)
-
-        cache_key = self._hash_key(prefix, key_data)
-        try:
-            from redis.asyncio import Redis
-
-            redis = Redis.from_url(settings.redis_url, decode_responses=True)
-            if isinstance(value, BaseModel):
-                data_str = value.model_dump_json()
-            elif isinstance(value, list) and value and isinstance(value[0], BaseModel):
-                data_str = json.dumps([item.model_dump() for item in value])
-            else:
-                data_str = json.dumps(value)
-
-            await redis.setex(cache_key, ttl_seconds, data_str)
-            await redis.aclose()
-            logger.debug("ServerCache SET (Redis)", prefix=prefix, key=cache_key)
-        except Exception as exc:
-            logger.debug("Redis cache set fallback skipped", error=str(exc))
 
     def clear(self) -> None:
         """Flush in-memory cache."""

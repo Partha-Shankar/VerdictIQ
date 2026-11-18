@@ -24,6 +24,7 @@ from app.schemas.draft import (
     DraftTemplateInfo,
 )
 from app.services.ai.base import AIRequest
+from app.services.ai.exceptions import AISchemaParseError
 from app.services.ai.factory import create_ai_provider
 
 logger = get_logger(__name__)
@@ -128,80 +129,91 @@ class DraftService:
         draft_id = f"draft_{uuid.uuid4().hex[:10]}"
         draft_type = payload.draftType
 
-        # Extract precedents and statutory sections from session if linked
-        session_precedents: list[str] = []
-        if session and session.judgments:
-            for j in session.judgments[:4]:
-                session_precedents.append(
-                    f"{j.title} [{j.citation or 'Supreme Court of India'}]: {j.why_it_matches or j.ai_summary}"
-                )
+        # Precedents available from a linked research session (the only ones the LLM may cite)
+        session_judgments = list(session.judgments or [])[:6] if session else []
+        session_precedents = [
+            f"{j.title}" + (f" [{j.citation}]" if j.citation else "") + (f" ({j.court})" if j.court else "")
+            for j in session_judgments
+        ]
 
-        # Try Multi-Provider AI generation for customized tailoring
-        try:
-            ai_provider = create_ai_provider("auto")
-            sys_prompt = (
-                "You are an expert Indian Legal Drafting Advocate and Supreme Court Counsel. "
-                "Draft formal, legally impeccable court pleadings in accordance with High Court Rules, "
-                "incorporating specific Indian statutory provisions (BNS/BNSS/CrPC/IPC) and landmark Supreme Court ratios. "
-                "Return strictly valid JSON matching the requested keys."
-            )
-            user_prompt = (
-                f"Draft an Indian legal document for: {draft_type.upper()}\n"
-                f"Court: {payload.court}\n"
-                f"Petitioner: {payload.petitioner}\n"
-                f"Respondent: {payload.respondent}\n"
-                f"Case Facts: {payload.caseFacts}\n"
-                f"FIR Details: {payload.firDetails or 'N/A'}\n"
-                f"Statutory Sections: {', '.join(payload.statutorySections)}\n"
-                f"Available Precedents: {'; '.join(session_precedents) or 'Landmark Supreme Court rulings'}\n\n"
-                "Return a JSON object with keys: "
-                "courtHeader, caseNumber, matterTitle, synopsis, chronology (list of objects with date, event), "
-                "facts (list of strings for paragraphs), statutoryProvisions (list of strings), "
-                "precedentsCited (list of strings), grounds (list of strings, each starting with 'BECAUSE'), "
-                "interimPrayer (string or null), mainPrayer (string), verification (string)."
-            )
-
-            req = AIRequest(
+        sys_prompt = (
+            "You are a meticulous Indian litigation drafter. Draft formal pleadings per High Court practice. "
+            "Never invent facts, dates, FIR numbers, case names or citations: use only what the user supplied "
+            "and the listed precedents. Where information is missing, write '______' as a blank to be filled. "
+            "Output valid JSON only."
+        )
+        user_prompt = (
+            f"Draft type: {draft_type}\n"
+            f"Court: {payload.court}\n"
+            f"Petitioner: {payload.petitioner}\n"
+            f"Respondent: {payload.respondent}\n"
+            f"Case facts (from the user): {payload.caseFacts}\n"
+            f"FIR details: {payload.firDetails or 'not provided'}\n"
+            f"Statutory sections given by the user: {', '.join(payload.statutorySections) or 'none given'}\n"
+            f"Precedents you MAY cite (only these): {'; '.join(session_precedents) or 'none — do not cite any case law'}\n\n"
+            "Return JSON with keys: courtHeader, caseNumber, matterTitle, synopsis, "
+            "chronology (list of {date, event} using only dates present in the facts), "
+            "facts (list of numbered paragraphs restating the user's facts), statutoryProvisions (list), "
+            "precedentsCited (list, subset of the allowed precedents), grounds (list, each starting with 'BECAUSE'), "
+            "interimPrayer (string or null), mainPrayer (string), verification (string)."
+        )
+        res = await create_ai_provider().generate(
+            AIRequest(
                 prompt=user_prompt,
                 system_prompt=sys_prompt,
                 response_format="json_object",
-                max_tokens=2200,
+                max_tokens=4096,
+                metadata={"purpose": "legal_draft"},
             )
-            res = await ai_provider.generate(req)
-            ai_json = res.parse_as_json()
+        )
+        ai_json = res.parse_as_json()
+        grounds = [str(g) for g in (ai_json.get("grounds") or []) if str(g).strip()]
+        if len(grounds) < 2 or not str(ai_json.get("synopsis", "")).strip():
+            raise AISchemaParseError(message="Draft response missing synopsis/grounds", provider=res.provider, model=res.model)
 
-            # Ensure essential keys exist
-            if "synopsis" in ai_json and "grounds" in ai_json and len(ai_json.get("grounds", [])) >= 2:
-                chronology_items = [
-                    ChronologyEntry(date=c.get("date", "Relevant Date"), event=c.get("event", ""))
-                    for c in ai_json.get("chronology", [])
-                ]
-                return DraftModel(
-                    id=draft_id,
-                    draftType=draft_type,
-                    courtHeader=ai_json.get("courtHeader") or payload.court.upper(),
-                    caseNumber=ai_json.get("caseNumber") or self._default_case_number(draft_type),
-                    matterTitle=ai_json.get("matterTitle") or self._default_matter_title(draft_type),
-                    petitioner=payload.petitioner,
-                    respondent=payload.respondent,
-                    synopsis=ai_json.get("synopsis", ""),
-                    chronology=chronology_items or self._default_chronology(payload),
-                    facts=ai_json.get("facts") or [payload.caseFacts],
-                    statutoryProvisions=ai_json.get("statutoryProvisions") or payload.statutorySections,
-                    precedentsCited=ai_json.get("precedentsCited") or session_precedents or self._default_precedents(draft_type),
-                    grounds=ai_json.get("grounds") or self._default_grounds(draft_type, payload),
-                    interimPrayer=ai_json.get("interimPrayer") if payload.interimReliefNeeded else None,
-                    mainPrayer=ai_json.get("mainPrayer") or self._default_main_prayer(draft_type),
-                    verification=ai_json.get("verification") or self._default_verification(payload),
-                    advocateName=payload.advocateName or "Advocate Partha Shankar & Associates",
-                    advocateEnrollment=payload.advocateEnrollment or "D/1842/2019",
-                    advocateAddress=payload.advocateAddress or "Chamber No. 412, Lawyers Chambers Block, High Court",
-                )
-        except Exception as exc:
-            logger.warning("AI draft generation via Groq failed, applying expert legal fallback template", error=str(exc))
+        chronology_items = [
+            ChronologyEntry(date=str(c.get("date", "______")), event=str(c.get("event", "")))
+            for c in (ai_json.get("chronology") or [])
+            if isinstance(c, dict) and str(c.get("event", "")).strip()
+        ]
+        return DraftModel(
+            id=draft_id,
+            draftType=draft_type,
+            courtHeader=ai_json.get("courtHeader") or payload.court.upper(),
+            caseNumber=ai_json.get("caseNumber") or self._default_case_number(draft_type),
+            matterTitle=ai_json.get("matterTitle") or self._default_matter_title(draft_type),
+            petitioner=payload.petitioner,
+            respondent=payload.respondent,
+            synopsis=str(ai_json.get("synopsis", "")),
+            chronology=chronology_items,
+            facts=[str(f) for f in (ai_json.get("facts") or [payload.caseFacts])],
+            statutoryProvisions=[str(s) for s in (ai_json.get("statutoryProvisions") or payload.statutorySections)],
+            precedentsCited=self._vet_precedents(ai_json.get("precedentsCited") or [], session_judgments),
+            grounds=grounds,
+            interimPrayer=ai_json.get("interimPrayer") if payload.interimReliefNeeded else None,
+            mainPrayer=ai_json.get("mainPrayer") or self._default_main_prayer(draft_type),
+            verification=ai_json.get("verification") or self._default_verification(payload),
+            advocateName=payload.advocateName or "______",
+            advocateEnrollment=payload.advocateEnrollment or "______",
+            advocateAddress=payload.advocateAddress or "______",
+        )
 
-        # Fallback: Expert Domain-Anchored Legal Draft Engine
-        return self._generate_authoritative_fallback(payload, session_precedents, draft_id)
+    @staticmethod
+    def _vet_precedents(cited: list[Any], session_judgments: list[Any]) -> list[str]:
+        """Keep only precedents that match the linked session's judgments; flag anything else."""
+        from app.services.legal_intel_service import _title_match
+
+        vetted: list[str] = []
+        for item in cited:
+            text = str(item).strip()
+            if not text:
+                continue
+            match = _title_match(text.split("[")[0].split("(")[0], session_judgments) if session_judgments else None
+            if match is not None:
+                vetted.append(f"{match.title}" + (f" [{match.citation}]" if match.citation else ""))
+            else:
+                vetted.append(f"{text} — ⚠️ not from your research session; verify the citation before filing")
+        return list(dict.fromkeys(vetted))
 
     def _default_case_number(self, draft_type: str) -> str:
         if "anticipatory" in draft_type or "regular" in draft_type:
@@ -245,59 +257,6 @@ class DraftService:
             )
         return "COMMERCIAL SUIT FOR RECOVERY OF MONEY UNDER ORDER VII RULE 1 READ WITH SECTION 26 CPC"
 
-    def _default_chronology(self, payload: DraftGenerateRequest) -> list[ChronologyEntry]:
-        return [
-            ChronologyEntry(date="10.01.2026", event="Genesis of initial commercial interaction / transaction between the parties."),
-            ChronologyEntry(date="15.02.2026", event="Dispute arose regarding contractual interpretation and accounting reconciliation."),
-            ChronologyEntry(date="05.03.2026", event=payload.firDetails or "Filing of the impugned complaint / FIR actuated by ulterior motives."),
-            ChronologyEntry(date="Current Date", event="Apprehension of imminent arrest and institution of the present petition for urgent relief."),
-        ]
-
-    def _default_precedents(self, draft_type: str) -> list[str]:
-        if "anticipatory" in draft_type:
-            return [
-                "Sushila Aggarwal v. State (NCT of Delhi) (2020) 5 SCC 1 (Constitution Bench): Life of anticipatory bail is not time-bound and ordinarily continues till conclusion of trial.",
-                "Gurbaksh Singh Sibbia v. State of Punjab (1980) 2 SCC 565 (5-Judge Bench): Section 438 CrPC is a manifestation of personal liberty under Article 21.",
-                "Satender Kumar Antil v. CBI (2022) 10 SCC 51: Mandatory compliance with Section 41A CrPC before affecting arrest in offenses punishable under 7 years.",
-            ]
-        if "quashing" in draft_type:
-            return [
-                "State of Haryana v. Bhajan Lal 1992 Supp (1) SCC 335: Categories where FIR must be quashed to prevent abuse of process.",
-                "Anand Kumar Mohatta v. State (NCT of Delhi) (2019) 11 SCC 706: Quashing of criminal prosecution where commercial dispute is given criminal color.",
-                "M/s Neeharika Infrastructure v. State of Maharashtra 2021 SCC OnLine SC 315: Inherent powers to restrain unwarranted police harassment.",
-            ]
-        if "138" in draft_type:
-            return [
-                "Rangappa v. Sri Mohan (2010) 11 SCC 441 (3-Judge Bench): Section 139 reverse burden and rebuttal on preponderance of probabilities.",
-                "Dashrath Rupsingh Rathod v. State of Maharashtra (2014) 9 SCC 129: Statutory jurisdiction and territorial compliance.",
-            ]
-        return [
-            "Maneka Gandhi v. Union of India (1978) 1 SCC 248: Procedure established by law under Article 21 must be just, fair, and reasonable.",
-            "Justice K.S. Puttaswamy v. Union of India (2017) 10 SCC 1: Proportionality test for state encroachment on liberty.",
-        ]
-
-    def _default_grounds(self, draft_type: str, payload: DraftGenerateRequest) -> list[str]:
-        if "anticipatory" in draft_type or "regular" in draft_type:
-            return [
-                "BECAUSE the Applicant is an innocent citizen with roots in society, possessing deep family and financial ties, and there exists no possibility of the applicant fleeing from justice or evading trial.",
-                "BECAUSE custodial interrogation of the Applicant is wholly unwarranted and uncalled for, as all relevant documents and transactions are matters of record and have already been seized or submitted.",
-                "BECAUSE the Applicant is ready and willing to cooperate fully with the investigating agency and to join investigation as and when directed by this Hon'ble Court.",
-                "BECAUSE the allegations in the FIR are purely a result of business rivalry and collateral malice, and depriving the applicant of liberty would violate the constitutional guarantees under Article 21.",
-                "BECAUSE the Applicant undertakes not to tamper with evidence, nor to influence or contact any witness directly or indirectly during the pendency of the matter.",
-            ]
-        if "quashing" in draft_type:
-            return [
-                "BECAUSE even if the allegations in the impugned FIR are taken at face value in their entirety, they do not disclose the commission of any cognizable offence against the Petitioner.",
-                "BECAUSE the dispute between the parties is squarely civil and commercial in nature, and the Respondent has abused the process of criminal law to exert undue settlement pressure.",
-                "BECAUSE continuation of the criminal investigation would result in grave harassment and prejudice, directly attracting the ratio laid down in State of Haryana v. Bhajan Lal.",
-                "BECAUSE the ingredients of dishonest intention at the inception, essential to sustain an offence under Section 420 IPC / 318 BNS, are completely absent on the record.",
-            ]
-        return [
-            "BECAUSE the impugned state action is completely arbitrary, irrational, and violative of the fundamental guarantees enshrined under Article 14 and 21 of the Constitution.",
-            "BECAUSE the respondent failed to provide any reasonable opportunity to be heard, violating the cardinal principles of Audi Alteram Partem.",
-            "BECAUSE the balance of convenience lies entirely in favor of the Petitioner and grave irreparable injury will be caused if relief is not granted.",
-        ]
-
     def _default_main_prayer(self, draft_type: str) -> str:
         if "anticipatory" in draft_type:
             return (
@@ -335,63 +294,8 @@ class DraftService:
             "I, the Deponent above named, do hereby solemnly affirm and state on oath that the contents of paragraphs 1 to 8 "
             "of the accompanying petition are true and correct to my personal knowledge, and paragraphs 9 to the end are based on legal "
             "advice received and believed to be true. No part of it is false and nothing material has been concealed therefrom.\n\n"
-            "Verified at New Delhi on this day of 2026.\n\n"
+            "Verified at ______ on this ______ day of ______.\n\n"
             "DEPONENT"
-        )
-
-    def _generate_authoritative_fallback(
-        self,
-        payload: DraftGenerateRequest,
-        session_precedents: list[str],
-        draft_id: str,
-    ) -> DraftModel:
-        """Produce a complete, legally sound, and authentic court draft when AI is offline."""
-        dt = payload.draftType
-        synopsis = (
-            f"The present petition has been instituted by the Petitioner/Applicant seeking urgent legal protection. "
-            f"The matter arises out of {payload.caseFacts[:220]}... "
-            f"The Petitioner has made out a strong prima facie case, the balance of convenience leans heavily in favor of granting relief, "
-            f"and irreparable injury would ensue in the absence of urgent judicial intervention."
-        )
-
-        facts_list = [
-            f"1. That the Petitioner is a law-abiding citizen residing at {payload.petitioner.split(',')[-1].strip() if ',' in payload.petitioner else 'the address specified in the memo of parties'} with clean antecedents and deep roots in society.",
-            f"2. That the present dispute arose in the backdrop of the following facts: {payload.caseFacts}",
-            "3. That the investigating agency / opposite party has initiated proceedings in high haste, disregarding statutory safeguards and natural justice.",
-            "4. That all relevant transactions and documents are documentary in nature and are already within the custody or knowledge of the opposite party.",
-            "5. That the Petitioner has never evaded any due process of law and has consistently displayed bona fide readiness to cooperate.",
-        ]
-
-        grounds = self._default_grounds(dt, payload)
-        precedents = session_precedents or self._default_precedents(dt)
-
-        interim_prayer = None
-        if payload.interimReliefNeeded:
-            interim_prayer = (
-                "Pending final adjudication of the present application, this Hon'ble Court may be pleased to grant "
-                "ad-interim protection directing that no coercive steps including arrest shall be taken against the Petitioner."
-            )
-
-        return DraftModel(
-            id=draft_id,
-            draftType=dt,
-            courtHeader=payload.court.upper(),
-            caseNumber=self._default_case_number(dt),
-            matterTitle=self._default_matter_title(dt),
-            petitioner=payload.petitioner,
-            respondent=payload.respondent,
-            synopsis=synopsis,
-            chronology=self._default_chronology(payload),
-            facts=facts_list,
-            statutoryProvisions=payload.statutorySections or ["Section 438 CrPC / 482 BNSS 2023", "Article 21 Constitution of India"],
-            precedentsCited=precedents,
-            grounds=grounds,
-            interimPrayer=interim_prayer,
-            mainPrayer=self._default_main_prayer(dt),
-            verification=self._default_verification(payload),
-            advocateName=payload.advocateName or "Advocate Partha Shankar & Associates",
-            advocateEnrollment=payload.advocateEnrollment or "D/1842/2019 (Bar Council of Delhi)",
-            advocateAddress=payload.advocateAddress or "Chamber No. 412, Lawyers Chambers Block, High Court, New Delhi",
         )
 
     def export_pdf(self, draft: DraftModel) -> bytes:

@@ -24,6 +24,13 @@ from app.services.search.exceptions import (
 logger = get_logger(__name__)
 
 
+def _to_int(value: object) -> int:
+    try:
+        return int(str(value))
+    except (TypeError, ValueError):
+        return 0
+
+
 class KanoonSearchResult(BaseModel):
     """Candidate judgment search result summary item."""
 
@@ -32,6 +39,12 @@ class KanoonSearchResult(BaseModel):
     headline: str = ""
     doc_url: str = ""
     score: float = 0.0
+    court: str = ""          # Kanoon `docsource`, e.g. "Supreme Court of India"
+    decision_date: str = ""  # Kanoon `publishdate` (YYYY-MM-DD)
+    author: str = ""
+    bench: str = ""
+    num_cites: int = 0
+    num_cited_by: int = 0
 
 
 class KanoonParagraph(BaseModel):
@@ -46,7 +59,9 @@ class KanoonDocument(BaseModel):
 
     kanoon_id: str
     title: str
-    court: str = "Supreme Court of India"
+    court: str = ""
+    num_cites: int = 0
+    num_cited_by: int = 0
     judges: list[str] = Field(default_factory=list)
     citation: str = ""
     decision_date: str = ""
@@ -139,6 +154,12 @@ class IndianKanoonService:
                         title=title_clean,
                         headline=headline_clean,
                         doc_url=kanoon_url,
+                        court=str(doc.get("docsource") or ""),
+                        decision_date=str(doc.get("publishdate") or ""),
+                        author=str(doc.get("author") or ""),
+                        bench=str(doc.get("bench") or ""),
+                        num_cites=_to_int(doc.get("numcites")),
+                        num_cited_by=_to_int(doc.get("numcitedby")),
                     )
                 )
 
@@ -208,7 +229,15 @@ class IndianKanoonService:
             raw_html = data.get("doc", "")
             title = data.get("title") or f"Judgment ID {doc_id}"
 
-            return self.parse_judgment_html(doc_id=doc_id, title=title, raw_html=raw_html)
+            doc = self.parse_judgment_html(doc_id=doc_id, title=title, raw_html=raw_html)
+            # Structured metadata from the API is authoritative over anything parsed from HTML.
+            if data.get("docsource"):
+                doc.court = str(data["docsource"])
+            if data.get("publishdate"):
+                doc.decision_date = str(data["publishdate"])
+            doc.num_cites = _to_int(data.get("numcites"))
+            doc.num_cited_by = _to_int(data.get("numcitedby"))
+            return doc
 
         except httpx.TimeoutException as exc:
             msg = f"Indian Kanoon document fetch timed out for ID {doc_id}"
@@ -224,6 +253,18 @@ class IndianKanoonService:
     def parse_judgment_html(self, doc_id: str, title: str, raw_html: str) -> KanoonDocument:
         """Parse raw HTML DOM string into structured KanoonDocument."""
         soup = BeautifulSoup(raw_html, "html.parser")
+
+        # Header blocks Kanoon renders above the judgment body
+        def _block(cls: str) -> str:
+            el = soup.find(class_=cls)
+            return " ".join(el.get_text(" ", strip=True).split()) if el else ""
+
+        bench_text = re.sub(r"^\s*Bench:\s*", "", _block("doc_bench"), flags=re.IGNORECASE)
+        author_text = re.sub(r"^\s*Author:\s*", "", _block("doc_author"), flags=re.IGNORECASE)
+        citations_text = re.sub(r"^\s*Equivalent citations:\s*", "", _block("doc_citations"), flags=re.IGNORECASE)
+        for cls in ("doc_title", "doc_author", "doc_bench", "doc_citations", "docsource_main"):
+            for el in soup.find_all(class_=cls):
+                el.decompose()
 
         paragraphs: list[KanoonParagraph] = []
         p_elements = soup.find_all("p")
@@ -247,18 +288,9 @@ class IndianKanoonService:
 
         extracted_text = "\n\n".join(text_blocks)
 
-        court_name = "Supreme Court of India"
-        if "High Court" in raw_html:
-            match = re.search(r"([A-Za-z\s]+ High Court)", raw_html)
-            if match:
-                court_name = match.group(1).strip()
-
-        judges: list[str] = []
-        pattern = r"(?:Bench|Bench:|Hon'ble Mr\. Justice|Hon'ble Ms\. Justice)\s+([A-Za-z\s,\.]+)"
-        judge_match = re.search(pattern, raw_html)
-        if judge_match:
-            raw_judges = judge_match.group(1).split(",")
-            judges = [j.strip() for j in raw_judges if len(j.strip()) > 3][:4]
+        # Court comes from the API's `docsource` (set by fetch_document); never guessed from body text.
+        court_name = ""
+        judges = [j.strip() for j in re.split(r",|\band\b", bench_text or author_text) if len(j.strip()) > 3][:7]
 
         clean_title = self._clean_html_snippet(title)
         decision_date = ""
@@ -277,7 +309,7 @@ class IndianKanoonService:
             title=clean_title,
             court=court_name,
             judges=judges,
-            citation=f"Kanoon Doc ID {doc_id}",
+            citation=citations_text[:480],  # reporter citations when Kanoon lists them; else empty
             decision_date=decision_date,
             indian_kanoon_url=kanoon_url,
             raw_html=raw_html,

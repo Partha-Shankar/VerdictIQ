@@ -10,9 +10,12 @@ import os
 # Ensure test environment uses development settings (HTTP cookies, etc.)
 os.environ["APP_ENV"] = "development"
 os.environ["COOKIE_SECURE"] = "false"
+# Tests must never call real LLM providers (paid / network): no provider is configured.
+os.environ["LLM_PROVIDERS"] = "none"
 
 from collections.abc import AsyncGenerator
 
+import pytest
 import pytest_asyncio
 from app.api.v1.deps import get_db
 from app.core.security import create_access_token
@@ -22,6 +25,8 @@ from app.models.user import PracticeArea, User
 from app.services.user_service import UserService
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from tests.fakes import FakeLLM, UnavailableLLM
 
 # In-memory SQLite async database engine for testing
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -62,6 +67,39 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
             raise
         finally:
             await session.close()
+
+
+@pytest.fixture(autouse=True)
+def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
+    """Route every LLM call to a deterministic fake (override with `use_unavailable_llm`)."""
+    fake = FakeLLM()
+    for target in (
+        "app.services.legal_intel_service.create_ai_provider",
+        "app.services.draft_service.create_ai_provider",
+        "app.services.research_pipeline.create_ai_provider",
+    ):
+        monkeypatch.setattr(target, lambda *a, **k: fake)
+    return fake
+
+
+@pytest.fixture
+def use_unavailable_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Simulate every LLM provider failing."""
+    down = UnavailableLLM()
+    for target in (
+        "app.services.legal_intel_service.create_ai_provider",
+        "app.services.draft_service.create_ai_provider",
+        "app.services.research_pipeline.create_ai_provider",
+    ):
+        monkeypatch.setattr(target, lambda *a, **k: down)
+
+
+@pytest.fixture(autouse=True)
+def no_background_pipeline(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """API tests must not spawn the real pipeline (it uses the real DB + network)."""
+    launched: list[str] = []
+    monkeypatch.setattr("app.services.research_pipeline.launch", lambda sid: launched.append(sid))
+    return launched
 
 
 @pytest_asyncio.fixture
