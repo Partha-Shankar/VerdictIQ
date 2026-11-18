@@ -20,3 +20,10 @@
 - Known gaps / unverified data: OpenNyAI (`spacy==3.2.4`) has binary wheel conflicts with modern `qdrant-client`/`fastembed`/`sentence-transformers` on Windows, so the pipeline supports optional OpenNyAI runtime detection and defaults to the documented heading/keyword rhetorical-role segmenter + canonical regex entity extractor fallback.
 - New dependencies needed (Captain adds them): none (isolated in `indexer/pyproject.toml` for the offline Python 3.10 environment).
 
+### SUBMITTED C-02 — download.py: SC metadata (parquet) + selected years from AWS Open Data, resumable
+- What changed: `indexer/verdictiq_indexer/download.py`
+- How to verify: `.\indexer\.venv\Scripts\python.exe -c "from verdictiq_indexer.download import download_corpus; recs = download_corpus('2020-2021', limit=200, output_dir='indexer/output'); print(len(recs))"` → downloads/caches `metadata.parquet` for 2020 and 2021, streams `english.tar` to extract 200 English PDFs (100 from 2020, 100 from 2021) into `indexer/output/raw/pdfs/year=YYYY/`, writes `indexer/output/raw/manifest.json`, and prints `200`. Re-running is instant (0 network requests when cached).
+- Known gaps / unverified data: none
+- New dependencies needed (Captain adds them): none
+
+
