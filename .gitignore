@@ -88,3 +88,6 @@ backend/lawassist.db
 credentials.txt
 grokkey
 *key.txt
+
+# TypeScript incremental build info
+*.tsbuildinfo
