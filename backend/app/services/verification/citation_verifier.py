@@ -66,6 +66,22 @@ def _paragraph_of(text: str, needle: str) -> str:
     return text
 
 
+def _kanoon_title_query(name: str) -> str:
+    """Kanoon full-text search for a case name returns the judgments that *cite* it; `title:` finds the case itself."""
+    q = re.sub(r"\b(?:v|vs|versus)\b\.?", " ", name, flags=re.IGNORECASE)
+    q = re.sub(r"[^\w\s&]", " ", q)
+    return "title: " + re.sub(r"\s+", " ", q).strip()
+
+
+def _prefer_year(refs: list[_Ref], citation: str) -> list[_Ref]:
+    """When the text gives a year (e.g. "(2014) 8 SCC 273"), try same-year records first (stable order otherwise)."""
+    m = re.search(r"\b(19|20)\d{2}\b", citation or "")
+    if not m:
+        return refs
+    year = m.group(0)
+    return sorted(refs, key=lambda r: 0 if year in f"{r.date} {r.title}" else 1)
+
+
 async def verify_text(text: str, db: Any) -> dict[str, Any]:
     from app.services.search.case_index_service import CaseIndexUnavailable, case_index_service
     from app.services.search.kanoon_service import IndianKanoonService
@@ -96,8 +112,11 @@ async def verify_text(text: str, db: Any) -> dict[str, Any]:
         hit = _title_match(name, candidates)  # type: ignore[arg-type]
         if hit is None and kanoon_ok:
             try:
-                for h in (await kanoon.search(query=f'"{name}"', pagenum=0))[:5]:
-                    candidates.append(_Ref(h.title, h.court, h.decision_date, "", h.doc_url, "Indian Kanoon", ""))
+                kanoon_refs = [
+                    _Ref(h.title, h.court, h.decision_date, "", h.doc_url, "Indian Kanoon", "")
+                    for h in (await kanoon.search(query=_kanoon_title_query(name), pagenum=0))[:8]
+                ]
+                candidates.extend(_prefer_year(kanoon_refs, cite_here))
                 hit = _title_match(name, candidates)  # type: ignore[arg-type]
             except Exception as exc:  # noqa: BLE001
                 kanoon_ok = False

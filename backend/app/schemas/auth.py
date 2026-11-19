@@ -5,9 +5,29 @@ All field names match the frontend TypeScript types exactly.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, EmailStr, Field
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
 from app.models.user import PracticeArea, SubscriptionPlan
+
+# ── Password rules (shared by registration and password change) ── #
+PASSWORD_MIN_LENGTH = 8
+# bcrypt only accepts up to 72 bytes; longer input raises instead of hashing.
+PASSWORD_MAX_BYTES = 72
+
+
+def _check_password_bytes(value: str) -> str:
+    if len(value.encode("utf-8")) > PASSWORD_MAX_BYTES:
+        raise ValueError(f"Password must be at most {PASSWORD_MAX_BYTES} bytes long")
+    return value
+
+
+NewPassword = Annotated[
+    str,
+    Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_BYTES),
+    AfterValidator(_check_password_bytes),
+]
 
 # ── User response ─────────────────────────────────────────── #
 
@@ -60,6 +80,12 @@ class RegisterRequest(BaseModel):
     firstName: str = Field(min_length=1, max_length=100)
     lastName: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     organization: str = Field(min_length=1, max_length=200)
     practiceArea: PracticeArea
+
+
+class ChangePasswordRequest(BaseModel):
+    """Body of POST /auth/change-password. The new password follows the registration rules."""
+    currentPassword: str = Field(min_length=1)
+    newPassword: NewPassword

@@ -95,7 +95,7 @@ export function copyCitation(citation: string): Promise<void> {
 // ── Plan Labels ────────────────────────────────────────────── //
 
 export const PLAN_LABELS: Record<SubscriptionPlan, string> = {
-  free:       'Trial',
+  free:       'Academic access',
   pro:        'Pro',
   max:        'Max',
   enterprise: 'Enterprise',

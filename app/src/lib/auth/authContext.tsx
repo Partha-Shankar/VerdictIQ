@@ -12,6 +12,8 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: Omit<RegisterPayload, 'confirmPassword' | 'terms'>) => Promise<void>;
   logout: () => Promise<void>;
+  /** Replace the signed-in user after a profile update. */
+  updateUser: (user: User) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -86,6 +88,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         login,
         register,
         logout,
+        updateUser: setUser,
       }}
     >
       {children}

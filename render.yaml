@@ -1,7 +1,7 @@
 services:
   # ── Web Service (FastAPI) ──────────────────────────────────
   - type: web
-    name: verdictiq-backend
+    name: verdictiq-api
     plan: free
     env: python
     region: singapore            # same region as the Neon database
@@ -34,9 +34,9 @@ services:
       - key: FASTEMBED_CACHE_DIR
         value: .fastembed_cache
       - key: CORS_ORIGINS
-        value: https://verdictiq.pages.dev,https://verdictiq-app.pages.dev
+        value: https://verdictiq-app.pages.dev,https://verdictiq-portal.pages.dev
       - key: ALLOWED_HOSTS
-        value: verdictiq-backend-s5xo.onrender.com,localhost,127.0.0.1
+        value: verdictiq-api.onrender.com,localhost,127.0.0.1
       - key: PYTHON_VERSION
         value: 3.12.7
       - key: INDIAN_KANOON_API_KEY

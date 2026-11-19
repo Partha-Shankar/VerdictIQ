@@ -52,7 +52,7 @@ async def create_text_research(
     """Create a research session using raw case facts text input."""
     limit = settings.plan_credits(current_user.plan)
     if current_user.credits_used >= limit:
-        msg = f"Credit limit of {limit} reached. Upgrade plan to continue."
+        msg = f"Research session limit reached: this account may create {limit} sessions."
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail=msg,
@@ -92,7 +92,7 @@ async def create_pdf_research(
     """Create a research session by uploading a PDF petition file."""
     limit = settings.plan_credits(current_user.plan)
     if current_user.credits_used >= limit:
-        msg = f"Credit limit of {limit} reached. Upgrade plan to continue."
+        msg = f"Research session limit reached: this account may create {limit} sessions."
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail=msg,

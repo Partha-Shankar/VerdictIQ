@@ -134,3 +134,26 @@ async def test_search_endpoint(client: AsyncClient, db_session: AsyncSession) ->
     data = response.json()
     assert data["count"] >= 1
     assert any(r["number"] == "21" for r in data["results"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("query", "act_id", "number"),
+    [
+        ("article 21", "constitution", "21"),
+        ("Art. 21", "constitution", "21"),
+        ("Section 302 IPC", "ipc", "302"),
+        ("302 IPC", "ipc", "302"),
+        ("s. 302 of the Indian Penal Code", "ipc", "302"),
+        ("BNS 103", "bns", "103"),
+        ("bns section 103(1)", "bns", "103"),
+    ],
+)
+async def test_search_puts_exact_reference_first(
+    client: AsyncClient, db_session: AsyncSession, query: str, act_id: str, number: str
+) -> None:
+    await seed_statutes(db_session)
+    response = await client.get("/api/statutes/search", params={"q": query})
+    assert response.status_code == 200
+    first = response.json()["results"][0]
+    assert (first["act_id"], first["number"]) == (act_id, number)

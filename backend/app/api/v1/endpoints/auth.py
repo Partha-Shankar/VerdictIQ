@@ -5,6 +5,7 @@ POST /api/auth/register
 POST /api/auth/logout
 POST /api/auth/refresh
 GET  /api/auth/me
+POST /api/auth/change-password
 """
 
 from __future__ import annotations
@@ -22,12 +23,15 @@ from app.core.security import (
     create_refresh_token,
     extract_refresh_token_from_cookie,
     get_token_subject,
+    hash_password,
     set_refresh_cookie,
+    verify_password,
 )
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     RefreshResponse,
     RegisterRequest,
@@ -192,3 +196,37 @@ async def get_me(
     current_user: User = Depends(get_current_user),
 ) -> UserSchema:
     return _build_user_schema(current_user)
+
+
+@router.post(
+    "/change-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Change the signed-in user's password",
+)
+async def change_password(
+    body: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """
+    Verify the current password, then store a new bcrypt hash.
+    The new password must follow the registration rules (see ChangePasswordRequest).
+    Refresh tokens are stateless JWTs, so other signed-in browsers stay signed in
+    until their refresh token expires.
+    """
+    # 400, not 401: a 401 would make the frontend try a token refresh and retry.
+    if not verify_password(body.currentPassword, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    if body.newPassword == body.currentPassword:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from the current password",
+        )
+
+    current_user.password_hash = hash_password(body.newPassword)
+    await db.commit()
+
+    logger.info("Password changed", user_id=current_user.id)

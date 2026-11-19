@@ -46,7 +46,7 @@ class OpenAICompatibleProvider(AIProvider):
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._transport = transport  # injectable for tests
-        self.rate_limit_retries = 1      # extra full pass over the models after a provider-requested wait
+        self.rate_limit_retries = 2      # extra passes over the models after a provider-requested wait (free-tier TPM windows refill within seconds)
         self.max_rate_limit_wait = 12.0  # seconds; keeps API latency bounded
         self.extra_payload = extra_payload or {}
         self._name = name

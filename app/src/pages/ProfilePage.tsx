@@ -126,9 +126,9 @@ export function ProfilePage() {
           {credits && (
             <div className="mt-5 pt-5 border-t border-outline-variant grid grid-cols-3 gap-4">
               {[
-                { label: 'Credits Used', value: String(credits.used ?? 0) },
-                { label: 'Credits Left', value: String(Math.max(0, (credits.total ?? 100) - (credits.used ?? 0))) },
-                { label: 'Plan', value: PLAN_LABELS[credits.plan] ?? 'Trial' },
+                { label: 'Sessions used', value: String(credits.used) },
+                { label: 'Sessions left', value: String(Math.max(0, credits.total - credits.used)) },
+                { label: 'Access', value: PLAN_LABELS[credits.plan] ?? credits.plan },
               ].map(({ label, value }) => (
                 <div key={label} className="text-center">
                   <p className="text-lg font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>{value}</p>

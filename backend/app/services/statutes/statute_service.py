@@ -148,11 +148,40 @@ class StatuteService:
             return None
         return await self._to_item(provision, mapping_number=num)
 
+    async def _exact_reference(self, query: str) -> Provision | None:
+        """
+        Resolve a typed citation such as "Article 21", "Art. 21A", "Section 420 IPC", "s. 438 CrPC",
+        "BNS 103" or "498A IPC" to that exact provision, so it is listed first instead of
+        whatever provision merely mentions the words.
+        """
+        q = re.sub(r"\s+", " ", query.strip().lower())
+        m = re.fullmatch(r"(?:article|art\.?) ?(\d+[a-z]*)(?: of (?:the )?constitution(?: of india)?)?", q)
+        if m:
+            return await self._load_provision("constitution", normalize_number(m.group(1)))
+        number_first = re.fullmatch(
+            r"(?:section |sec\.? ?|s\. ?|u/s ?)?(\d+[a-z]*(?:\(\d+[a-z]*\))*) ?(?:of (?:the )?)?([a-z][a-z .]*)", q
+        )
+        act_first = re.fullmatch(r"([a-z][a-z .]*?) ?(?:section |sec\.? ?|s\. ?)?(\d+[a-z]*(?:\(\d+[a-z]*\))*)", q)
+        for match, act_group, num_group in ((number_first, 2, 1), (act_first, 1, 2)):
+            if not match:
+                continue
+            slug = normalize_act(match.group(act_group))
+            if slug not in ACT_ALIASES.values():
+                continue
+            num = normalize_number(match.group(num_group))
+            provision = await self._load_provision(slug, num)
+            if provision is None and parent_number(num):
+                provision = await self._load_provision(slug, parent_number(num) or num)
+            if provision is not None:
+                return provision
+        return None
+
     async def search(self, q: str, limit: int = 20) -> list[StatutoryProvisionItem]:
         query = (q or "").strip()
         if not query:
             return []
         limit = max(1, min(limit, 100))
+        exact = await self._exact_reference(query)
         like = f"%{query}%"
         heading_rank = case((Provision.heading.ilike(like), 0), else_=1)
 
@@ -171,7 +200,10 @@ class StatuteService:
             .order_by(heading_rank, func.length(Provision.heading), Provision.act_id, Provision.number)
             .limit(limit)
         )
-        rows = (await self.db.execute(stmt)).scalars().all()
+        rows = list((await self.db.execute(stmt)).scalars().all())
+        if exact is not None:
+            rows = [exact] + [r for r in rows if not (r.act_id == exact.act_id and r.number == exact.number)]
+            rows = rows[:limit]
         items: list[StatutoryProvisionItem] = []
         for row in rows:
             items.append(await self._to_item(row, mapping_number=row.number))

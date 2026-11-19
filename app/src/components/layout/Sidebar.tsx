@@ -157,12 +157,12 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         ))}
       </nav>
 
-      {/* ── AI Credits Widget ────────────────────────────────── */}
+      {/* ── Research-session allowance (enforced by POST /research) ── */}
       {credits && typeof credits.total === 'number' && typeof credits.used === 'number' && !isNaN(credits.total) && !isNaN(credits.used) && !collapsed && (
         <div className="mx-3 mb-3 p-3 rounded-xl bg-surface-container border border-surface-container-high">
           <div className="flex items-center gap-2 mb-2">
             <Zap size={13} className="text-primary" />
-            <span className="text-xs font-semibold text-on-surface">AI Credits</span>
+            <span className="text-xs font-semibold text-on-surface">Research sessions</span>
           </div>
           <div className="flex items-baseline gap-1 mb-2">
             <span className="text-lg font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>

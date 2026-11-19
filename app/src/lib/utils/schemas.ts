@@ -80,3 +80,20 @@ export function validatePdfFile(file: File): string | null {
   }
   return null;
 }
+
+// ── Change password (same rules as registration; bcrypt accepts at most 72 bytes) ── //
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password'),
+    newPassword: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+      .regex(/[0-9]/, 'Must contain at least one number')
+      .refine((v) => new TextEncoder().encode(v).length <= 72, 'Password is too long (max 72 bytes)'),
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] })
+  .refine((d) => d.newPassword !== d.currentPassword, { message: 'New password must be different', path: ['newPassword'] });
+
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

@@ -56,7 +56,8 @@ export interface CreditsInfo {
   used: number;
   total: number;
   plan: import('./auth.types').SubscriptionPlan;
-  resetsAt: string;
+  /** null: the allowance does not reset automatically */
+  resetsAt: string | null;
 }
 
 // ── Profile ───────────────────────────────────────────────── //

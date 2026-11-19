@@ -95,7 +95,7 @@ class User(UUIDMixin, TimestampMixin, Base):
             "avatarUrl": self.avatar_url,
             "plan": self.plan,
             "creditsUsed": self.credits_used,
-            "creditsResetAt": self.credits_reset_at or "2026-09-01T00:00:00Z",
+            "creditsResetAt": self.credits_reset_at,
             "createdAt": self.created_at.isoformat() if self.created_at else "",
             "emailVerified": self.email_verified,
         }

@@ -24,6 +24,10 @@ export const authApi = {
     return data;
   },
 
+  changePassword: async (payload: { currentPassword: string; newPassword: string }): Promise<void> => {
+    await apiClient.post('/auth/change-password', payload);
+  },
+
   me: async (): Promise<User> => {
     const { data } = await apiClient.get<User>('/auth/me', { timeout: AUTH_TIMEOUT_MS });
     return data;

@@ -5,15 +5,16 @@ Matches the existing React frontend contract in backend/CONTRACT.md.
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_current_user
+from app.core.config import settings
 from app.db.session import get_db
-from app.models.user import User
+from app.models.user import PracticeArea, User
 from app.schemas.auth import UserSchema
 
 router = APIRouter(prefix="/profile", tags=["Profile"])
@@ -23,7 +24,7 @@ class UpdateProfileSchema(BaseModel):
     firstName: str | None = Field(default=None, min_length=1, max_length=100)
     lastName: str | None = Field(default=None, min_length=1, max_length=100)
     organization: str | None = Field(default=None, max_length=200)
-    practiceArea: str | None = Field(default=None, max_length=100)
+    practiceArea: PracticeArea | None = None
     avatarUrl: str | None = Field(default=None, max_length=500)
 
 
@@ -59,7 +60,7 @@ async def update_profile(
     if payload.organization is not None:
         current_user.organization = payload.organization
     if payload.practiceArea is not None:
-        current_user.practice_area = cast(Any, payload.practiceArea)
+        current_user.practice_area = payload.practiceArea
     if payload.avatarUrl is not None:
         current_user.avatar_url = payload.avatarUrl
 
@@ -72,19 +73,29 @@ async def update_profile(
 @router.get(
     "/credits",
     status_code=status.HTTP_200_OK,
-    summary="Get advocate credit usage breakdown",
+    summary="Get the research-session allowance and how much of it is used",
 )
 async def get_credits_usage(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Fetch credit usage and monthly reset metrics."""
-    monthly_limit = 10 if current_user.plan == "free" else 1000
-    remaining = max(0, monthly_limit - current_user.credits_used)
+    """
+    Report the same allowance that research creation enforces
+    (POST /research and /research/upload check `settings.plan_credits`).
+    One research session uses one credit. Nothing resets `credits_used`
+    automatically, so `creditsResetAt` is null unless a reset date is stored.
+    """
+    limit = settings.plan_credits(current_user.plan)
+    remaining = max(0, limit - current_user.credits_used)
 
     return {
+        # Frontend contract (CreditsInfo in app/src/types/api.types.ts)
+        "used": current_user.credits_used,
+        "total": limit,
         "plan": current_user.plan,
+        "resetsAt": current_user.credits_reset_at,
+        # Descriptive / legacy keys
         "creditsUsed": current_user.credits_used,
-        "monthlyLimit": monthly_limit,
         "creditsRemaining": remaining,
-        "creditsResetAt": current_user.credits_reset_at or "2026-09-01T00:00:00Z",
+        "monthlyLimit": limit,
+        "creditsResetAt": current_user.credits_reset_at,
     }
