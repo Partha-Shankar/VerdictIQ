@@ -12,10 +12,10 @@ const breadcrumbItems = [
 const experiments = [
   {
     title: 'Our own Supreme Court case index (hybrid retrieval)',
-    status: 'Completed',
+    status: 'In Progress',
     category: 'Search',
     desc: 'Supreme Court judgments from the open AWS/eCourts dataset are split into typed passages (facts, ratio), embedded with BAAI/bge-small-en-v1.5 and stored in Qdrant alongside BM25 sparse vectors. Queries run dense and keyword search together and fuse the rankings (reciprocal rank fusion), so a search for "delay in possession of flat" still finds judgments that say "non-delivery".',
-    metric: '10,250 judgments (1985–2025) indexed as ~41,000 passages'
+    metric: 'Indexing 10,187 judgments (1985–2025) as ~40,700 passages — upload in progress'
   },
   {
     title: 'Measured 5-dimension similarity instead of generated scores',
