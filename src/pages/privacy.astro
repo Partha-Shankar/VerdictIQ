@@ -1,59 +1,17 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
-
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'Privacy Policy', item: '/privacy' },
-];
+import FinePrint from '../layouts/FinePrint.astro';
+const s = ['What we store', 'Who receives your data', 'No training', 'Deleting your data', 'Questions'];
 ---
-
-<Layout
-  title="Privacy Policy — Our Data Commitments"
-  description="What data VerdictIQ stores, which services receive it, and how to delete it."
-  breadcrumbItems={breadcrumbItems}
->
-
-  <section class="pt-36 pb-28 px-5 md:px-16 max-w-4xl mx-auto">
-    <div class="reveal-on-scroll">
-      <Badge variant="primary" class="mb-4">Legal Documents</Badge>
-      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl mb-8" style="letter-spacing: -0.03em;">
-        Privacy Policy
-      </h1>
-      
-      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
-        <p class="text-sm"><strong>Last updated: November 2026</strong></p>
-
-        <p>
-          VerdictIQ is an academic major project for Indian legal research. This page explains, plainly, what data it handles and where that data goes.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Information we store</h2>
-        <p>
-          Your name, email address and a bcrypt hash of your password; the research sessions you create (case facts, uploaded petition text and file, analysis, retrieved judgments, scores); bookmarks and notes; chat history; and basic request logs used to monitor errors and usage.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. Services that receive your data</h2>
-        <p>
-          To generate analysis, summaries, drafts and answers, the facts you submit are sent to a hosted language-model API (Groq; other OpenAI-compatible providers may be used as fallbacks). Search terms are sent to our Qdrant Cloud case index and to the Indian Kanoon API for live case-law search. Data is stored in Neon (Postgres) and the app is hosted on Render and Cloudflare. Each provider handles data under its own terms. Please use anonymised facts and do not submit confidential client information.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. No training on your data</h2>
-        <p>
-          VerdictIQ does not train or fine-tune any model on what you submit. The case index is built only from publicly available Supreme Court judgments.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">4. Deleting your data</h2>
-        <p>
-          You can delete any research session, or clear all sessions, from History in the app. To have your account removed entirely, contact us at the address below.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">5. Inquiries</h2>
-        <p>
-          For any privacy question or deletion request, write to <a href="mailto:parthashankaer21@gmail.com" class="text-primary hover:underline font-medium">parthashankaer21@gmail.com</a>.
-        </p>
-      </div>
-    </div>
-  </section>
-
-</Layout>
+<FinePrint title="Privacy policy" heading="Privacy, <em>plainly.</em>" kicker="Privacy" path="/privacy" updated="November 2026" description="What data VerdictIQ stores, which services receive it, and how to delete it." sections={s}>
+  <h2 id="what-we-store">1. What we store</h2>
+  <p>Your name, email address and a bcrypt hash of your password; the research matters you create (case facts, uploaded petition text and file, the analysis, retrieved judgments and scores); bookmarks and notes; and basic request logs used to watch for errors.</p>
+  <h2 id="who-receives-your-data">2. Who receives your data</h2>
+  <p>To analyse facts and write answers, the text you submit is sent to a hosted language-model API (Groq; other OpenAI-compatible providers may be used as fallbacks). Search terms go to our Qdrant Cloud case index and to the Indian Kanoon API. Data is stored in Neon (PostgreSQL); the app runs on Render and Cloudflare. Each provider handles data under its own terms.</p>
+  <p><strong>Please use anonymised facts.</strong> Do not submit confidential client information.</p>
+  <h2 id="no-training">3. No training on your data</h2>
+  <p>VerdictIQ does not train or fine-tune any model on what you submit. The case index is built only from publicly available Supreme Court judgments.</p>
+  <h2 id="deleting-your-data">4. Deleting your data</h2>
+  <p>Delete any research matter, or all of them, from History in the app. To remove your account entirely, write to us from the email address on the account.</p>
+  <h2 id="questions">5. Questions</h2>
+  <p>See <a href="/contact">contact</a>.</p>
+</FinePrint>

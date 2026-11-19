@@ -1,102 +1,34 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Button from '../components/ui/Button.astro';
-import Input from '../components/ui/Input.astro';
+import PageHead from '../components/ui/PageHead.astro';
 
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'Contact', item: '/contact' },
-];
+const EMAIL = 'parthashankaer21@gmail.com';
+const REPO = 'https://github.com/Partha-Shankar/VerdictIQ';
 ---
 
-<Layout
-  title="Contact Us — VerdictIQ Project Team & Engineering"
-  description="Reach out to the VerdictIQ project leadership and engineering team for academic inquiries, evaluations, or technical discussions."
-  breadcrumbItems={breadcrumbItems}
->
+<Layout title="Contact — letters to the editor" description="Write to the VerdictIQ project team: questions, corrections, data requests and feedback." breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'Contact', item: '/contact' }]}>
+  <PageHead kicker="Letters to the editor" crumb="Contact" title="Write to <em>the team.</em>" deck="Questions, corrections, data-deletion requests or a judgment we got wrong — we read everything." />
 
-  <div class="min-h-screen pt-36 pb-20 px-5 md:px-16 grid grid-cols-1 lg:grid-cols-2 gap-16 max-w-screen-xl mx-auto items-center">
-    
-    <!-- Left: Info -->
-    <div class="reveal-on-scroll">
-      <h1 class="font-display font-bold text-on-surface mb-5 leading-tight" style="font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: -0.03em;">
-        We'd love to hear<br/>
-        <span class="text-primary">From You.</span>
-      </h1>
-      <p class="text-on-surface-variant text-lg leading-relaxed mb-10">
-        Have questions about our AI search engine, platform subscription, or custom chamber integration? Drop us a line. We reply directly to every advocate query.
-      </p>
-
-      <div class="space-y-6">
-        {[
-          { label: 'Partha Shankar (Team Lead)', val: 'parthashankaer21@gmail.com' },
-        ].map(item => (
-          <div>
-            <span class="text-xs font-bold text-outline uppercase tracking-wider block mb-1">{item.label}</span>
-            <a href={`mailto:${item.val}`} class="text-base font-semibold text-primary hover:underline">{item.val}</a>
-          </div>
-        ))}
+  <div class="wrap">
+    <section class="section grid-3" style="gap:18px">
+      <a class="card reveal-on-scroll" href={`mailto:${EMAIL}`}>
+        <span class="label">By email</span>
+        <h3 class="headline h-sm" style="margin:10px 0 6px">The project team</h3>
+        <p class="mono" style="color:var(--blue);word-break:break-all">{EMAIL}</p>
+        <p class="small muted" style="margin-top:10px">For questions, feedback and data requests.</p>
+      </a>
+      <a class="card reveal-on-scroll" href={REPO} target="_blank" rel="noopener">
+        <span class="label">On GitHub</span>
+        <h3 class="headline h-sm" style="margin:10px 0 6px">The source &amp; issues</h3>
+        <p class="mono" style="color:var(--blue);word-break:break-all">github.com/Partha-Shankar/VerdictIQ ↗</p>
+        <p class="small muted" style="margin-top:10px">Report a bug or a wrong result.</p>
+      </a>
+      <div class="card reveal-on-scroll">
+        <span class="label">Corrections</span>
+        <h3 class="headline h-sm" style="margin:10px 0 6px">Found an error?</h3>
+        <p class="small" style="color:var(--ink-2)">Tell us the matter, the judgment and what was wrong. Corrections are listed in <a class="link" href="/changelog">corrections &amp; updates</a>.</p>
       </div>
-    </div>
-
-    <!-- Right: Form -->
-    <div class="reveal-on-scroll" style="transition-delay: 100ms;">
-      <div class="glass-panel rounded-3xl p-8 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.06)] bg-surface-container-lowest/80">
-        <h2 class="font-display font-semibold text-xl text-on-surface mb-6">Send Message</h2>
-        
-        <form id="contact-form" class="flex flex-col gap-5">
-          <Input id="contact-name" name="name" type="text" label="Full name" placeholder="Jane Doe" required />
-          <Input id="contact-email" name="email" type="email" label="Email address" placeholder="jane@yourfirm.com" required />
-          
-          <div class="flex flex-col gap-1.5">
-            <label for="contact-msg" class="text-sm font-medium text-on-surface">Message <span class="text-red-500 ml-0.5">*</span></label>
-            <textarea
-              id="contact-msg"
-              name="message"
-              required
-              rows="4"
-              class="w-full p-4 text-sm text-on-surface bg-surface-container-lowest border border-surface-container-high rounded-xl outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-outline transition-all resize-none"
-              placeholder="Tell us how we can help..."
-            ></textarea>
-          </div>
-
-          <Button type="submit" variant="primary" size="lg" fullWidth={true}>Send Message</Button>
-        </form>
-
-        <div id="contact-success" class="hidden flex-col items-center text-center py-6 gap-4">
-          <div class="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
-            <svg class="w-7 h-7 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
-          <h3 class="font-display font-semibold text-lg text-on-surface">Message Sent!</h3>
-          <p class="text-sm text-on-surface-variant">We've received your query and will reply within one business day.</p>
-        </div>
-      </div>
-    </div>
-
+    </section>
+    <p class="small muted reveal-on-scroll" style="text-align:center;font-style:italic">VerdictIQ cannot give legal advice and cannot take on matters. For deletion of your data, write from the email address on your account.</p>
   </div>
-
 </Layout>
-
-<script>
-  function initContactForm() {
-    const form = document.getElementById('contact-form') as HTMLFormElement;
-    const success = document.getElementById('contact-success') as HTMLElement;
-    if (!form || !success) return;
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-      }
-      form.classList.add('hidden');
-      success.classList.remove('hidden');
-      success.classList.add('flex');
-    });
-  }
-
-  initContactForm();
-  document.addEventListener('astro:page-load', initContactForm);
-</script>

@@ -95,7 +95,7 @@ export function copyCitation(citation: string): Promise<void> {
 // ── Plan Labels ────────────────────────────────────────────── //
 
 export const PLAN_LABELS: Record<SubscriptionPlan, string> = {
-  free:       'Academic access',
+  free:       'Free access',
   pro:        'Pro',
   max:        'Max',
   enterprise: 'Enterprise',
@@ -130,4 +130,27 @@ export function truncate(str: string, maxLength: number): string {
 
 export function capitalize(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+const SMALL_WORDS = new Set(['of', 'and', 'the', 'for', 'in', 'on', 'at', 'by', 'to', 'an', 'a', 'or']);
+
+/**
+ * Index titles arrive in capitals ("RAHNA JALAL versus STATE OF KERALA"); show them as a lawyer
+ * would write them ("Rahna Jalal v. State of Kerala"). Titles already in mixed case are left alone.
+ */
+export function formatCaseTitle(title: string | null | undefined): string {
+  const t = (title ?? '').trim();
+  const letters = t.replace(/[^A-Za-z]/g, '');
+  const upper = letters.replace(/[^A-Z]/g, '').length;
+  const withV = t.replace(/\s+versus\s+/i, ' v. ').replace(/\s+vs\.?\s+/i, ' v. ');
+  if (!letters || upper / letters.length < 0.6) return withV;
+  return withV
+    .split(/\s+/)
+    .map((w, i) => {
+      if (w === 'v.') return w;
+      const lw = w.toLowerCase();
+      if (i > 0 && SMALL_WORDS.has(lw)) return lw;
+      return lw.replace(/(^|[.\-/(&'])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase());
+    })
+    .join(' ');
 }

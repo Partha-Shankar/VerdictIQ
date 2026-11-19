@@ -8,7 +8,6 @@ import {
   Edit3,
   CheckCircle2,
   Sparkles,
-  Scale,
   Plus,
   Trash2,
   Copy,
@@ -262,29 +261,13 @@ ${draft.advocateAddress}
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12 space-y-8">
       {/* ── Page Header ────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-rule/80 pb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-              <Scale size={22} />
-            </span>
-            <h1 className="text-2xl font-bold text-on-surface">AI-Powered Legal Draft Generator</h1>
-          </div>
-          <p className="text-sm text-on-surface-variant max-w-2xl">
-            Draft customized High Court & Sessions Court petitions, writ applications, and statutory notices
-            grounded in BNS / BNSS provisions and landmark precedents, with live review and court-ready PDF export.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-            <CheckCircle2 size={14} /> Dual IPC/BNS citation
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-            <FileDown size={14} /> Court A4 PDF
-          </span>
+          <h1 className="font-headline font-black text-[28px] md:text-[34px] leading-[1.08] text-on-surface">
+            Legal drafts
+          </h1>
         </div>
       </div>
 
@@ -504,7 +487,7 @@ ${draft.advocateAddress}
           {/* Step Header & Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/30 pb-4">
             <div className="flex items-center gap-2.5">
-              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">
+              <span className="w-7 h-7 rounded-full bg-tertiary text-white text-xs font-bold flex items-center justify-center">
                 2
               </span>
               <div>
@@ -546,7 +529,7 @@ ${draft.advocateAddress}
                 onClick={handleCopyText}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-medium text-on-surface hover:bg-surface-container transition-colors"
               >
-                {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                {copied ? <Check size={14} className="text-tertiary" /> : <Copy size={14} />}
                 {copied ? 'Copied' : 'Copy Text'}
               </button>
 
@@ -555,7 +538,7 @@ ${draft.advocateAddress}
                 type="button"
                 onClick={handleDownloadPdf}
                 disabled={isDownloadingPdf}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-sm transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-tertiary text-white text-xs font-semibold hover:bg-tertiary shadow-sm transition-colors disabled:opacity-50"
               >
                 {isDownloadingPdf ? (
                   <RefreshCw size={14} className="animate-spin" />
@@ -763,7 +746,7 @@ ${draft.advocateAddress}
                   <div className="p-4 space-y-3 bg-surface-container-lowest">
                     {draft.interimPrayer !== null && (
                       <div>
-                        <label className="block text-xs font-semibold text-amber-600 mb-1">
+                        <label className="block text-xs font-semibold text-warning mb-1">
                           Ad-Interim Ex-Parte Relief
                         </label>
                         <textarea

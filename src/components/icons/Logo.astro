@@ -1,87 +1,18 @@
 ---
+/**
+ * VerdictIQ lock-up: the bookmark-V mark (vectorised from the brand PNG) + the Outfit wordmark.
+ * The mark itself lives once per page as <symbol id="vq-mark"> (see LogoSprite.astro).
+ */
 interface Props {
-  className?: string;
-  showWordmark?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  href?: string;
+  markOnly?: boolean;
+  class?: string;
+  label?: string;
 }
-
-const { className = '', showWordmark = true, size = 'md' } = Astro.props;
-
-const sizes = {
-  sm: { mark: 'h-6 w-6', text: 'text-lg' },
-  md: { mark: 'h-8 w-8', text: 'text-2xl' },
-  lg: { mark: 'h-12 w-12', text: 'text-4xl' },
-};
+const { href, markOnly = false, class: className = '', label = 'VerdictIQ' } = Astro.props;
+const Tag = href ? 'a' : 'span';
 ---
-
-<div class={`flex items-center gap-3 select-none ${className}`}>
-  <!-- Premium Abstract Logo Mark representing Neural Connections and Knowledge Graphs -->
-  <svg 
-    class={`${sizes[size].mark} shrink-0`} 
-    viewBox="0 0 100 100" 
-    fill="none" 
-    xmlns="http://www.w3.org/2000/svg"
-    aria-label="VerdictIQ Neural Mark"
-  >
-    <!-- Background glow container -->
-    <defs>
-      <radialGradient id="logoGlow" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-        <stop offset="0%" stop-color="var(--color-primary-container)" stop-opacity="0.3" />
-        <stop offset="100%" stop-color="var(--color-primary-container)" stop-opacity="0" />
-      </radialGradient>
-      <linearGradient id="primaryGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="var(--color-primary)" />
-        <stop offset="100%" stop-color="var(--color-secondary)" />
-      </linearGradient>
-      <linearGradient id="cyanGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="var(--color-tertiary-fixed-dim)" />
-        <stop offset="100%" stop-color="var(--color-primary)" />
-      </linearGradient>
-    </defs>
-
-    <!-- Glow background -->
-    <circle cx="50" cy="50" r="40" fill="url(#logoGlow)" />
-
-    <!-- Connecting network lines (Knowledge graph representation) -->
-    <!-- L & A shaped structural logic inside network -->
-    <line x1="25" y1="75" x2="25" y2="25" stroke="url(#primaryGradient)" stroke-width="3" stroke-linecap="round" opacity="0.8" />
-    <line x1="25" y1="75" x2="75" y2="75" stroke="url(#primaryGradient)" stroke-width="3" stroke-linecap="round" opacity="0.8" />
-    
-    <line x1="50" y1="20" x2="25" y2="75" stroke="url(#cyanGradient)" stroke-width="2" stroke-linecap="round" />
-    <line x1="50" y1="20" x2="75" y2="75" stroke="url(#cyanGradient)" stroke-width="2" stroke-linecap="round" />
-    <line x1="37" y1="50" x2="63" y2="50" stroke="url(#cyanGradient)" stroke-width="2.5" stroke-linecap="round" />
-
-    <!-- Reasoning Node connections -->
-    <line x1="25" y1="25" x2="50" y2="20" stroke="var(--color-primary)" stroke-width="1.5" stroke-dasharray="2, 2" />
-    <line x1="75" y1="75" x2="50" y2="50" stroke="var(--color-secondary)" stroke-width="1.5" />
-    <line x1="25" y1="25" x2="50" y2="50" stroke="var(--color-primary)" stroke-width="1.5" />
-    
-    <!-- Outer accent orbital -->
-    <circle cx="50" cy="50" r="42" stroke="url(#primaryGradient)" stroke-width="1" stroke-dasharray="3, 10" opacity="0.5" />
-
-    <!-- Highly styled network nodes (Reasoning clusters) -->
-    <!-- Primary anchor nodes -->
-    <circle cx="25" cy="25" r="5" fill="var(--color-primary)" />
-    <circle cx="25" cy="25" r="9" stroke="var(--color-primary)" stroke-width="1" opacity="0.4" />
-
-    <circle cx="75" cy="75" r="5.5" fill="var(--color-secondary)" />
-    <circle cx="75" cy="75" r="10" stroke="var(--color-secondary)" stroke-width="1" opacity="0.4" />
-
-    <circle cx="25" cy="75" r="4.5" fill="url(#primaryGradient)" />
-
-    <circle cx="50" cy="20" r="6" fill="var(--color-tertiary-fixed-dim)" />
-    <circle cx="50" cy="20" r="11" stroke="var(--color-tertiary-fixed-dim)" stroke-width="1" opacity="0.3" class="animate-pulse" />
-
-    <!-- Connected semantic reasoning nodes -->
-    <circle cx="50" cy="50" r="4" fill="url(#primaryGradient)" />
-    <circle cx="37" cy="50" r="3" fill="var(--color-primary)" />
-    <circle cx="63" cy="50" r="3" fill="var(--color-secondary)" />
-  </svg>
-
-  <!-- Wordmark Logo Word -->
-  {showWordmark && (
-    <span class={`font-display font-bold tracking-tight text-on-surface flex items-center ${sizes[size].text}`}>
-      Verdict<span class="text-primary font-semibold">IQ</span>
-    </span>
-  )}
-</div>
+<Tag href={href} class={`logo ${className}`} aria-label={href ? label : undefined}>
+  <svg aria-hidden="true"><use href="#vq-mark" /></svg>
+  {!markOnly && <span class="logo__wm">Verdict<b>IQ</b></span>}
+</Tag>

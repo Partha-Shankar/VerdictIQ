@@ -1,0 +1,75 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHead from '../components/ui/PageHead.astro';
+
+const staff = [
+  {
+    name: 'Partha Shankar',
+    role: 'Team lead · AI & retrieval systems',
+    did: 'The research pipeline, the Supreme Court case index, measured similarity, the JurisConsult agent and its citation checks.',
+  },
+  {
+    name: 'Nityapriya',
+    role: 'Frontend & interface design',
+    did: 'The web application — research flow, live progress, the similarity heatmap and the reading experience.',
+  },
+  {
+    name: 'Nirmith',
+    role: 'Database & data systems',
+    did: 'The data model, migrations and storage behind research sessions, bookmarks and the statute database.',
+  },
+  {
+    name: 'Anjum',
+    role: 'API, security & quality',
+    did: 'The API, authentication, the Indian Kanoon integration and the automated test suite.',
+  },
+];
+const thanks = [
+  ['Dattam Labs & AWS Open Data', 'Supreme Court judgments, CC-BY-4.0'],
+  ['Legislative Department, Government of India', 'The Constitution of India (2024 text)'],
+  ['National Crime Records Bureau', 'IPC↔BNS, CrPC↔BNSS, IEA↔BSA correspondence tables'],
+  ['Indian Kanoon', 'Supplementary case-law search'],
+  ['Open-source projects', 'FastAPI, Qdrant, fastembed, React, Astro and many more'],
+];
+---
+
+<Layout title="The masthead — the team behind VerdictIQ" description="The four people who built VerdictIQ, what each of them built, and the sources it stands on." breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'The masthead', item: '/masthead' }]}>
+  <PageHead kicker="The masthead" title="The people <em>behind the paper.</em>" deck="Designed and built end to end by a team of four." />
+
+  <div class="wrap">
+    <section class="section">
+      <div class="staff reveal-stagger">
+        {staff.map((s) => (
+          <div>
+            <h3>{s.name}</h3>
+            <div class="role">{s.role}</div>
+            <p>{s.did}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <h2 class="sec-title reveal-on-scroll">With thanks to</h2>
+      <table class="table reveal-on-scroll">
+        <tbody>
+          {thanks.map(([who, what]) => (
+            <tr><td><b>{who}</b></td><td class="muted">{what}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="pull reveal-on-scroll">
+      <blockquote>We set out to build a research tool we would trust in a courtroom — so it had to be honest first.</blockquote>
+      <cite>The VerdictIQ team</cite>
+    </section>
+
+    <section class="section" style="text-align:center">
+      <div class="btn-row reveal-on-scroll" style="justify-content:center">
+        <a class="btn btn--primary" href="/contact">Write to the team <span class="arr">→</span></a>
+        <a class="btn" href="/about">About the project <span class="arr">→</span></a>
+      </div>
+    </section>
+  </div>
+</Layout>

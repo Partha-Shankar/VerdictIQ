@@ -1,81 +1,57 @@
 ---
-import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
-import Button from '../components/ui/Button.astro';
+import PageHead from '../components/ui/PageHead.astro';
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 
 const included = [
-  ['Case research', "Paste facts or upload a petition; VerdictIQ searches its own Supreme Court index (with Indian Kanoon as a supplement) and returns precedents with real citations, key passages and a measured 5-dimension similarity score."],
-  ['JurisConsult agent', 'A research assistant that searches case law, reads judgments and looks up statutes before answering — and flags any authority it could not verify.'],
-  ['Citation Verifier', 'Checks a draft or petition for case names that cannot be found, quotations not present in the judgment text, and section numbers that do not exist.'],
-  ['BNS / BNSS / BSA converter', 'Which code applies around 1 July 2024, with the statutory basis, warnings on contested points and a ready dual citation.'],
-  ['Statute explorer', 'Constitution, IPC/BNS, CrPC/BNSS, Evidence Act/BSA, CPC and NI Act with old ↔ new correspondence.'],
-  ['Drafts and written submissions', 'Court-format drafts and submissions that cite only your retrieved precedents and leave unknown details blank instead of inventing them.'],
-];
-
-const limits = [
-  'VerdictIQ is an academic major project, free to use for study and evaluation. It is not a law firm and does not give legal advice.',
-  "The case index holds 10,190 Supreme Court of India judgments (1985–2025) from the open eCourts dataset — a sample of about 250 per year that prioritises common practice areas, not the full Supreme Court corpus, so some well-known cases are missing. Indian Kanoon search fills gaps and is the only source for High Court judgments.",
-  'AI features run on free-tier model APIs; at busy times you may see a "service busy, nothing was generated" message — VerdictIQ never substitutes a made-up answer.',
-  'Always confirm citations and quotations in official law reports before filing.',
-];
-
-const sources = [
-  ['Supreme Court judgments', 'AWS Open Data “indian-supreme-court-judgments” (Dattam Labs, from the eCourts portal), CC-BY-4.0'],
-  ['Live case-law search', 'Indian Kanoon API'],
-  ['Statute text & IPC↔BNS mappings', 'Bare acts and NCRB comparative tables (see project documentation for provenance)'],
+  ['Precedent research', 'Facts or a PDF in; up to six measured Supreme Court precedents out.'],
+  ['JurisConsult', 'Questions answered with a tool trace and verified citations.'],
+  ['Citation Verifier', 'Cases, quotations and sections checked in any draft.'],
+  ['BNS converter & statutes', 'Old and new criminal codes, full text, both directions.'],
+  ['Memos & drafts', 'Written submissions and six templates, as A4 PDF.'],
+  ['History & bookmarks', 'Every matter saved; delete any of it whenever you like.'],
 ];
 ---
 
-<Layout
-  title="Access — VerdictIQ"
-  description="VerdictIQ is a free academic research system for Indian law. What is included, its limits, and the data sources it uses."
->
-  <section class="pt-36 pb-12 px-5 md:px-16 text-center">
-    <div class="max-w-3xl mx-auto">
-      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl" style="letter-spacing:-0.02em;">Free academic access</h1>
-      <p class="mt-5 text-lg text-on-surface-variant">
-        VerdictIQ is a college major project. Every feature is available without charge for study, research and evaluation.
-      </p>
-      <div class="mt-8 flex justify-center gap-3">
-        <Button href={APP_REGISTER_URL} variant="primary" size="md">Create an account</Button>
-        <Button href={APP_LOGIN_URL} variant="outline" size="md">Sign in</Button>
+<Layout title="Access — free access to VerdictIQ" description="VerdictIQ is free. Use the shared demo account or create your own. What is included, and the honest limits." breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'Access', item: '/access' }]}>
+  <PageHead kicker="Public notice" crumb="Access" title="Free to use. <em>Honest about limits.</em>" deck="Every feature is open, without charge. Use the shared demo account or create your own.">
+    <Fragment slot="aside">
+      <div class="btn-row" style="flex-direction:column">
+        <a class="btn btn--primary btn--block" href={APP_REGISTER_URL}>Create a free account <span class="arr">→</span></a>
+        <a class="btn btn--block" href={APP_LOGIN_URL}>Use the demo account <span class="arr">→</span></a>
       </div>
-    </div>
-  </section>
+    </Fragment>
+  </PageHead>
 
-  <section class="px-5 md:px-16 pb-16">
-    <div class="max-w-5xl mx-auto">
-      <h2 class="font-display font-semibold text-2xl text-on-surface mb-6">What is included</h2>
-      <div class="grid md:grid-cols-2 gap-4">
-        {included.map(([title, text]) => (
-          <div class="rounded-2xl border border-outline-variant bg-surface p-5">
-            <h3 class="font-semibold text-on-surface">{title}</h3>
-            <p class="mt-2 text-sm text-on-surface-variant leading-relaxed">{text}</p>
-          </div>
+  <div class="wrap">
+    <section class="section">
+      <h2 class="sec-title reveal-on-scroll">What is included</h2>
+      <div class="grid-3 reveal-stagger" style="gap:18px">
+        {included.map(([h, p]) => (
+          <div class="card card--lift"><h3 class="headline h-sm">{h}</h3><p class="small" style="margin-top:8px;color:var(--ink-2)">{p}</p></div>
         ))}
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="px-5 md:px-16 pb-16">
-    <div class="max-w-5xl mx-auto grid md:grid-cols-2 gap-8">
-      <div>
-        <h2 class="font-display font-semibold text-2xl text-on-surface mb-4">Honest limits</h2>
-        <ul class="space-y-3 text-sm text-on-surface-variant list-disc pl-5">
-          {limits.map((l) => <li>{l}</li>)}
+    <section class="grid-2 ruled" style="padding-bottom:40px">
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">Demo or <em>your own account</em></h2>
+        <table class="table">
+          <tbody>
+            <tr><td><b>Demo account</b><div class="small muted">Shared · read-only profile</div></td><td class="small">30 research matters a day across all users of the demo. Email <code class="inline">demo@verdictiq.app</code>; the password is on the sign-in page.</td></tr>
+            <tr><td><b>Your account</b><div class="small muted">Private · free</div></td><td class="small">100 research matters, your own history and bookmarks. Chat, statutes and the verifier don’t count against it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">What to <em>expect</em></h2>
+        <ul class="fine" style="padding-left:1.1em">
+          <li>Free hosting sleeps when idle; the first request can take a minute or two.</li>
+          <li>The index covers the Supreme Court, 1985–2025, about 250 judgments a year.</li>
+          <li>Free AI tiers are rate-limited; at busy moments you may be asked to retry.</li>
+          <li>Please don’t enter confidential client information — use anonymised facts.</li>
         </ul>
       </div>
-      <div>
-        <h2 class="font-display font-semibold text-2xl text-on-surface mb-4">Data sources</h2>
-        <dl class="space-y-3 text-sm">
-          {sources.map(([k, v]) => (
-            <div>
-              <dt class="font-semibold text-on-surface">{k}</dt>
-              <dd class="text-on-surface-variant">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </Layout>

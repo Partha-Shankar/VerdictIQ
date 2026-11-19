@@ -25,7 +25,7 @@ The documents below describe the system as built on `v3/core` (synchronised 2026
 | Document | Status |
 |---|---|
 | [REVISED_MASTER_PLAN.md](REVISED_MASTER_PLAN.md) | The approved v3 plan (2026-11-18). Where it differs from the documents above (for example bge-m3 and Cloudflare Workers AI embeddings), the documents above and ADR-009 describe what was built |
-| [FRONTEND_AND_UI.md](FRONTEND_AND_UI.md) | UI architecture notes; written before the v3 pages (Verify, BNS Converter, Statutes, research insight tabs) were added |
+| [FRONTEND_AND_UI.md](FRONTEND_AND_UI.md) | The broadsheet design system, the app shell and the research workspace, as built (2026-11-19) |
 | [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [ROADMAP_AND_CHANGELOG.md](ROADMAP_AND_CHANGELOG.md) | Pre-v3 report diagrams and roadmap. They mention Celery, Redis and Llama models that v3 removed |
 | `parallel/` | Multi-agent coordination boards and contracts used during the v3 build |
 

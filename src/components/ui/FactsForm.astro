@@ -1,0 +1,41 @@
+---
+/**
+ * "File your facts": a plain GET form to the web app's New Research page (?facts=…).
+ * Works without JavaScript. Signed-out visitors sign in first and land back on the prefilled form.
+ */
+import { APP_URL } from '../../config/app';
+const action = `${APP_URL}/research/new`;
+const samples = [
+  ['Anticipatory bail · 498A', 'My clients are the in-laws named in an FIR under Section 498A IPC after a matrimonial dispute. They have not been arrested. Can they seek anticipatory bail, and for how long can the protection last?'],
+  ['Cheque bounce · s.138 NI Act', 'A cheque for ₹4,50,000 given towards a loan was returned unpaid for insufficient funds. The legal notice was served but no payment was made within 15 days. The drawer says the cheque was only a security cheque.'],
+  ['Quashing · s.482 CrPC', 'A purely commercial dispute over unpaid invoices has been turned into an FIR for cheating and criminal breach of trust. The parties have since settled. Can the High Court quash the FIR?'],
+];
+---
+<form class="facts-form" method="get" action={action} data-facts-form>
+  <label for="facts-input" class="skip">Describe your matter</label>
+  <textarea id="facts-input" name="facts" required minlength="50" maxlength="10000" placeholder="Describe the matter as you would to a senior — who, what happened, which sections, what relief you need…"></textarea>
+  <div class="samples" aria-label="Sample matters">
+    {samples.map(([label, text]) => <button type="button" data-sample={text}>{label}</button>)}
+  </div>
+  <div class="facts-form__foot">
+    <p>Free · opens in the app, ready to run</p>
+    <button class="btn btn--primary" type="submit">Find precedents <span class="arr">→</span></button>
+  </div>
+</form>
+
+<script>
+  function initFacts() {
+    document.querySelectorAll<HTMLFormElement>('[data-facts-form]').forEach((form) => {
+      const ta = form.querySelector('textarea');
+      form.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (!ta) return;
+          ta.value = b.dataset.sample ?? '';
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }),
+      );
+    });
+  }
+  document.addEventListener('astro:page-load', initFacts);
+</script>

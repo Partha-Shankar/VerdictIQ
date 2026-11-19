@@ -1,0 +1,23 @@
+---
+/** Inner-page header: headline, deck, and an optional aside (slot="aside"). `kicker`/`crumb` are kept for callers but not shown. */
+interface Props {
+  kicker?: string;
+  title: string;
+  deck?: string;
+  crumb?: string;
+}
+const { title, deck } = Astro.props;
+const hasAside = Astro.slots.has('aside');
+---
+<section class="page-head">
+  <div class="wrap">
+    <div class={hasAside ? 'page-head__grid' : ''}>
+      <div>
+        <h1 class="headline h-xl reveal-on-scroll" set:html={title} />
+        {deck && <p class="deck reveal-on-scroll">{deck}</p>}
+        <slot />
+      </div>
+      {hasAside && <div class="aside reveal-on-scroll"><slot name="aside" /></div>}
+    </div>
+  </div>
+</section>

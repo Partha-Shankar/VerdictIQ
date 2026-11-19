@@ -67,9 +67,10 @@ export interface VerifyResponse {
 
 // ── Research insights ───────────────────────────────────────── //
 export interface CitationNetwork {
-  nodes: { id: string; label: string; kind: 'retrieved' | 'cited'; court?: string; date?: string; citedBy?: number }[];
+  nodes: { id: string; label: string; kind: 'retrieved' | 'cited'; court?: string; date?: string; citation?: string; citedBy?: number; hasCitationData?: boolean }[];
   edges: { from: string; to: string }[];
   commonAuthorities: { authority: string; citedBy: number }[];
+  coverage?: { withCitationData: number; total: number };
   note: string;
 }
 
@@ -97,6 +98,8 @@ export interface CompareResponse {
     composite: number;
     summary: string;
     keyPassages: { paragraph_number: number; text: string; relevance_note?: string }[];
+    method?: string | null;
+    sharedProvisions?: string[];
   }[];
   analysis: {
     commonGround?: string;

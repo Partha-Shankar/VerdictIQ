@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { AuthPanel } from '@/components/auth/AuthPanel';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/useAuth';
 import { registerSchema, type RegisterFormValues } from '@/lib/utils/schemas';
@@ -16,12 +17,6 @@ import { PORTAL_URL } from '@/lib/portal';
 import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
 import { isServerWakingError, SERVER_WAKING_MESSAGE } from '@/lib/utils/apiError';
 
-const highlights = [
-  'Access all Supreme Court + High Court judgments',
-  'AI-powered case analysis in seconds',
-  'Zero-retention — facts never stored permanently',
-  'Instant access to AI Kanoon legal workbench',
-];
 
 export function RegisterPage() {
   const { register: registerUser } = useAuth();
@@ -61,7 +56,7 @@ export function RegisterPage() {
 
   const inputClass = (hasError: boolean) =>
     cn(
-      'w-full h-11 px-4 text-sm rounded-xl border bg-surface-container-lowest',
+      'w-full h-11 px-4 text-sm rounded-md border bg-surface-container-lowest',
       'text-on-surface placeholder:text-outline transition-all outline-none',
       'focus:ring-2 focus:ring-primary focus:border-primary',
       hasError
@@ -70,47 +65,9 @@ export function RegisterPage() {
     );
 
   return (
-    <div className="min-h-screen bg-background grid lg:grid-cols-2">
+    <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
 
-      {/* ── Left Panel ─────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, x: -24 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-secondary/5 via-background to-primary/5 border-r border-outline-variant"
-      >
-        <Logo size="md" />
-
-        <div>
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-secondary bg-secondary/10 px-3 py-1.5 rounded-md border border-secondary/20 mb-6">
-            Platform Live & Operational
-          </span>
-          <h1
-            className="text-4xl font-bold text-on-surface mb-4 leading-tight"
-            style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }}
-          >
-            Start researching
-            <br />
-            <span className="text-secondary">smarter today.</span>
-          </h1>
-          <p className="text-on-surface-variant text-lg leading-relaxed mb-10">
-            Create your VerdictIQ account and get immediate access to AI-powered legal research.
-          </p>
-
-          <ul className="space-y-3.5" role="list">
-            {highlights.map((text) => (
-              <li key={text} className="flex items-center gap-3">
-                <CheckCircle2 size={16} className="text-success flex-shrink-0" />
-                <span className="text-sm font-medium text-on-surface-variant">{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="text-xs text-outline">
-          © 2026 VerdictIQ · Built exclusively for Indian Advocates
-        </p>
-      </motion.div>
+      <AuthPanel variant="register" />
 
       {/* ── Right Panel — Form ──────────────────────────────── */}
       <motion.div
@@ -129,13 +86,11 @@ export function RegisterPage() {
           </div>
 
           <div className="mb-7">
-            <h2
-              className="text-2xl font-bold text-on-surface mb-1.5"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
+            <p className="kicker text-[12.5px] text-primary mb-2">{'Join the desk'}</p>
+            <h2 className="font-headline font-black text-[34px] leading-[1.05] text-on-surface mb-2">
               Create your account
             </h2>
-            <p className="text-sm text-on-surface-variant">
+            <p className="font-serif-body italic text-[17px] text-on-surface-variant">
               It takes less than 2 minutes to get started.
             </p>
           </div>
@@ -143,7 +98,7 @@ export function RegisterPage() {
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
 
             {errors.root && (
-              <div className="p-3.5 rounded-xl bg-danger-bg border border-red-200 text-sm text-danger font-medium">
+              <div className="p-3.5 rounded-md bg-danger-bg border border-danger/30 text-sm text-danger font-medium">
                 {errors.root.message}
               </div>
             )}
@@ -308,9 +263,9 @@ export function RegisterPage() {
               type="submit"
               disabled={isSubmitting}
               className={cn(
-                'w-full h-11 rounded-xl text-sm font-semibold text-on-primary bg-primary mt-2',
+                'w-full h-11 rounded-md text-sm font-semibold text-on-primary bg-primary mt-2',
                 'hover:bg-primary-hover active:scale-[0.98] transition-all duration-150',
-                'shadow-[0_2px_8px_rgba(0,80,203,0.25)] hover:shadow-[0_4px_16px_rgba(0,80,203,0.35)]',
+                'shadow-[0_8px_18px_-10px_rgba(0,56,168,0.8)]',
                 'disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100'
               )}
             >

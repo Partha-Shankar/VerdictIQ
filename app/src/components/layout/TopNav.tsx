@@ -1,113 +1,87 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, Bell, ChevronRight } from 'lucide-react';
-import { useAuth } from '@/lib/auth/useAuth';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Plus, Search } from 'lucide-react';
+import { OPEN_COMMAND_EVENT } from '@/components/command/CommandPalette';
+import { Logo } from '@/components/shared/Logo';
 import { cn } from '@/lib/utils/cn';
 
 interface TopNavProps {
   sidebarCollapsed: boolean;
 }
 
-// Map routes to breadcrumb labels
-const ROUTE_LABELS: Record<string, string> = {
-  '/dashboard':    'Dashboard',
-  '/analytics':    'API Telemetry & Analytics',
-  '/research/new': 'New Research',
-  '/history':      'Research History',
-  '/bookmarks':    'Bookmarks',
-  '/profile':      'Profile',
-  '/settings':     'Settings',
-  '/help':         'Help',
-};
+const SECTIONS: [RegExp, string, string][] = [
+  [/^\/dashboard/, 'The desk', 'Dashboard'],
+  [/^\/research\/new/, 'The desk', 'New research'],
+  [/^\/research\//, 'Matters', 'Research matter'],
+  [/^\/history/, 'The desk', 'Matters'],
+  [/^\/bookmarks/, 'The desk', 'Bookmarks'],
+  [/^\/chat/, 'Counsel', 'JurisConsult'],
+  [/^\/verify/, 'Instruments', 'Citation Verifier'],
+  [/^\/tools\/bns-converter/, 'Instruments', 'BNS converter'],
+  [/^\/statutes/, 'Instruments', 'Statutes'],
+  [/^\/drafts/, 'Instruments', 'Legal drafts'],
+  [/^\/analytics/, 'System', 'Telemetry'],
+  [/^\/profile/, 'Account', 'Profile'],
+  [/^\/settings/, 'Account', 'Settings'],
+  [/^\/help/, 'Account', 'Help'],
+];
 
-function useBreadcrumb() {
-  const location = useLocation();
-  const path = location.pathname;
-
-  if (path.startsWith('/research/') && path !== '/research/new') {
-    return [{ label: 'History', href: '/history' }, { label: 'Research Session' }];
-  }
-
-  const label = ROUTE_LABELS[path];
-  return label ? [{ label }] : [];
-}
+const today = () =>
+  new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export function TopNav({ sidebarCollapsed: _ }: TopNavProps) {
-  const crumbs = useBreadcrumb();
-  const { user } = useAuth();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const match = SECTIONS.find(([re]) => re.test(pathname));
+  const page = match ? match[2] : '';
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <header
-      className="flex items-center justify-between px-6 h-14 border-b border-outline-variant bg-surface-container-lowest flex-shrink-0"
-      style={{ boxShadow: '0 1px 0 var(--color-outline-variant)' }}
-    >
-      {/* ── Breadcrumb ──────────────────────────────────────── */}
-      <nav aria-label="Breadcrumb">
-        <ol className="flex items-center gap-1.5 text-sm">
-          {crumbs.map((crumb, i) => (
-            <li key={i} className="flex items-center gap-1.5">
-              {i > 0 && <ChevronRight size={13} className="text-outline" />}
-              {crumb.href ? (
-                <button
-                  onClick={() => navigate(crumb.href!)}
-                  className="text-on-surface-variant hover:text-on-surface transition-colors font-medium"
+    <header className="relative flex items-center justify-between gap-4 px-4 md:px-7 h-[60px] shrink-0 border-b border-outline-variant bg-background/85 backdrop-blur-md">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="md:hidden"><Logo size="sm" collapsed /></span>
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          <ol className="flex items-center gap-1.5 min-w-0">
+            <li className="min-w-0">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={page}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                  className="block truncate font-headline text-[17px] font-extrabold text-on-surface"
                 >
-                  {crumb.label}
-                </button>
-              ) : (
-                <span
-                  className={cn(
-                    'font-semibold',
-                    i === crumbs.length - 1 ? 'text-on-surface' : 'text-on-surface-variant'
-                  )}
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  {crumb.label}
-                </span>
-              )}
+                  {page}
+                </motion.span>
+              </AnimatePresence>
             </li>
-          ))}
-        </ol>
-      </nav>
+          </ol>
+        </nav>
+      </div>
 
-      {/* ── Right Actions ────────────────────────────────────── */}
       <div className="flex items-center gap-2">
-        {/* Quick New Research */}
+        <span className="kicker text-[12px] text-outline hidden xl:block mr-2">{today()}</span>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_EVENT))}
+          className={cn(
+            'press flex items-center gap-2 h-9 rounded-md border border-outline-variant bg-surface-container-lowest pl-3 pr-2',
+            'text-[13px] text-on-surface-variant hover:border-outline hover:text-on-surface transition-colors',
+          )}
+          aria-label="Search or ask (Ctrl K)"
+        >
+          <Search size={14} />
+          <span className="hidden sm:inline pr-6">Search or ask…</span>
+          <kbd className="hidden sm:inline kicker text-[11.5px] text-outline border border-outline-variant rounded px-1.5 py-0.5">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+        </button>
         <button
           onClick={() => navigate('/research/new')}
-          className="hidden sm:flex items-center gap-2 h-8 px-4 rounded-lg
-            text-xs font-semibold text-primary bg-primary/8
-            hover:bg-primary/15 transition-colors"
+          className="press hidden sm:flex items-center gap-1.5 h-9 px-3.5 rounded-md text-[13px] font-semibold text-primary border border-primary/25 bg-primary/[0.06] hover:bg-primary/10 transition-colors"
           aria-label="Start new research"
         >
-          <Plus size={13} />
-          New Research
+          <Plus size={14} /> New research
         </button>
-
-        {/* Notifications placeholder */}
-        <button
-          className="w-9 h-9 rounded-xl flex items-center justify-center
-            text-on-surface-variant hover:bg-surface-container
-            transition-colors relative"
-          aria-label="Notifications"
-        >
-          <Bell size={17} />
-          {/* Unread dot */}
-          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" />
-        </button>
-
-        {/* User avatar */}
-        {user && (
-          <button
-            onClick={() => navigate('/profile')}
-            className="w-9 h-9 rounded-xl flex items-center justify-center
-              bg-primary/10 text-primary font-semibold text-sm
-              hover:bg-primary/20 transition-colors"
-            aria-label="Go to profile"
-          >
-            {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-          </button>
-        )}
       </div>
     </header>
   );

@@ -1,45 +1,30 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useSessionState } from '@/lib/hooks/useSessionState';
 import { useQuery } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Sparkles,
-  Send,
-  Scale,
-  Copy,
-  Check,
-  Trash2,
-  Download,
-  BookOpen,
-  ShieldAlert,
-  BookOpenCheck,
-  Briefcase,
-  ArrowRight,
-  Bot,
-  User as UserIcon,
-  ExternalLink,
-  HelpCircle,
-  FileText,
-  X,
-  Target,
+  ArrowRight, ArrowUp, BadgeCheck, BookOpen, Check, Copy, Download, ExternalLink, Gavel, Plus, RotateCcw, Scale, Target, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   chatApi,
-  type ChatMessage,
-  type StatutoryProvisionItem,
-  type StatuteJudgmentItem,
-  type AgentTraceStep,
   type AgentCitation,
+  type AgentTraceStep,
+  type ChatMessage,
+  type StatuteJudgmentItem,
+  type StatutoryProvisionItem,
 } from '@/lib/api/chat.api';
 import { researchApi } from '@/lib/api/research.api';
-import { cn } from '@/lib/utils/cn';
+import { useSessionState } from '@/lib/hooks/useSessionState';
 import { describeApiError } from '@/lib/utils/apiError';
+import { cn } from '@/lib/utils/cn';
+import { formatCaseTitle } from '@/lib/utils/format';
 import { Markdown } from '@/components/shared/Markdown';
-import { AgentEvidence } from '@/components/chat/AgentEvidence';
+import { BrandMark } from '@/components/shared/BrandMark';
+import { AgentEvidence, TOOL_LABELS } from '@/components/chat/AgentEvidence';
+import { StatuteCard } from '@/components/chat/StatuteCard';
 
-interface ExtendedChatMessage extends ChatMessage {
+interface Turn extends ChatMessage {
   detectedCases?: string[];
   statutoryProvisions?: StatutoryProvisionItem[];
   reportedJudgments?: StatuteJudgmentItem[];
@@ -49,619 +34,521 @@ interface ExtendedChatMessage extends ChatMessage {
   trace?: AgentTraceStep[];
   citations?: AgentCitation[];
   unverifiedCitations?: string[];
+  /** The answer failed; `retry` holds the question to send again. */
+  error?: boolean;
+  retry?: string;
+  at?: number;
+}
+
+const QUICK = [
+  { label: 'Article 21, in practice', q: 'What is the scope of Article 21 of the Constitution, and which Supreme Court judgments define it?' },
+  { label: 'Quashing an FIR', q: 'When will the High Court quash an FIR under Section 482 CrPC / Section 528 BNSS? Cite the leading Supreme Court cases.' },
+  { label: 'IPC 420 → BNS 318', q: 'How does Section 420 IPC map to the BNS, and did anything change in the offence?' },
+  { label: 'Bail in 498A matters', q: 'What does the Supreme Court say about arrest and anticipatory bail in Section 498A IPC cases?' },
+];
+
+/** Split an answer into blocks so a fresh answer can be revealed paragraph by paragraph. */
+const blocksOf = (md: string) => md.split(/\n{2,}(?=\S)/).filter((b) => b.trim());
+
+function AnswerBody({ content, fresh }: { content: string; fresh: boolean }) {
+  const blocks = useMemo(() => blocksOf(content), [content]);
+  if (!fresh) return <Markdown>{content}</Markdown>;
+  return (
+    <div>
+      {blocks.map((b, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ delay: Math.min(i, 14) * 0.07, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <Markdown>{b}</Markdown>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+/** Shown while the agent works: honest about what it is doing and how long it can take. */
+function Thinking({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.round((now - since) / 1000));
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex gap-4">
+      <div className="w-9 shrink-0 pt-1"><BrandMark className="h-6 w-auto overflow-visible" animated loop /></div>
+      <div className="flex-1 border-t border-outline-variant pt-3">
+        <div className="flex items-center gap-3">
+          <span className="kicker text-[12px] text-primary">JurisConsult is researching</span>
+          <span className="ink-dots"><i /><i /><i /></span>
+          <span className="font-mono text-[11px] text-outline">{secs}s</span>
+        </div>
+        <p className="mt-1.5 font-serif-body italic text-[15px] text-on-surface-variant">
+          It searches the case law, reads the judgments and checks the statute before answering
+          {secs > 20 ? ' — free AI tiers can take up to a minute.' : '.'}
+        </p>
+        <div className="mt-3 space-y-2">
+          {[92, 78, 64].map((w, i) => (
+            <div key={i} className="h-3 skeleton-shimmer rounded-sm" style={{ width: `${w}%`, animationDelay: `${i * 160}ms` }} />
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
 }
 
 export function JurisConsultPage() {
-  // The research case / precedent in focus live in the URL (shareable, survives Back/Forward and reload);
-  // changing them replaces the history entry so the Back button still leaves the page.
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedSessionId = searchParams.get('sessionId') || '';
   const selectedPrecedentId = searchParams.get('precedentId') || '';
   const setFocus = (sessionId: string, precedentId: string) => {
     const next = new URLSearchParams(searchParams);
-    if (sessionId) next.set('sessionId', sessionId);
-    else next.delete('sessionId');
-    if (precedentId) next.set('precedentId', precedentId);
-    else next.delete('precedentId');
+    if (sessionId) next.set('sessionId', sessionId); else next.delete('sessionId');
+    if (precedentId) next.set('precedentId', precedentId); else next.delete('precedentId');
     setSearchParams(next, { replace: true });
   };
-  const setSelectedPrecedentId = (id: string) => setFocus(selectedSessionId, id);
 
-  // The conversation is kept for this browser tab, so visiting a judgment and coming back keeps it.
-  const [messages, setMessages] = useSessionState<ExtendedChatMessage[]>('vq.consult.messages', []);
+  const [messages, setMessages] = useSessionState<Turn[]>('vq.consult.messages', []);
   const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [pendingSince, setPendingSince] = useState<number | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [freshIdx, setFreshIdx] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const turnRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const autoAsked = useRef(false);
+  const isLoading = pendingSince !== null;
 
-  // Load chat starters
-  const { data: startersData } = useQuery({
-    queryKey: ['chatStarters'],
-    queryFn: chatApi.getStarters,
-    staleTime: Infinity,
-  });
-
-  // Load user's research sessions for optional binding
-  const { data: sessionsData } = useQuery({
-    queryKey: ['userSessionsForChat'],
-    queryFn: () => researchApi.listSessions(1, 25),
-    staleTime: 1000 * 60 * 5,
-  });
-
-  // Load detailed session data if a session is selected (for similar cases)
-  const { data: activeSessionDetail } = useQuery({
+  const { data: startersData } = useQuery({ queryKey: ['chatStarters'], queryFn: chatApi.getStarters, staleTime: Infinity });
+  const { data: sessionsData } = useQuery({ queryKey: ['userSessionsForChat'], queryFn: () => researchApi.listSessions(1, 25), staleTime: 1000 * 60 * 5 });
+  const { data: matter } = useQuery({
     queryKey: ['activeSessionDetailForChat', selectedSessionId],
     queryFn: () => researchApi.getSession(selectedSessionId),
     enabled: !!selectedSessionId,
   });
+  const precedents = matter?.judgments ?? [];
+  const focused = precedents.find((j) => String(j.id) === String(selectedPrecedentId));
 
-  // Find currently focused precedent if any
-  const similarJudgments = activeSessionDetail?.judgments || [];
-  const selectedPrecedent = similarJudgments.find(
-    (j) => j.id === selectedPrecedentId || String(j.id) === String(selectedPrecedentId)
-  );
+  // Authorities and statutes gathered across the conversation (the sources rail).
+  const sources = useMemo(() => {
+    const cites = new Map<string, AgentCitation>();
+    const statutes = new Map<string, StatutoryProvisionItem>();
+    messages.forEach((m) => {
+      m.citations?.forEach((c) => cites.set(c.title, c));
+      m.statutoryProvisions?.forEach((p) => statutes.set(`${p.act_id}:${p.number}`, p));
+    });
+    const lastTrace = [...messages].reverse().find((m) => m.trace?.length)?.trace ?? [];
+    return { cites: [...cites.values()], statutes: [...statutes.values()], lastTrace };
+  }, [messages]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToTurn = (idx: number) => {
+    requestAnimationFrame(() => {
+      const el = turnRefs.current[idx];
+      const box = scrollRef.current;
+      if (el && box) box.scrollTo({ top: Math.max(0, el.offsetTop - 16), behavior: 'smooth' });
+    });
   };
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+  const autosize = () => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 220)}px`;
+  };
+  useEffect(autosize, [input]);
 
-  const handleSend = async (customPrompt?: string) => {
-    const text = (customPrompt || input).trim();
+  const send = async (custom?: string, base: Turn[] = messages) => {
+    const text = (custom ?? input).trim();
     if (!text || isLoading) return;
-
-    setInput('');
-    const userMsg: ExtendedChatMessage = {
-      role: 'user',
-      content: text,
-      focusPrecedentTitle: selectedPrecedent?.title,
-    };
-    const newHistory = [...messages, userMsg];
-    setMessages(newHistory);
-    setIsLoading(true);
-
+    if (custom === undefined) setInput('');
+    const userTurn: Turn = { role: 'user', content: text, focusPrecedentTitle: focused?.title, at: Date.now() };
+    const history = [...base.filter((m) => !m.error), userTurn];
+    const userIdx = base.length;
+    setMessages([...base, userTurn]);
+    setPendingSince(Date.now());
+    scrollToTurn(userIdx);
     try {
-      const historyPayload = newHistory
-        .filter((m) => m.role === 'user' || m.role === 'assistant')
-        .map((m) => ({ role: m.role, content: m.content }));
-
-      const focusPrecedentPayload = selectedPrecedent
-        ? {
-            id: selectedPrecedent.id,
-            title: selectedPrecedent.title,
-            citation: selectedPrecedent.citation,
-            court: selectedPrecedent.court,
-            ratioDecidendi: selectedPrecedent.aiSummary,
-            whyItMatches: selectedPrecedent.whyItMatches,
-          }
-        : undefined;
-
       const res = await chatApi.sendJurisConsultChat({
         message: text,
-        history: historyPayload,
+        history: history.map((m) => ({ role: m.role, content: m.content })),
         sessionId: selectedSessionId || undefined,
-        focusPrecedent: focusPrecedentPayload,
+        focusPrecedent: focused
+          ? { id: focused.id, title: focused.title, citation: focused.citation, court: focused.court, ratioDecidendi: focused.aiSummary, whyItMatches: focused.whyItMatches }
+          : undefined,
       });
-
-      const assistantMsg: ExtendedChatMessage = {
-        role: 'assistant',
-        content: res.answer,
-        detectedCases: res.detectedCases,
-        statutoryProvisions: res.statutoryProvisions,
-        reportedJudgments: res.reportedJudgments,
-        suggestedFollowUps: res.suggestedFollowUps,
-        modelUsed: res.modelUsed,
-        trace: res.trace,
-        citations: res.citations,
-        unverifiedCitations: res.unverifiedCitations,
-      };
-
-      setMessages((prev) => [...prev, assistantMsg]);
+      setFreshIdx(userIdx + 1);
+      setMessages((prev) => {
+        return [
+          ...prev,
+          {
+            role: 'assistant',
+            content: res.answer,
+            detectedCases: res.detectedCases,
+            statutoryProvisions: res.statutoryProvisions,
+            reportedJudgments: res.reportedJudgments,
+            suggestedFollowUps: res.suggestedFollowUps,
+            modelUsed: res.modelUsed,
+            trace: res.trace,
+            citations: res.citations,
+            unverifiedCitations: res.unverifiedCitations,
+            at: Date.now(),
+          },
+        ];
+      });
     } catch (err) {
       const reason = describeApiError(err);
-      toast.error(reason);
-      setMessages((prev) => [...prev, { role: 'assistant', content: `⚠️ ${reason}` }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: reason, error: true, retry: text, at: Date.now() }]);
     } finally {
-      setIsLoading(false);
+      setPendingSince(null);
+      requestAnimationFrame(() => textareaRef.current?.focus());
     }
   };
 
-  const handleCopy = (content: string, idx: number) => {
-    navigator.clipboard.writeText(content);
+  // Arriving from the portal or the command palette: /chat?q=… asks straight away.
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (!q || autoAsked.current) return;
+    autoAsked.current = true;
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    setSearchParams(next, { replace: true });
+    void send(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, []);
+
+  const retry = (idx: number) => {
+    const m = messages[idx];
+    if (!m?.retry) return;
+    // Drop the failed question + error, then ask again on top of the remaining conversation.
+    void send(m.retry, messages.slice(0, Math.max(0, idx - 1)));
+  };
+
+  const copy = (content: string, idx: number) => {
+    void navigator.clipboard.writeText(content);
     setCopiedIdx(idx);
-    toast.success('Legal analysis copied to clipboard');
-    setTimeout(() => setCopiedIdx(null), 2000);
+    toast.success('Answer copied');
+    setTimeout(() => setCopiedIdx(null), 1800);
   };
 
-  const handleExportChat = () => {
-    if (messages.length === 0) return;
-    const text = messages
-      .map((m) => `### ${m.role.toUpperCase()}\n${m.content}\n`)
-      .join('\n---\n\n');
-    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `JurisConsult_Chat_${new Date().toISOString().slice(0, 10)}.md`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success('Chat history exported as Markdown (.md)');
+  const exportChat = () => {
+    if (!messages.length) return;
+    const text = messages.filter((m) => !m.error).map((m) => `### ${m.role === 'user' ? 'Question' : 'JurisConsult'}\n\n${m.content}\n`).join('\n---\n\n');
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `JurisConsult_${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Conversation saved as Markdown');
   };
 
-  const handleClearChat = () => {
+  const newConversation = () => {
     setMessages([]);
-    toast.info('Chat history cleared');
+    setFreshIdx(null);
+    textareaRef.current?.focus();
   };
 
-  const getCategoryIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'ShieldAlert':
-        return <ShieldAlert size={16} className="text-amber-500" />;
-      case 'BookOpenCheck':
-        return <BookOpenCheck size={16} className="text-teal-500" />;
-      case 'Scale':
-        return <Scale size={16} className="text-primary" />;
-      case 'Briefcase':
-        return <Briefcase size={16} className="text-indigo-500" />;
-      default:
-        return <BookOpen size={16} className="text-primary" />;
-    }
-  };
+  const placeholder = focused
+    ? `Ask about ${focused.title}…`
+    : selectedSessionId
+      ? 'Ask about this matter and its precedents…'
+      : 'Ask a question of Indian law — a section, a doctrine, a leading case…';
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] max-w-6xl mx-auto p-4 md:p-6 pb-20 md:pb-6">
-      {/* ── Top Bar ─────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-indigo-600 flex items-center justify-center text-white shadow-md shadow-primary/20">
-            <Sparkles size={20} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold text-on-surface leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-                JurisConsult AI
-              </h1>
-              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-primary/10 text-primary border border-primary/20 tracking-wide uppercase">
-                Legal Intelligence Copilot
-              </span>
-            </div>
-            <p className="text-xs text-on-surface-variant">
-              Indian Jurisprudence • Statute Database • BNS/BNSS Transition • Supreme Court Precedents
-            </p>
-          </div>
-        </div>
-
-        {/* Action Controls & Session Binder */}
-        <div className="flex items-center gap-2 text-xs flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-on-surface-variant hidden sm:inline">Research Case:</span>
+    <div className="flex h-[calc(100dvh-60px-64px)] md:h-[calc(100dvh-60px)]">
+      {/* ── Conversation column ─────────────────────────────── */}
+      <section className="flex-1 min-w-0 flex flex-col">
+        {/* Matter bar */}
+        <div className="shrink-0 border-b border-outline-variant bg-background/80 backdrop-blur px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-[13px] min-w-0">
+            <span className="kicker text-[12px] text-outline">Answering from</span>
             <select
               value={selectedSessionId}
               onChange={(e) => setFocus(e.target.value, '')}
-              className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-xs font-medium text-on-surface outline-none focus:border-primary max-w-[200px] truncate"
+              className="max-w-[260px] truncate rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-[13px] text-on-surface outline-none focus:border-primary"
             >
-              <option value="">Global Indian Law Mode</option>
-              {sessionsData?.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  Case: {s.title}
-                </option>
-              ))}
+              <option value="">All of Indian law</option>
+              {sessionsData?.data?.map((s) => <option key={s.id} value={s.id}>Matter: {s.title}</option>)}
             </select>
+          </label>
+          <div className="ml-auto flex items-center gap-1">
+            {messages.length > 0 && (
+              <>
+                <button onClick={exportChat} className="press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12.5px] text-on-surface-variant hover:bg-surface-container hover:text-on-surface" title="Save as Markdown">
+                  <Download size={14} /><span className="hidden sm:inline">Save</span>
+                </button>
+                <button onClick={newConversation} className="press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[12.5px] text-on-surface-variant hover:bg-surface-container hover:text-on-surface" title="New conversation">
+                  <Plus size={14} /><span className="hidden sm:inline">New</span>
+                </button>
+              </>
+            )}
           </div>
-
-          {messages.length > 0 && (
-            <>
+          {selectedSessionId && precedents.length > 0 && (
+            <div className="w-full flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              <span className="kicker text-[12px] text-outline shrink-0 flex items-center gap-1"><Target size={11} /> Focus</span>
               <button
-                onClick={handleExportChat}
-                className="p-2 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
-                title="Export Chat (.md)"
+                onClick={() => setFocus(selectedSessionId, '')}
+                className={cn('shrink-0 rounded-full border px-3 py-1 text-[12px] transition-colors', !focused ? 'border-primary bg-primary text-white' : 'border-outline-variant text-on-surface-variant hover:border-outline')}
               >
-                <Download size={14} />
+                All {precedents.length}
               </button>
-              <button
-                onClick={handleClearChat}
-                className="p-2 rounded-xl border border-outline-variant bg-surface hover:bg-danger-bg text-on-surface-variant hover:text-danger transition-colors"
-                title="Clear Chat"
-              >
-                <Trash2 size={14} />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* ── Similar Case / Precedent Focus Selector (If Session Active) ── */}
-      {selectedSessionId && similarJudgments.length > 0 && (
-        <div className="mt-3 p-3 rounded-2xl bg-surface-container/50 border border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <span className="font-bold text-on-surface flex items-center gap-1.5 flex-shrink-0">
-              <Target size={14} className="text-primary" /> Focus Similar Precedent:
-            </span>
-            <select
-              value={selectedPrecedentId}
-              onChange={(e) => setSelectedPrecedentId(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface text-xs font-medium text-on-surface outline-none focus:border-primary max-w-sm truncate"
-            >
-              <option value="">All Session Precedents ({similarJudgments.length} cases)</option>
-              {similarJudgments.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.title} ({j.court})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {selectedPrecedent && (
-            <button
-              onClick={() => setSelectedPrecedentId('')}
-              className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant hover:text-danger self-start md:self-auto"
-            >
-              <X size={12} /> Clear Case Focus
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* ── Focused Precedent Info Banner ── */}
-      {selectedPrecedent && (
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-2 p-3 rounded-xl bg-gradient-to-r from-primary/10 to-indigo-50 border border-primary/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2"
-        >
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold text-primary flex items-center gap-1">
-                <Scale size={13} /> {selectedPrecedent.title}
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-mono font-medium">
-                {selectedPrecedent.citation || selectedPrecedent.court}
-              </span>
-            </div>
-            <p className="text-[11px] text-on-surface-variant line-clamp-1 mt-0.5">
-              {selectedPrecedent.aiSummary}
-            </p>
-          </div>
-
-          {/* Quick Precedent Question Chips */}
-          <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0">
-            <button
-              onClick={() => handleSend(`How do I apply the holding in ${selectedPrecedent.title} to support my client?`)}
-              className="px-2 py-1 rounded-lg bg-surface border border-outline-variant hover:border-primary text-[10px] font-medium text-on-surface hover:text-primary transition-colors"
-            >
-              Apply to Client
-            </button>
-            <button
-              onClick={() => handleSend(`What is the exact ratio decidendi and binding principle of ${selectedPrecedent.title}?`)}
-              className="px-2 py-1 rounded-lg bg-surface border border-outline-variant hover:border-primary text-[10px] font-medium text-on-surface hover:text-primary transition-colors"
-            >
-              Extract Ratio
-            </button>
-            <button
-              onClick={() => handleSend(`How might opposing counsel or the prosecutor distinguish ${selectedPrecedent.title}?`)}
-              className="px-2 py-1 rounded-lg bg-surface border border-outline-variant hover:border-primary text-[10px] font-medium text-on-surface hover:text-primary transition-colors"
-            >
-              Counter-Arguments
-            </button>
-          </div>
-        </motion.div>
-      )}
-
-      {/* ── Main Chat Area ──────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto py-5 space-y-6">
-        {/* Empty State with Curated Starters */}
-        {messages.length === 0 ? (
-          <div className="max-w-4xl mx-auto space-y-8 py-4">
-            <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-2">
-                <Sparkles size={13} /> Tool-using agent • verified citations
-              </div>
-              <h2 className="text-2xl font-bold text-on-surface tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
-                How can JurisConsult assist your legal strategy today?
-              </h2>
-              <p className="text-sm text-on-surface-variant max-w-xl mx-auto">
-                Ask any question on the Constitution (e.g. Article 21), inspect machine-readable statutes, analyze retrieved similar cases, or formulate court submissions.
-              </p>
-            </div>
-
-            {/* Quick Constitutional & Statutory Chips */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                onClick={() => handleSend('What is the scope and interpretation of Article 21 of the Constitution of India?')}
-                className="px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary/5 hover:bg-primary/15 text-xs font-semibold text-primary transition-all flex items-center gap-1.5 shadow-sm"
-              >
-                <BookOpen size={12} /> Article 21 (Constitution of India)
-              </button>
-              <button
-                onClick={() => handleSend('How does Section 482 CrPC / Section 528 BNSS empower the High Court to quash an FIR?')}
-                className="px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface hover:bg-surface-container text-xs font-medium text-on-surface transition-all flex items-center gap-1.5"
-              >
-                <Scale size={12} /> Section 482 CrPC / 528 BNSS
-              </button>
-              <button
-                onClick={() => handleSend('What are the key differences between Section 420 IPC and Section 318 BNS?')}
-                className="px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface hover:bg-surface-container text-xs font-medium text-on-surface transition-all flex items-center gap-1.5"
-              >
-                <BookOpenCheck size={12} /> IPC to BNS Transition
-              </button>
-              <button
-                onClick={() => handleSend('What are the triple test conditions for regular bail under Supreme Court rulings?')}
-                className="px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface hover:bg-surface-container text-xs font-medium text-on-surface transition-all flex items-center gap-1.5"
-              >
-                <ShieldAlert size={12} /> Regular Bail & Triple Test
-              </button>
-            </div>
-
-            {/* Starter Categories Grid */}
-            <div className="grid md:grid-cols-2 gap-4 pt-2">
-              {startersData?.categories?.map((cat) => (
-                <div
-                  key={cat.id}
-                  className="card-surface p-4 rounded-2xl border border-outline-variant space-y-3 hover:border-primary/40 transition-colors"
+              {precedents.map((j) => (
+                <button
+                  key={j.id}
+                  onClick={() => setFocus(selectedSessionId, String(j.id))}
+                  title={j.title}
+                  className={cn('shrink-0 max-w-[220px] truncate rounded-full border px-3 py-1 text-[12px] font-serif-body italic transition-colors', String(j.id) === selectedPrecedentId ? 'border-primary bg-primary text-white' : 'border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface')}
                 >
-                  <div className="flex items-center gap-2 font-bold text-xs text-on-surface uppercase tracking-wide">
-                    {getCategoryIcon(cat.icon)}
-                    {cat.label}
-                  </div>
-                  <div className="space-y-2">
-                    {cat.prompts.map((p, i) => (
-                      <button
-                        key={i}
-                        onClick={() => handleSend(p)}
-                        className="w-full text-left p-2.5 rounded-xl bg-surface-container/60 hover:bg-primary/10 hover:text-primary border border-transparent hover:border-primary/20 text-xs text-on-surface transition-all flex items-center justify-between group"
-                      >
-                        <span className="line-clamp-2 leading-relaxed">{p}</span>
-                        <ArrowRight size={13} className="text-on-surface-variant group-hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2" />
-                      </button>
+                  {formatCaseTitle(j.title)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Thread */}
+        <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
+          <div className="max-w-[800px] mx-auto px-4 md:px-8 py-8">
+            {messages.length === 0 && !isLoading ? (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="pt-4 md:pt-10">
+                <BrandMark className="h-10 w-auto overflow-visible" animated />
+                <h2 className="font-headline font-black text-[34px] md:text-[44px] leading-[1.04] mt-6">
+                  <span className="typeset-line"><span>Ask the question.</span></span>
+                  <span className="typeset-line"><span className="italic text-primary" style={{ animationDelay: '0.1s' }}>Get the authority.</span></span>
+                </h2>
+                <p className="font-serif-body italic text-[18px] text-on-surface-variant mt-3 max-w-xl">
+                  {focused
+                    ? `Ask anything about ${focused.title}, or how it applies to your matter.`
+                    : selectedSessionId
+                      ? `Answers will draw on “${matter?.title ?? 'your matter'}” and its precedents.`
+                      : 'Every case it cites is one it actually retrieved.'}
+                </p>
+
+                <div className="mt-7 flex flex-wrap gap-2">
+                  {(focused
+                    ? [
+                        { label: 'Apply it to my client', q: `How do I apply the holding in ${focused.title} to support my client?` },
+                        { label: 'Extract the ratio', q: `What is the ratio decidendi of ${focused.title}?` },
+                        { label: 'How would the other side distinguish it?', q: `How might opposing counsel distinguish ${focused.title}?` },
+                      ]
+                    : QUICK
+                  ).map((c, i) => (
+                    <motion.button
+                      key={c.label}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.25 + i * 0.05 }}
+                      onClick={() => void send(c.q)}
+                      className="press rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 text-[13px] text-on-surface hover:border-primary hover:text-primary transition-colors"
+                    >
+                      {c.label}
+                    </motion.button>
+                  ))}
+                </div>
+
+                {!focused && startersData?.categories?.length ? (
+                  <div className="mt-10 grid sm:grid-cols-2 gap-x-8 border-t-[3px] border-double border-rule pt-2">
+                    {startersData.categories.map((cat, ci) => (
+                      <motion.div key={cat.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + ci * 0.06 }} className="py-4 border-b border-outline-variant">
+                        <p className="kicker text-[12px] text-gold-ink mb-2">{cat.label}</p>
+                        <ul className="space-y-1">
+                          {cat.prompts.slice(0, 3).map((p) => (
+                            <li key={p}>
+                              <button onClick={() => void send(p)} className="group w-full text-left flex items-start gap-2 py-1 text-[14.5px] font-serif-body text-on-surface hover:text-primary transition-colors">
+                                <ArrowRight size={14} className="mt-1 shrink-0 text-outline group-hover:text-primary group-hover:translate-x-0.5 transition-transform" />
+                                <span className="line-clamp-2">{p}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </motion.div>
                     ))}
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          /* Message List */
-          <div className="space-y-6 max-w-4xl mx-auto">
-            {messages.map((m, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn(
-                  'flex gap-3 text-sm leading-relaxed',
-                  m.role === 'user' ? 'justify-end' : 'justify-start'
-                )}
-              >
-                {m.role === 'assistant' && (
-                  <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Bot size={16} />
-                  </div>
-                )}
-
-                <div className={cn('flex flex-col max-w-[88%]', m.role === 'user' ? 'items-end' : 'items-start')}>
-                  {m.focusPrecedentTitle && m.role === 'user' && (
-                    <span className="text-[10px] text-on-surface-variant font-medium mb-1 flex items-center gap-1">
-                      <Target size={10} className="text-primary" /> Case: {m.focusPrecedentTitle}
-                    </span>
-                  )}
-
-                  <div
-                    className={cn(
-                      'p-4 md:p-5 rounded-2xl text-xs md:text-sm shadow-sm relative group w-full',
-                      m.role === 'user'
-                        ? 'bg-primary text-white rounded-br-none'
-                        : 'bg-surface border border-outline-variant text-on-surface rounded-bl-none'
-                    )}
-                  >
-                    {m.role === 'assistant' ? (
-                      <Markdown>{m.content}</Markdown>
+                ) : null}
+              </motion.div>
+            ) : (
+              <div className="space-y-9">
+                {messages.map((m, idx) => (
+                  <div key={idx} ref={(el) => { turnRefs.current[idx] = el; }}>
+                    {m.role === 'user' ? (
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
+                        <div className="max-w-[85%] rounded-lg border border-primary/15 bg-primary/[0.05] px-4 py-3">
+                          <p className="kicker text-[11.5px] text-primary/80 mb-1 flex items-center gap-1.5">
+                            You asked{m.focusPrecedentTitle && <span className="normal-case tracking-normal font-serif-body italic text-[12px]">· on {m.focusPrecedentTitle}</span>}
+                          </p>
+                          <p className="font-serif-body text-[16.5px] leading-relaxed whitespace-pre-line text-on-surface">{m.content}</p>
+                        </div>
+                      </motion.div>
+                    ) : m.error ? (
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4">
+                        <div className="w-9 shrink-0 pt-1"><BrandMark className="h-6 w-auto opacity-50" /></div>
+                        <div className="flex-1 rounded-md border border-danger/25 bg-danger-bg px-4 py-3">
+                          <p className="kicker text-[12px] text-danger">No answer this time</p>
+                          <p className="mt-1 text-[14px] text-on-surface">{m.content}</p>
+                          <button onClick={() => retry(idx)} className="press mt-2.5 inline-flex items-center gap-1.5 rounded-md border border-danger/30 bg-surface-container-lowest px-3 py-1.5 text-[12.5px] font-medium text-danger hover:bg-white">
+                            <RotateCcw size={13} /> Try again
+                          </button>
+                        </div>
+                      </motion.div>
                     ) : (
-                      <div className="whitespace-pre-line leading-relaxed">{m.content}</div>
-                    )}
-
-                    {/* Copy button */}
-                    {m.role === 'assistant' && (
-                      <button
-                        onClick={() => handleCopy(m.content, idx)}
-                        className="absolute top-2.5 right-2.5 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 bg-surface-container text-on-surface-variant hover:text-on-surface transition-opacity"
-                        title="Copy analysis"
-                      >
-                        {copiedIdx === idx ? <Check size={12} className="text-success" /> : <Copy size={12} />}
-                      </button>
-                    )}
-                  </div>
-
-                  {m.role === 'assistant' && (
-                    <AgentEvidence trace={m.trace} citations={m.citations} unverified={m.unverifiedCitations} />
-                  )}
-
-                  {/* ── Statute card (VerdictIQ statute database) ───────── */}
-                  {m.statutoryProvisions && m.statutoryProvisions.length > 0 && (
-                    <div className="mt-3 w-full space-y-2.5">
-                      {m.statutoryProvisions.map((prov, pIdx) => (
-                        <div
-                          key={pIdx}
-                          className="p-4 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/5 via-surface to-indigo-50/20 shadow-xs space-y-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary tracking-wide uppercase">
-                              <BookOpen size={10} /> Statute text • {prov.act_title}
-                            </span>
-                            {prov.url && (
-                              <a
-                                href={prov.url}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-                              >
-                                <span>Official source</span>
-                                <ExternalLink size={11} />
-                              </a>
-                            )}
-                          </div>
-
-                          <div>
-                            <h4 className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-                              {prov.provision_type.toUpperCase()} {prov.number}: {prov.heading}
-                            </h4>
-                            <div className="mt-1.5 p-3 rounded-xl bg-surface/90 border border-outline-variant/70 text-xs text-on-surface/95 italic font-serif leading-relaxed max-h-48 overflow-y-auto">
-                              "{prov.text}"
+                      <motion.article initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="group flex gap-4">
+                        <div className="w-9 shrink-0 pt-1"><BrandMark className="h-6 w-auto" /></div>
+                        <div className="flex-1 min-w-0 border-t border-outline-variant pt-3">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="kicker text-[12px] text-primary">JurisConsult</span>
+                            <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                              {m.modelUsed && <span className="font-mono text-[10.5px] text-outline mr-1 hidden sm:inline">{m.modelUsed}</span>}
+                              <button onClick={() => copy(m.content, idx)} className="w-7 h-7 rounded flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container" aria-label="Copy answer">
+                                {copiedIdx === idx ? <Check size={14} className="text-tertiary" /> : <Copy size={14} />}
+                              </button>
                             </div>
-                            {prov.mappings && prov.mappings.filter((mp) => mp.to_act && mp.to_act !== prov.act_id).length > 0 && (
-                              <p className="mt-1.5 text-[11px] text-on-surface-variant">
-                                <span className="font-semibold text-on-surface">Corresponds to:</span>{' '}
-                                {prov.mappings
-                                  .filter((mp) => mp.to_act && mp.to_act !== prov.act_id)
-                                  .map((mp) => `${String(mp.to_act).toUpperCase()} ${mp.to_number}${mp.verified ? '' : ' (unverified)'}`)
-                                  .join(', ')}
-                              </p>
-                            )}
                           </div>
-
-                          {/* Reported judgments attached to the provision (if any) */}
-                          {prov.judgments && prov.judgments.length > 0 && (
-                            <div className="pt-2 border-t border-primary/15">
-                              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                                <Scale size={11} /> Judgments interpreting this provision:
-                              </p>
-                              <div className="space-y-1.5">
-                                {prov.judgments.slice(0, 3).map((j, jIdx) => (
-                                  <div
-                                    key={jIdx}
-                                    className="p-2.5 rounded-xl bg-surface border border-outline-variant text-[11px] space-y-1"
-                                  >
-                                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                                      <span className="font-bold text-primary">{j.title}</span>
-                                      <div className="flex items-center gap-2 text-[10px] text-outline">
-                                        <span>{j.court}</span>
-                                        {j.cnr && <span className="font-mono bg-surface-container px-1 rounded">CNR: {j.cnr}</span>}
-                                      </div>
-                                    </div>
-                                    {j.ratio_decidendi && (
-                                      <p className="text-[11px] text-on-surface-variant leading-relaxed line-clamp-3">
-                                        <span className="font-semibold text-on-surface">Ratio:</span> {j.ratio_decidendi}
-                                      </p>
-                                    )}
-                                    {j.applied_to_this_section && (
-                                      <p className="text-[10px] text-outline font-medium">
-                                        <span className="text-primary font-semibold">Application:</span> {j.applied_to_this_section}
-                                      </p>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
+                          <AnswerBody content={m.content} fresh={idx === freshIdx} />
+                          <AgentEvidence trace={m.trace} citations={m.citations} unverified={m.unverifiedCitations} onAskAbout={(t) => void send(`What did the Court hold in ${t}, and how does it bear on this question?`)} />
+                          {m.statutoryProvisions && m.statutoryProvisions.length > 0 && (
+                            <div className="mt-4 space-y-2.5">
+                              {m.statutoryProvisions.map((p, pi) => <StatuteCard key={`${p.act_id}-${p.number}-${pi}`} prov={p} index={pi} />)}
                             </div>
                           )}
+                          {m.suggestedFollowUps && m.suggestedFollowUps.length > 0 && idx === messages.length - 1 && !isLoading && (
+                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-5">
+                              <p className="kicker text-[12px] text-outline mb-1.5">Ask next</p>
+                              <div className="flex flex-col">
+                                {m.suggestedFollowUps.map((q) => (
+                                  <button key={q} onClick={() => void send(q)} className="group flex items-center gap-2 border-t border-outline-variant py-2 text-left text-[14.5px] font-serif-body text-on-surface hover:text-primary transition-colors">
+                                    <ArrowRight size={14} className="shrink-0 text-gold group-hover:translate-x-1 transition-transform" />
+                                    {q}
+                                  </button>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Detected Case Law Badges */}
-                  {!m.citations && m.detectedCases && m.detectedCases.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <span className="text-[10px] font-bold text-on-surface-variant flex items-center gap-1 mr-1">
-                        <Scale size={10} /> Cited Authorities:
-                      </span>
-                      {m.detectedCases.map((c, i) => (
-                        <button
-                          key={i}
-                          onClick={() => handleSend(`Provide a detailed analysis of the ratio decidendi in ${c}`)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-secondary/10 hover:bg-secondary/20 text-secondary font-medium border border-secondary/20 transition-colors"
-                          title="Click to ask about this case"
-                        >
-                          <BookOpen size={10} />
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Suggested Follow-Ups */}
-                  {m.suggestedFollowUps && m.suggestedFollowUps.length > 0 && idx === messages.length - 1 && !isLoading && (
-                    <div className="mt-3 space-y-1.5">
-                      <p className="text-[11px] font-semibold text-on-surface-variant">
-                        Probing Follow-ups:
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {m.suggestedFollowUps.map((q, i) => (
-                          <button
-                            key={i}
-                            onClick={() => handleSend(q)}
-                            className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container text-xs text-on-surface transition-colors font-medium text-left shadow-2xs"
-                          >
-                            {q}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {m.role === 'user' && (
-                  <div className="w-8 h-8 rounded-xl bg-surface-container-high text-on-surface flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <UserIcon size={16} />
+                      </motion.article>
+                    )}
                   </div>
-                )}
-              </motion.div>
-            ))}
-
-            {isLoading && (
-              <div className="flex items-center gap-3 p-4 rounded-2xl bg-surface border border-outline-variant w-fit text-xs text-on-surface-variant shadow-sm">
-                <Sparkles size={16} className="text-primary animate-spin" />
-                <span>Searching the case index, reading judgments and checking statutes...</span>
+                ))}
+                <AnimatePresence>{pendingSince !== null && <Thinking since={pendingSince} />}</AnimatePresence>
+                <div className="h-6" />
               </div>
             )}
-            <div ref={messagesEndRef} />
-          </div>
-        )}
-      </div>
-
-      {/* ── Input Box ────────────────────────────────────────── */}
-      <div className="pt-2">
-        <div className="relative rounded-2xl border border-outline-variant bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-sm">
-          <textarea
-            ref={textareaRef}
-            rows={2}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder={
-              selectedPrecedent
-                ? `Ask anything about ${selectedPrecedent.title} or how to apply it...`
-                : selectedSessionId
-                ? 'Ask a question grounded in the active research session & its similar cases...'
-                : 'Ask JurisConsult about Indian Law, Article 21, statutes, cases, or bail grounds...'
-            }
-            className="w-full p-3.5 pr-24 rounded-2xl bg-transparent text-xs md:text-sm text-on-surface placeholder:text-on-surface-variant outline-none resize-none leading-relaxed"
-          />
-
-          <div className="absolute right-3 bottom-3 flex items-center gap-2">
-            <button
-              onClick={() => handleSend()}
-              disabled={!input.trim() || isLoading}
-              className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 transition-all flex items-center gap-1.5 shadow-sm"
-            >
-              <Send size={13} />
-              <span>Send</span>
-            </button>
           </div>
         </div>
 
-        <p className="text-[11px] text-center text-on-surface-variant mt-2">
-          VerdictIQ JurisConsult • answers cite only authorities it retrieved; anything unverified is flagged • always confirm citations in official law reports before filing.
-        </p>
-      </div>
+        {/* Composer */}
+        <div className="shrink-0 border-t border-outline-variant bg-background/90 backdrop-blur px-4 md:px-8 py-3">
+          <div className="max-w-[800px] mx-auto">
+            <AnimatePresence>
+              {focused && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                  <div className="mb-2 flex items-center gap-2 text-[12.5px] text-on-surface-variant">
+                    <Scale size={13} className="text-primary" />
+                    <span className="truncate">Focused on <span className="font-serif-body italic text-on-surface">{focused.title}</span></span>
+                    <button onClick={() => setFocus(selectedSessionId, '')} className="ml-auto text-outline hover:text-danger" aria-label="Clear focus"><X size={14} /></button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div className="relative rounded-lg border border-outline bg-surface-container-lowest shadow-[0_10px_30px_-22px_rgba(40,28,8,0.6)] transition-colors focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgba(0,56,168,0.12)]">
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+                placeholder={placeholder}
+                aria-label="Ask JurisConsult"
+                className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-12 font-serif-body text-[16.5px] leading-relaxed text-on-surface outline-none"
+              />
+              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2">
+                <span className="kicker text-[11.5px] text-outline hidden sm:block">Enter to send · Shift + Enter for a new line</span>
+                <motion.button
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => void send()}
+                  disabled={!input.trim() || isLoading}
+                  className="ml-auto flex h-9 w-9 items-center justify-center rounded-md bg-primary text-white transition-colors hover:bg-primary-hover disabled:bg-surface-container-high disabled:text-outline"
+                  aria-label="Send"
+                >
+                  <ArrowUp size={17} />
+                </motion.button>
+              </div>
+            </div>
+            <p className="mt-2 text-center text-[11.5px] text-outline">
+              Cites only authorities it retrieved; anything unverified is flagged. Confirm citations in the official reports before filing.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Sources rail ─────────────────────────────────────── */}
+      <aside className="hidden xl:flex w-[320px] shrink-0 flex-col border-l border-outline-variant bg-sidebar/60">
+        <div className="h-[49px] shrink-0 flex items-center px-5 border-b border-outline-variant">
+          <span className="kicker text-[12px] text-on-surface">Sources in this conversation</span>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+          <div>
+            <p className="kicker text-[12px] text-tertiary flex items-center gap-1.5"><BadgeCheck size={12} /> Verified authorities · {sources.cites.length}</p>
+            {sources.cites.length === 0 ? (
+              <p className="mt-2 font-serif-body italic text-[14px] text-outline">Cases JurisConsult retrieves and cites will gather here, with links to the full text.</p>
+            ) : (
+              <ul className="mt-2">
+                <AnimatePresence initial={false}>
+                  {sources.cites.map((c) => (
+                    <motion.li key={c.title} layout initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="border-t border-outline-variant py-2.5">
+                      <p className="font-serif-body italic font-semibold text-[14.5px] leading-snug text-on-surface">{formatCaseTitle(c.title)}</p>
+                      <p className="text-[11.5px] text-outline mt-0.5">{[c.court, c.date].filter(Boolean).join(' · ')}</p>
+                      <div className="mt-1.5 flex items-center gap-3">
+                        <button onClick={() => void send(`What did the Court hold in ${c.title}?`)} className="text-[12px] font-medium text-primary hover:underline">Ask about it</button>
+                        {c.url && <a href={c.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[12px] text-on-surface-variant hover:text-primary">Full text <ExternalLink size={11} /></a>}
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </div>
+
+          {sources.statutes.length > 0 && (
+            <div>
+              <p className="kicker text-[12px] text-primary flex items-center gap-1.5"><BookOpen size={12} /> Statutes quoted · {sources.statutes.length}</p>
+              <ul className="mt-2">
+                {sources.statutes.map((p) => (
+                  <li key={`${p.act_id}:${p.number}`} className="border-t border-outline-variant py-2">
+                    <p className="text-[13px] text-on-surface"><span className="font-semibold">{p.act_title}</span> · {p.number}</p>
+                    <p className="text-[12px] text-outline line-clamp-1">{p.heading}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {sources.lastTrace.length > 0 && (
+            <div>
+              <p className="kicker text-[12px] text-outline flex items-center gap-1.5"><Gavel size={12} /> Last answer, step by step</p>
+              <ol className="mt-2 ml-1 border-l border-outline-variant">
+                {sources.lastTrace.map((s, i) => (
+                  <li key={i} className="relative pl-4 py-1 text-[12.5px] text-on-surface-variant">
+                    <span className="absolute -left-[4px] top-[11px] h-[7px] w-[7px] rounded-full bg-gold" />
+                    {TOOL_LABELS[s.tool] ?? s.tool}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      </aside>
     </div>
   );
 }

@@ -1,0 +1,87 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHead from '../../components/ui/PageHead.astro';
+import LatestFeed from '../../components/ui/LatestFeed.astro';
+import { APP_URL } from '../../config/app';
+
+const sources = [
+  {
+    name: 'Supreme Court of India',
+    host: 'sci.gov.in',
+    href: 'https://www.sci.gov.in/',
+    what: 'The official source. Each day’s cause list includes the judgments listed for pronouncement, court by court.',
+    tag: 'Official',
+  },
+  {
+    name: 'Supreme Court Observer — case tracker',
+    host: 'scobserver.in',
+    href: 'https://www.scobserver.in/court-cases',
+    what: 'Follows major pending cases and Constitution Bench matters, with hearing notes and status.',
+    tag: 'Independent',
+  },
+  {
+    name: 'Bar & Bench — Constitution Bench tracker',
+    host: 'barandbench.com',
+    href: 'https://www.barandbench.com/columns/constitution-bench-tracker-status-of-hearings-before-supreme-court',
+    what: 'A running record of what the Constitution Benches are hearing and when.',
+    tag: 'Legal press',
+  },
+  {
+    name: 'National Judicial Data Grid',
+    host: 'njdg.ecourts.gov.in',
+    href: 'https://njdg.ecourts.gov.in/',
+    what: 'Official pendency and disposal data for courts across India.',
+    tag: 'Official',
+  },
+];
+---
+
+<Layout
+  title="Judgment watch — upcoming and recent Supreme Court judgments"
+  description="Where to follow the Supreme Court’s upcoming judgments, and the newest judgments in VerdictIQ’s own case index — live."
+  breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'Judgment watch', item: '/judgments/upcoming' }]}
+>
+  <PageHead
+    kicker="Judgment watch"
+    title="What the Court <em>will decide</em> — and what it just did."
+    deck="Follow pronouncements at the source, then read the newest judgments in VerdictIQ’s own index the moment you need them."
+  >
+    <Fragment slot="aside">
+      <p class="label">A note on “upcoming”</p>
+      <p class="small" style="margin-top:10px">Only the Court knows which judgments it will deliver, so we point you to the official lists rather than guess. Everything in the live feed below is a real judgment in our index.</p>
+    </Fragment>
+  </PageHead>
+
+  <div class="wrap">
+    <section class="section">
+      <h2 class="sec-title reveal-on-scroll">Where pronouncements are listed</h2>
+      <div class="sources reveal-stagger">
+        {sources.map((s) => (
+          <a class="card source" href={s.href} target="_blank" rel="noopener">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="host">{s.host} ↗</span><span class={`tag ${s.tag === 'Official' ? 'tag--blue' : 'tag--ink'}`}>{s.tag}</span></div>
+            <h3>{s.name}</h3>
+            <p class="small" style="color:var(--ink-2)">{s.what}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title reveal-on-scroll">Fresh in the VerdictIQ index</h2>
+      <p class="lede narrow reveal-on-scroll" style="text-align:center;margin-bottom:22px">The newest Supreme Court judgments we hold, straight from the live index — open the full text or ask JurisConsult what was decided.</p>
+      <LatestFeed limit={10} />
+      <p class="small muted" style="margin-top:14px;font-style:italic">The index is updated in batches and covers 1985–2025; it holds about 250 judgments a year, so not every recent judgment is in it yet.</p>
+    </section>
+
+    <section class="notice reveal-on-scroll" style="margin-top:56px">
+      <div>
+        <h2 class="headline h-lg">A new judgment just landed. <em>Does it help you?</em></h2>
+        <p>Run your facts through VerdictIQ and see which judgments — old and new — come closest, with the reasons spelt out.</p>
+      </div>
+      <div>
+        <a class="btn btn--primary btn--block" href={`${APP_URL}/research/new`}>Start a research matter <span class="arr">→</span></a>
+        <a class="btn btn--block" href="/judgments">Browse iconic judgments <span class="arr">→</span></a>
+      </div>
+    </section>
+  </div>
+</Layout>

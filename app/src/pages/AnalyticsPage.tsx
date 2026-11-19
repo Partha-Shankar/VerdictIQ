@@ -51,20 +51,19 @@ export default function AnalyticsPage() {
       : 100;
 
   return (
-    <div className="space-y-8 p-6 max-w-7xl mx-auto">
+    <div className="space-y-8 px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-rule/80 pb-6">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">API Telemetry & Call Counter</h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <div>
+              <h1 className="font-headline font-black text-[28px] md:text-[34px] leading-[1.08] text-on-surface">API telemetry</h1>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-tertiary/10 text-tertiary border border-tertiary/20">
+              <span className="h-1.5 w-1.5 rounded-full bg-tertiary animate-pulse" />
               Live Telemetry
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Real-time call frequency, token usage, and latency tracking for Indian Kanoon REST API & Groq AI API.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -101,7 +100,7 @@ export default function AnalyticsPage() {
           </div>
           <div className="text-3xl font-extrabold tracking-tight">{totalCalls.toLocaleString()}</div>
           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-tertiary" />
             <span>{overallSuccessRate}% overall success rate</span>
           </div>
         </div>
@@ -115,7 +114,7 @@ export default function AnalyticsPage() {
             <span>Indian Kanoon API Calls</span>
             <Search className="h-4 w-4 text-blue-500" />
           </div>
-          <div className="text-3xl font-extrabold tracking-tight text-blue-600 dark:text-blue-400">
+          <div className="text-3xl font-extrabold tracking-tight text-blue-600">
             {kanoonCalls.toLocaleString()}
           </div>
           <div className="text-xs text-muted-foreground flex items-center justify-between">
@@ -127,13 +126,13 @@ export default function AnalyticsPage() {
         {/* Groq AI LLM Calls */}
         <div className="p-5 rounded-2xl border border-border/60 bg-card text-card-foreground shadow-sm space-y-3 relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-            <Zap className="h-16 w-16 text-amber-500" />
+            <Zap className="h-16 w-16 text-warning" />
           </div>
           <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
             <span>Groq AI LLM Calls</span>
-            <Zap className="h-4 w-4 text-amber-500" />
+            <Zap className="h-4 w-4 text-warning" />
           </div>
-          <div className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">
+          <div className="text-3xl font-extrabold tracking-tight text-warning">
             {groqCalls.toLocaleString()}
           </div>
           <div className="text-xs text-muted-foreground flex items-center justify-between">
@@ -145,13 +144,13 @@ export default function AnalyticsPage() {
         {/* Primary LLM Model */}
         <div className="p-5 rounded-2xl border border-border/60 bg-card text-card-foreground shadow-sm space-y-3 relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-            <Cpu className="h-16 w-16 text-purple-500" />
+            <Cpu className="h-16 w-16 text-secondary" />
           </div>
           <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
             <span>Primary AI Inference Model</span>
-            <Cpu className="h-4 w-4 text-purple-500" />
+            <Cpu className="h-4 w-4 text-secondary" />
           </div>
-          <div className="text-base font-bold tracking-tight text-purple-600 dark:text-purple-400 truncate">
+          <div className="text-base font-bold tracking-tight text-secondary truncate">
             {groq?.primaryModel ?? 'llama-3.3-70b-versatile'}
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
@@ -186,7 +185,7 @@ export default function AnalyticsPage() {
           onClick={() => setActiveTab('groq')}
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
             activeTab === 'groq'
-              ? 'bg-amber-600 text-white shadow-sm'
+              ? 'bg-warning text-white shadow-sm'
               : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
           }`}
         >
@@ -201,7 +200,7 @@ export default function AnalyticsPage() {
           <div className="p-6 rounded-2xl border border-border/60 bg-card shadow-sm space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600">
                   <Database className="h-5 w-5" />
                 </div>
                 <div>
@@ -211,7 +210,7 @@ export default function AnalyticsPage() {
               </div>
               <button
                 onClick={() => testCallMutation.mutate('kanoon')}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 hover:bg-blue-100 transition-colors"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
               >
                 Test Search
               </button>
@@ -228,7 +227,7 @@ export default function AnalyticsPage() {
               </div>
               <div>
                 <div className="text-xs text-muted-foreground font-medium">Rate Limit Quota</div>
-                <div className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-0.5">30 / min</div>
+                <div className="text-lg font-bold text-blue-600 mt-0.5">30 / min</div>
               </div>
             </div>
 
@@ -251,7 +250,7 @@ export default function AnalyticsPage() {
                       </div>
                       <div className="flex items-center gap-3 text-right">
                         <span className="font-mono text-muted-foreground">{log.latencyMs}ms</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-tertiary/10 text-tertiary">
                           {log.status}
                         </span>
                       </div>
@@ -272,7 +271,7 @@ export default function AnalyticsPage() {
           <div className="p-6 rounded-2xl border border-border/60 bg-card shadow-sm space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="p-2 rounded-lg bg-warning/10 text-warning">
                   <Sparkles className="h-5 w-5" />
                 </div>
                 <div>
@@ -282,7 +281,7 @@ export default function AnalyticsPage() {
               </div>
               <button
                 onClick={() => testCallMutation.mutate('groq')}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400 hover:bg-amber-100 transition-colors"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-warning text-warning hover:bg-warning transition-colors"
               >
                 Test LLM
               </button>
@@ -303,7 +302,7 @@ export default function AnalyticsPage() {
               </div>
               <div>
                 <div className="text-xs text-muted-foreground font-medium">Estimated Cost</div>
-                <div className="text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                <div className="text-lg font-bold text-warning mt-0.5">
                   ${groq?.estimatedCostUsd ?? 0}
                 </div>
               </div>
@@ -331,7 +330,7 @@ export default function AnalyticsPage() {
                           <div className="font-mono text-foreground font-semibold">{log.tokens} tok</div>
                           <div className="text-[10px] text-muted-foreground">{log.latencyMs}ms</div>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-tertiary/10 text-tertiary">
                           {log.status}
                         </span>
                       </div>

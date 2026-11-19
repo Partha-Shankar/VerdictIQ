@@ -1,263 +1,182 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { ShieldCheck, ArrowRightLeft, BookOpen } from 'lucide-react';
-import {
-  LayoutDashboard,
-  Plus,
-  History,
-  Bookmark,
-  Activity,
-  User,
-  Settings,
-  HelpCircle,
-  ChevronLeft,
-  ChevronRight,
-  Zap,
-  LogOut,
-  Sparkles,
-  FileText,
-} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ArrowRightLeft, Activity, BookOpen, Bookmark, ChevronsLeft, ChevronsRight, FileText, HelpCircle,
+  History, LayoutDashboard, LogOut, Plus, Settings, ShieldCheck, Sparkles,
+} from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { prefetchRoute } from '@/router/routeModules';
 import { Logo } from '@/components/shared/Logo';
 import { useAuth } from '@/lib/auth/useAuth';
-import { useQuery } from '@tanstack/react-query';
 import { profileApi } from '@/lib/api/profile.api';
 import { queryKeys } from '@/lib/query/queryClient';
 import { cn } from '@/lib/utils/cn';
-import { PLAN_LABELS, PLAN_COLORS } from '@/lib/utils/format';
 
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
 }
 
-interface NavItem {
-  to: string;
-  icon: React.ElementType;
-  label: string;
+interface NavItem { to: string; icon: React.ElementType; label: string }
+
+const GROUPS: { title: string; items: NavItem[] }[] = [
+  { title: 'The desk', items: [
+    { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { to: '/history', icon: History, label: 'Matters' },
+    { to: '/bookmarks', icon: Bookmark, label: 'Bookmarks' },
+  ] },
+  { title: 'Counsel', items: [
+    { to: '/chat', icon: Sparkles, label: 'JurisConsult' },
+  ] },
+  { title: 'Instruments', items: [
+    { to: '/verify', icon: ShieldCheck, label: 'Verify citations' },
+    { to: '/tools/bns-converter', icon: ArrowRightLeft, label: 'BNS converter' },
+    { to: '/statutes', icon: BookOpen, label: 'Statutes' },
+    { to: '/drafts', icon: FileText, label: 'Legal drafts' },
+  ] },
+];
+
+const FOOT: NavItem[] = [
+  { to: '/analytics', icon: Activity, label: 'Telemetry' },
+  { to: '/settings', icon: Settings, label: 'Settings' },
+  { to: '/help', icon: HelpCircle, label: 'Help' },
+];
+
+function Item({ to, icon: Icon, label, collapsed }: NavItem & { collapsed: boolean }) {
+  return (
+    <NavLink
+      to={to}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
+      className={({ isActive }) =>
+        cn(
+          'group relative flex items-center gap-3 rounded-md px-3 h-9 text-[14px] outline-none transition-colors duration-150',
+          'focus-visible:ring-2 focus-visible:ring-primary',
+          collapsed && 'justify-center px-0',
+          isActive ? 'text-on-surface font-semibold' : 'text-on-surface-variant hover:text-on-surface hover:bg-sidebar-item-hover',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId="sidebar-active"
+              className="absolute inset-0 rounded-md bg-sidebar-item-active border border-sidebar-border shadow-[0_1px_0_rgba(36,34,30,0.04)]"
+              transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
+              aria-hidden="true"
+            >
+              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-gold" />
+            </motion.span>
+          )}
+          <Icon size={17} strokeWidth={isActive ? 2.1 : 1.8} className={cn('relative shrink-0 transition-colors', isActive ? 'text-primary' : 'text-outline group-hover:text-on-surface')} />
+          {!collapsed && <span className="relative truncate">{label}</span>}
+        </>
+      )}
+    </NavLink>
+  );
 }
-
-const navItems: NavItem[] = [
-  { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/chat',          icon: Sparkles,        label: 'JurisConsult AI' },
-  { to: '/drafts',        icon: FileText,        label: 'Legal Drafts' },
-  { to: '/verify',        icon: ShieldCheck,     label: 'Verify Citations' },
-  { to: '/tools/bns-converter', icon: ArrowRightLeft, label: 'BNS Converter' },
-  { to: '/statutes',      icon: BookOpen,        label: 'Statutes' },
-  { to: '/research/new',  icon: Plus,            label: 'New Research' },
-  { to: '/history',       icon: History,         label: 'History' },
-  { to: '/bookmarks',     icon: Bookmark,        label: 'Bookmarks' },
-  { to: '/analytics',     icon: Activity,        label: 'API Analytics' },
-];
-
-const bottomNavItems: NavItem[] = [
-  { to: '/profile',  icon: User,        label: 'Profile' },
-  { to: '/settings', icon: Settings,    label: 'Settings' },
-  { to: '/help',     icon: HelpCircle,  label: 'Help' },
-];
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-
-  const { data: credits } = useQuery({
-    queryKey: queryKeys.profile.credits,
-    queryFn: profileApi.getCredits,
-    staleTime: 1000 * 60 * 5,
-  });
+  const { data: credits } = useQuery({ queryKey: queryKeys.profile.credits, queryFn: profileApi.getCredits, staleTime: 1000 * 60 * 5 });
+  const left = credits && Number.isFinite(credits.total) && Number.isFinite(credits.used) ? Math.max(0, credits.total - credits.used) : null;
+  const pct = credits && left !== null && credits.total > 0 ? Math.min(100, (left / credits.total) * 100) : 0;
 
   const handleLogout = async () => {
     await logout();
-    navigate('/auth/login');
+    navigate('/login');
   };
 
   return (
-    <div className="flex flex-col h-full py-4">
-
-      {/* ── Logo + Collapse Toggle ──────────────────────────── */}
-      <div className={cn('flex items-center mb-6 px-3', collapsed ? 'justify-center' : 'justify-between')}>
-        <NavLink to="/dashboard" aria-label="Go to dashboard">
+    <div className="flex flex-col h-full">
+      {/* Masthead */}
+      <div className={cn('flex items-center h-[60px] border-b border-sidebar-border shrink-0', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+        <NavLink to="/dashboard" aria-label="VerdictIQ dashboard" className="outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
           <Logo size="sm" collapsed={collapsed} />
         </NavLink>
-        <button
-          onClick={onToggle}
-          className={cn(
-            'w-7 h-7 rounded-lg flex items-center justify-center',
-            'text-on-surface-variant hover:text-on-surface',
-            'hover:bg-surface-container transition-colors',
-            collapsed && 'hidden'
-          )}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </button>
+        {!collapsed && (
+          <button onClick={onToggle} className="w-7 h-7 rounded flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover transition-colors" aria-label="Collapse sidebar">
+            <ChevronsLeft size={15} />
+          </button>
+        )}
       </div>
 
-      {/* ── New Research CTA ─────────────────────────────────── */}
-      {!collapsed && (
-        <div className="px-3 mb-4">
-          <NavLink
-            to="/research/new"
-            onMouseEnter={() => prefetchRoute('/research/new')}
-            className="flex items-center justify-center gap-2 w-full h-9 rounded-xl
-              bg-primary text-white text-sm font-semibold
-              hover:bg-primary-hover active:scale-[0.97]
-              transition-all duration-150 shadow-[0_2px_8px_rgba(0,80,203,0.25)]"
-          >
-            <Plus size={15} />
-            New Research
-          </NavLink>
-        </div>
-      )}
-      {collapsed && (
-        <div className="px-2 mb-4">
-          <NavLink
-            to="/research/new"
-            className="flex items-center justify-center w-10 h-10 rounded-xl
-              bg-primary text-white hover:bg-primary-hover
-              transition-all duration-150 shadow-[0_2px_8px_rgba(0,80,203,0.25)]"
-            aria-label="New Research"
-          >
-            <Plus size={16} />
-          </NavLink>
-        </div>
-      )}
+      {/* Primary action */}
+      <div className={cn('pt-4 pb-2', collapsed ? 'px-2' : 'px-4')}>
+        <NavLink
+          to="/research/new"
+          onMouseEnter={() => prefetchRoute('/research/new')}
+          aria-label="New research"
+          className={cn(
+            'press group flex items-center justify-center gap-2 h-10 rounded-md bg-primary text-white text-[13px] font-semibold tracking-wide',
+            'hover:bg-primary-hover transition-colors shadow-[0_6px_16px_-8px_rgba(0,56,168,0.8)]',
+          )}
+        >
+          <Plus size={16} className="transition-transform duration-300 group-hover:rotate-90" />
+          {!collapsed && <span>New research</span>}
+        </NavLink>
+      </div>
 
-      {/* ── Primary Navigation ───────────────────────────────── */}
-      <nav className="flex-1 px-2 space-y-0.5" aria-label="Primary navigation">
-        {navItems.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onMouseEnter={() => prefetchRoute(to)}
-            onFocus={() => prefetchRoute(to)}
-            className={({ isActive }) =>
-              cn(
-                'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
-                'transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                collapsed ? 'justify-center px-2' : '',
-                isActive
-                  ? 'text-primary font-semibold'
-                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
-              )
-            }
-            aria-label={collapsed ? label : undefined}
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && <ActiveNavHighlight />}
-                <Icon size={18} className="relative flex-shrink-0" />
-            <AnimatePresence>
+      {/* Index */}
+      <nav className={cn('flex-1 overflow-y-auto pb-3', collapsed ? 'px-2' : 'px-3')} aria-label="Primary navigation">
+        {GROUPS.map((g) => (
+          <div key={g.title} className="mt-3">
+            <AnimatePresence initial={false}>
               {!collapsed && (
-                <motion.span
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: 'auto' }}
-                  exit={{ opacity: 0, width: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="relative overflow-hidden whitespace-nowrap"
-                >
-                  {label}
-                </motion.span>
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="kicker text-[12px] text-outline px-3 pb-1.5">
+                  {g.title}
+                </motion.p>
               )}
             </AnimatePresence>
-              </>
-            )}
-          </NavLink>
+            {collapsed && <div className="mx-3 mb-1.5 border-t border-sidebar-border" />}
+            <div className="space-y-0.5">
+              {g.items.map((it) => <Item key={it.to} {...it} collapsed={collapsed} />)}
+            </div>
+          </div>
         ))}
       </nav>
 
-      {/* ── Research-session allowance (enforced by POST /research) ── */}
-      {credits && typeof credits.total === 'number' && typeof credits.used === 'number' && !isNaN(credits.total) && !isNaN(credits.used) && !collapsed && (
-        <div className="mx-3 mb-3 p-3 rounded-xl bg-surface-container border border-surface-container-high">
-          <div className="flex items-center gap-2 mb-2">
-            <Zap size={13} className="text-primary" />
-            <span className="text-xs font-semibold text-on-surface">Research sessions</span>
+      {/* Allowance */}
+      {left !== null && !collapsed && credits && (
+        <div className="mx-4 mb-3 rounded-md border border-sidebar-border bg-surface-container-lowest p-3">
+          <p className="kicker text-[12px] text-outline">Research allowance</p>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="font-headline text-[24px] font-black leading-none text-on-surface">{left}</span>
+            <span className="text-[12px] text-on-surface-variant">of {credits.total} left</span>
           </div>
-          <div className="flex items-baseline gap-1 mb-2">
-            <span className="text-lg font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>
-              {String(Math.max(0, credits.total - credits.used))}
-            </span>
-            <span className="text-xs text-on-surface-variant">/ {credits.total} remaining</span>
-          </div>
-          <div className="w-full h-1.5 rounded-sm bg-surface-container-high overflow-hidden">
-            <div
-              className="h-full rounded-sm bg-primary transition-all duration-500"
-              style={{ width: `${credits.total > 0 ? Math.max(0, Math.min(100, ((credits.total - credits.used) / credits.total) * 100)) : 0}%` }}
-            />
-          </div>
-          <div className="mt-2">
-            <span
-              className={cn(
-                'text-[11px] px-2 py-0.5 rounded-md font-medium border border-current/15',
-                PLAN_COLORS[credits.plan]
-              )}
-            >
-              {PLAN_LABELS[credits.plan]}
-            </span>
+          <div className="mt-2 h-[3px] bg-surface-container-high overflow-hidden">
+            <motion.div className="h-full bg-primary" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
           </div>
         </div>
       )}
 
-      {/* ── Bottom Navigation ────────────────────────────────── */}
-      <nav className="px-2 space-y-0.5 border-t border-sidebar-border pt-3 mt-1" aria-label="Account navigation">
-        {bottomNavItems.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onMouseEnter={() => prefetchRoute(to)}
-            onFocus={() => prefetchRoute(to)}
-            className={({ isActive }) =>
-              cn(
-                'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
-                'transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                collapsed ? 'justify-center px-2' : '',
-                isActive
-                  ? 'text-primary font-semibold'
-                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
-              )
-            }
-            aria-label={collapsed ? label : undefined}
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && <ActiveNavHighlight />}
-                <Icon size={18} className="relative flex-shrink-0" />
-                {!collapsed && <span className="relative">{label}</span>}
-              </>
-            )}
+      {/* Foot */}
+      <div className={cn('border-t border-sidebar-border pt-2 pb-3 space-y-0.5', collapsed ? 'px-2' : 'px-3')}>
+        {FOOT.map((it) => <Item key={it.to} {...it} collapsed={collapsed} />)}
+        {collapsed && (
+          <button onClick={onToggle} className="w-full h-9 rounded-md flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover" aria-label="Expand sidebar">
+            <ChevronsRight size={16} />
+          </button>
+        )}
+        <div className={cn('mt-2 pt-2 border-t border-sidebar-border flex items-center gap-2.5', collapsed ? 'flex-col' : 'px-1')}>
+          <NavLink to="/profile" title="Profile" className="press w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[12px] font-semibold shrink-0 hover:bg-primary/15">
+            {user ? `${user.firstName?.charAt(0) ?? ''}${user.lastName?.charAt(0) ?? ''}` : '·'}
           </NavLink>
-        ))}
-
-        {/* User / Logout */}
-        <div className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5 mt-2 border-t border-sidebar-border pt-3', collapsed && 'flex-col gap-2')}>
           {user && !collapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-on-surface truncate">{user.fullName}</p>
-              <p className="text-xs text-on-surface-variant truncate">{user.email}</p>
+              <p className="text-[13px] font-semibold text-on-surface truncate">{user.fullName}</p>
+              <p className="text-[11.5px] text-outline truncate">{user.email}</p>
             </div>
           )}
-          <button
-            onClick={handleLogout}
-            className="flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:text-danger hover:bg-danger-bg transition-colors"
-            aria-label="Sign out"
-            title="Sign out"
-          >
-            <LogOut size={16} />
+          <button onClick={handleLogout} className="w-8 h-8 rounded flex items-center justify-center text-outline hover:text-danger hover:bg-danger-bg transition-colors" aria-label="Sign out" title="Sign out">
+            <LogOut size={15} />
           </button>
         </div>
-      </nav>
+      </div>
     </div>
-  );
-}
-
-/** The active-page highlight. One shared layoutId, so it glides from item to item on navigation. */
-function ActiveNavHighlight() {
-  return (
-    <motion.span
-      layoutId="sidebar-active-highlight"
-      className="absolute inset-0 rounded-xl bg-primary/10 ring-1 ring-primary/15"
-      transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
-      aria-hidden="true"
-    />
   );
 }

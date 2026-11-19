@@ -11,7 +11,7 @@ flowchart LR
     U([Advocate / law student / evaluator])
 
     subgraph CF["Cloudflare Pages"]
-        Portal["Astro portal<br/>verdictiq.pages.dev<br/>(repo root, src/)"]
+        Portal["Astro portal<br/>verdictiq-portal.pages.dev<br/>(repo root, src/)"]
         App["React 19 + Vite app<br/>verdictiq-app.pages.dev<br/>(app/)"]
         Fn["Pages Function<br/>app/functions/api/[[path]].js<br/>same-origin /api proxy"]
     end
@@ -64,7 +64,7 @@ In local development the Vite dev server proxies `/api` to `http://127.0.0.1:800
 | Portal | `src/` (repo root) | Astro 7, Tailwind CSS 4 | Project pages (about, research lab, showcase, access, blog, legal pages). Static |
 | Web app | `app/` | React 19, TypeScript, Vite 6, TanStack Query 5, React Router 7, Tailwind 4, react-markdown | All interactive features: [PLATFORM_FEATURES.md](PLATFORM_FEATURES.md) |
 | API proxy | `app/functions/api/[[path]].js` | Cloudflare Pages Function | Forwards `/api/*` to `BACKEND_URL` (Render), including SSE streams and PDF downloads |
-| API | `backend/app/api/v1/endpoints/` | FastAPI, Pydantic 2 | 10 routers under `/api`: auth, research, bookmarks, dashboard, profile, analytics, chat, drafts, statutes, verify |
+| API | `backend/app/api/v1/endpoints/` | FastAPI, Pydantic 2 | 11 routers under `/api`: auth, research, bookmarks, dashboard, profile, analytics, chat, drafts, statutes, verify, public (portal feed of recent judgments, unauthenticated and edge-cacheable) |
 | Services | `backend/app/services/` | Python 3.12, asyncio | `ai/` (LLM chain), `research_pipeline.py`, `search/` (case index, Kanoon), `scoring/` (5-D similarity), `agent/` (JurisConsult), `legal_intel_service.py` (memo, matrix, session chat), `verification/` (verifier, insights), `statutes/` (DB lookups, transition engine, dual citation), `draft_service.py`, `storage/` (R2, PDF text) |
 | Persistence | `backend/app/models/`, `backend/alembic/` | SQLAlchemy 2.0 async, Alembic | 8 tables ([DATABASE.md](DATABASE.md)). asyncpg for Postgres, aiosqlite for SQLite |
 | Case index | Qdrant Cloud | Qdrant hybrid (dense + sparse), RRF | Supreme Court passages with rhetorical-role labels ([AI_AND_PIPELINE.md §3](AI_AND_PIPELINE.md#3-case-retrieval)) |

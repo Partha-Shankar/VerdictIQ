@@ -1,0 +1,105 @@
+---
+/**
+ * Live list of the most recent Supreme Court judgments in VerdictIQ's own index
+ * (GET /api/public/judgments/recent, through the web app's /api proxy, edge-cached).
+ * Honest states: skeleton while loading, a "waking up" note on slow cold starts, and a plain
+ * message with a retry button if the index cannot be reached. Never a placeholder list.
+ */
+import { APP_URL } from '../../config/app';
+interface Props {
+  limit?: number;
+  compact?: boolean;
+}
+const { limit = 8, compact = false } = Astro.props;
+---
+<div class="latest" data-latest data-compact={compact ? '1' : ''} data-api={`${APP_URL}/api/public/judgments/recent?limit=${limit}`} data-app={APP_URL}>
+  <ul class="feed" aria-live="polite" aria-busy="true">
+    {Array.from({ length: compact ? 3 : 4 }).map(() => (
+      <li class:list={['feed__item', { 'feed__item--compact': compact }]}>
+        <div><div class="skel" style="width:70%"></div><div class="skel" style="width:40%"></div></div>
+        {!compact && <div><div class="skel" style="width:80%;height:20px"></div><div class="skel"></div><div class="skel" style="width:90%"></div></div>}
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  const fmtDate = (iso: string) => {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const SMALL = new Set(['of', 'and', 'the', 'for', 'in', 'on', 'at', 'by', 'to', 'an', 'a', 'or']);
+  const prettyTitle = (t: string) =>
+    t
+      .replace(/\s+versus\s+/i, ' v. ')
+      .split(/\s+/)
+      .map((w, i) => {
+        if (w === 'v.') return w;
+        const lw = w.toLowerCase();
+        if (i > 0 && SMALL.has(lw)) return lw;
+        return lw.replace(/(^|[.\-/(&])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase());
+      })
+      .join(' ');
+  const prov = (p: string) => {
+    const [act, no] = p.split(':');
+    if (!no) return p;
+    return act === 'constitution' ? `Art. ${no.toUpperCase()}` : `${act.replace('_', ' ').toUpperCase()} ${no.toUpperCase()}`;
+  };
+  const DISPOSAL: Record<string, string> = { allowed: 'Allowed', dismissed: 'Dismissed', partly_allowed: 'Partly allowed' };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+
+  type Item = { caseId: string; title: string; decisionDate: string; citation: string; disposal: string; provisions: string[]; snippet: string; url: string };
+
+  async function load(box: HTMLElement) {
+    const list = box.querySelector('ul.feed') as HTMLElement;
+    const compact = box.dataset.compact === '1';
+    const app = box.dataset.app ?? '';
+    const ctrl = new AbortController();
+    const wake = window.setTimeout(() => {
+      if (list.getAttribute('aria-busy') === 'true') {
+        list.insertAdjacentHTML('beforebegin', '<p class="status-note" data-wake>The live index runs on free hosting and is waking up — this can take a minute.</p>');
+      }
+    }, 5000);
+    const stop = window.setTimeout(() => ctrl.abort(), 80000);
+    try {
+      const res = await fetch(box.dataset.api as string, { signal: ctrl.signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { judgments: Item[] };
+      const items = data.judgments ?? [];
+      list.innerHTML = items.length
+        ? items
+            .map((j, i) => {
+              const title = esc(prettyTitle(j.title));
+              const ask = `${app}/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${prettyTitle(j.title)}?`)}`;
+              if (compact) {
+                return `<li class="feed__item feed__item--compact" style="--i:${i}"><a href="${esc(j.url)}" target="_blank" rel="noopener"><span class="feed__meta">${esc(fmtDate(j.decisionDate))}${j.citation ? ' · ' + esc(j.citation) : ''}</span><h3>${title}</h3></a></li>`;
+              }
+              const tags = (j.provisions ?? []).slice(0, 4).map((p) => `<span class="tag tag--ink">${esc(prov(p))}</span>`).join('');
+              const disp = DISPOSAL[j.disposal] ? `<span class="tag ${j.disposal === 'dismissed' ? 'tag--ink' : 'tag--blue'}">${DISPOSAL[j.disposal]}</span>` : '';
+              return `<li class="feed__item" style="--i:${i}">
+                <div class="feed__date">${esc(fmtDate(j.decisionDate))}<small>Supreme Court</small></div>
+                <div><h3>${title}</h3><div class="cit">${esc(j.citation || 'Citation not stated')}</div><p>${esc(j.snippet)}${j.snippet.length >= 250 ? '…' : ''}</p><div class="provs">${disp}${tags}</div></div>
+                <div class="feed__acts"><a class="arrow-link" href="${esc(j.url)}" target="_blank" rel="noopener">Indian Kanoon <span>↗</span></a><a class="arrow-link" href="${esc(ask)}">Ask JurisConsult <span>→</span></a></div>
+              </li>`;
+            })
+            .join('')
+        : '<li class="status-note">No judgments are in the index yet.</li>';
+    } catch {
+      list.innerHTML = '<li class="status-note">The VerdictIQ case index could not be reached just now. <button class="chip" type="button" data-retry>Try again</button></li>';
+      list.querySelector('[data-retry]')?.addEventListener('click', () => {
+        list.innerHTML = '<li class="feed__item"><div><div class="skel"></div></div></li>';
+        list.setAttribute('aria-busy', 'true');
+        void load(box);
+      });
+    } finally {
+      window.clearTimeout(wake);
+      window.clearTimeout(stop);
+      box.querySelector('[data-wake]')?.remove();
+      list.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('[data-latest]').forEach((box) => void load(box));
+  });
+</script>

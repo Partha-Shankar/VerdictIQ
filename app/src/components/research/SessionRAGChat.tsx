@@ -1,260 +1,209 @@
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Send,
-  MessageSquare,
-  Sparkles,
-  Scale,
-  Copy,
-  Check,
-  HelpCircle,
-  CornerDownRight,
-  BookOpen,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { chatApi, type ChatMessage, type StatutoryProvisionItem } from '@/lib/api/chat.api';
-import { cn } from '@/lib/utils/cn';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, ArrowUp, Check, Copy, RotateCcw, Scale } from 'lucide-react';
+import { chatApi, type ChatMessage, type GroundedRAGChatResponse, type StatutoryProvisionItem } from '@/lib/api/chat.api';
 import { describeApiError } from '@/lib/utils/apiError';
+import { formatCaseTitle } from '@/lib/utils/format';
+import { useSessionState } from '@/lib/hooks/useSessionState';
 import { Markdown } from '@/components/shared/Markdown';
+import { BrandMark } from '@/components/shared/BrandMark';
+import { StatuteCard } from '@/components/chat/StatuteCard';
+import type { ResearchSession } from '@/types';
 
-interface SessionRAGChatProps {
-  sessionId: string;
-  sessionTitle: string;
-}
-
-interface RAGMessage extends ChatMessage {
-  citations?: Array<{
-    judgmentId: string;
-    title: string;
-    citation: string;
-    court: string;
-  }>;
+interface Turn extends ChatMessage {
+  citations?: GroundedRAGChatResponse['citations'];
   statutoryProvisions?: StatutoryProvisionItem[];
   suggestedFollowUps?: string[];
+  error?: boolean;
+  retry?: string;
 }
 
-export function SessionRAGChat({ sessionId, sessionTitle }: SessionRAGChatProps) {
-  const [messages, setMessages] = useState<RAGMessage[]>([
-    {
-      role: 'assistant',
-      content:
-        `Welcome, Counsel. I am your Grounded Precedent Copilot for **${sessionTitle}**.\n\n` +
-        `Every answer I provide is strictly anchored in the controlling judgments retrieved for this case. ` +
-        `You can interrogate specific paragraphs, test legal theories, or explore counter-arguments.`,
-      suggestedFollowUps: [
-        'Does any retrieved judgment address non-custodial anticipatory bail?',
-        'What statutory preconditions are mandatory before arrest?',
-        'How can we argue parity with co-accused based on these rulings?',
-      ],
-    },
-  ]);
+/** Questions answered only from the precedents retrieved for this matter. */
+export function SessionRAGChat({ session }: { session: ResearchSession }) {
+  const [, setParams] = useSearchParams();
+  const [turns, setTurns] = useSessionState<Turn[]>(`vq.matter.chat.${session.id}`, []);
   const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<number | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const judgments = session.judgments ?? [];
+  const top = judgments[0];
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const suggestions = useMemo(() => {
+    const out: string[] = [];
+    if (judgments.length > 1) out.push('Which of these precedents is closest to my facts, and why?');
+    const issue = session.aiAnalysis?.legalIssues?.[0];
+    if (issue) out.push(issue.endsWith('?') ? issue : `${issue}?`);
+    if (top) {
+      const t = formatCaseTitle(top.title);
+      out.push(`What did ${t} decide, and how does it apply here?`);
+      out.push(`How could the other side distinguish ${t}?`);
+    }
+    return out.slice(0, 4);
+  }, [judgments.length, session.aiAnalysis, top]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    if (turns.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [turns.length, busy]);
 
-  const handleSend = async (messageToSend?: string) => {
-    const text = (messageToSend || input).trim();
-    if (!text || isLoading) return;
+  useEffect(() => {
+    const ta = taRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 180)}px`;
+  }, [input]);
 
-    setInput('');
-    const userMsg: RAGMessage = { role: 'user', content: text };
-    const newHistory = [...messages, userMsg];
-    setMessages(newHistory);
-    setIsLoading(true);
-
+  const send = async (custom?: string, base: Turn[] = turns) => {
+    const text = (custom ?? input).trim();
+    if (!text || busy) return;
+    if (custom === undefined) setInput('');
+    const history = [...base.filter((t) => !t.error), { role: 'user' as const, content: text }];
+    setTurns([...base, { role: 'user', content: text }]);
+    setBusy(true);
     try {
-      const historyPayload = newHistory
-        .filter((m) => m.role === 'user' || m.role === 'assistant')
-        .map((m) => ({ role: m.role, content: m.content }));
-
-      const res = await chatApi.chatWithSessionPrecedents(sessionId, {
-        message: text,
-        history: historyPayload,
-      });
-
-      const assistantMsg: RAGMessage = {
-        role: 'assistant',
-        content: res.answer,
-        citations: res.citations,
-        statutoryProvisions: res.statutoryProvisions,
-        suggestedFollowUps: res.suggestedFollowUps,
-      };
-
-      setMessages((prev) => [...prev, assistantMsg]);
+      const res = await chatApi.chatWithSessionPrecedents(session.id, { message: text, history: history.map(({ role, content }) => ({ role, content })) });
+      setTurns((prev) => [...prev, { role: 'assistant', content: res.answer, citations: res.citations, statutoryProvisions: res.statutoryProvisions, suggestedFollowUps: res.suggestedFollowUps }]);
     } catch (err) {
-      const reason = describeApiError(err);
-      toast.error(reason);
-      setMessages((prev) => [...prev, { role: 'assistant', content: `⚠️ ${reason}` }]);
+      setTurns((prev) => [...prev, { role: 'assistant', content: describeApiError(err), error: true, retry: text }]);
     } finally {
-      setIsLoading(false);
+      setBusy(false);
+      requestAnimationFrame(() => taRef.current?.focus());
     }
   };
 
-  const copyText = (content: string, idx: number) => {
-    navigator.clipboard.writeText(content);
-    setCopiedIdx(idx);
-    toast.success('Response copied to clipboard');
-    setTimeout(() => setCopiedIdx(null), 2000);
+  const openInReader = (judgmentId: string) => setParams({ p: judgmentId });
+
+  // Hide suggested follow-ups that only re-word a question already asked.
+  const words = (q: string) => new Set(q.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2));
+  const asked = turns.filter((t) => t.role === 'user').map((t) => words(t.content));
+  const isRepeat = (q: string) => {
+    const w = words(q);
+    return asked.some((a) => {
+      const shared = [...w].filter((x) => a.has(x)).length;
+      return shared / Math.max(1, Math.min(w.size, a.size)) >= 0.7;
+    });
   };
 
   return (
-    <div className="card-surface rounded-2xl overflow-hidden border border-outline-variant flex flex-col h-[650px] shadow-sm">
-      {/* ── Header ──────────────────────────────────────────── */}
-      <div className="p-4 border-b border-outline-variant bg-surface-container/40 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <MessageSquare size={16} />
+    <div className="max-w-[820px] mx-auto">
+      {turns.length === 0 && !busy ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="py-6">
+          <h2 className="font-headline font-black text-[28px] leading-tight">Ask about this matter.</h2>
+          <p className="text-[14px] text-on-surface-variant mt-1">Answers use only the {judgments.length} precedent{judgments.length === 1 ? '' : 's'} found for it, and say so when they don’t cover a point.</p>
+          <div className="mt-5 grid sm:grid-cols-2 gap-2">
+            {suggestions.map((q, i) => (
+              <motion.button
+                key={q}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 + i * 0.05 }}
+                onClick={() => void send(q)}
+                className="press group flex items-start gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-left shadow-[0_1px_0_rgba(36,34,30,0.04)] hover:border-primary hover:shadow-[0_10px_24px_-18px_rgba(0,56,168,0.6)] transition-all"
+              >
+                <span className="font-serif-body text-[15px] leading-snug text-on-surface group-hover:text-primary flex-1">{q}</span>
+                <ArrowRight size={16} className="mt-0.5 shrink-0 text-outline group-hover:text-primary group-hover:translate-x-0.5 transition-transform" />
+              </motion.button>
+            ))}
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-on-surface flex items-center gap-1.5">
-              Grounded Precedent RAG Chat
-              <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-success-bg text-success uppercase">
-                Zero Hallucination
-              </span>
-            </h3>
-            <p className="text-[11px] text-on-surface-variant">
-              Conversing strictly within the retrieved judicial authorities of this session
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Message Thread ──────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 bg-surface-container-lowest">
-        {messages.map((m, idx) => (
-          <motion.div
-            key={idx}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={cn('flex flex-col max-w-[88%]', m.role === 'user' ? 'ml-auto items-end' : 'mr-auto items-start')}
-          >
-            <div
-              className={cn(
-                'p-4 rounded-2xl text-xs md:text-sm leading-relaxed shadow-sm relative group',
-                m.role === 'user' && 'whitespace-pre-line',
-                m.role === 'user'
-                  ? 'bg-primary text-white rounded-br-none'
-                  : 'bg-surface border border-outline-variant text-on-surface rounded-bl-none'
-              )}
-            >
-              {m.role === 'assistant' ? <Markdown>{m.content}</Markdown> : m.content}
-
-              {/* Copy button on assistant messages */}
-              {m.role === 'assistant' && (
+        </motion.div>
+      ) : (
+        <div className="space-y-8 py-4">
+          {turns.map((t, idx) =>
+            t.role === 'user' ? (
+              <motion.div key={idx} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
+                <p className="max-w-[85%] rounded-lg border border-primary/15 bg-primary/[0.05] px-4 py-3 font-serif-body text-[16px] leading-relaxed">{t.content}</p>
+              </motion.div>
+            ) : t.error ? (
+              <motion.div key={idx} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-md border border-danger/25 bg-danger-bg px-4 py-3">
+                <p className="text-[14px] text-on-surface">{t.content}</p>
                 <button
-                  onClick={() => copyText(m.content, idx)}
-                  className="absolute top-2 right-2 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 bg-surface-container text-on-surface-variant hover:text-on-surface transition-opacity"
-                  title="Copy response"
+                  onClick={() => void send(t.retry, turns.slice(0, Math.max(0, idx - 1)))}
+                  className="press mt-2 inline-flex items-center gap-1.5 rounded-md border border-danger/30 bg-surface-container-lowest px-3 py-1.5 text-[12.5px] font-medium text-danger"
                 >
-                  {copiedIdx === idx ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+                  <RotateCcw size={13} /> Try again
                 </button>
-              )}
-            </div>
-
-            {/* Statutes cited in the question (VerdictIQ statute database) */}
-            {m.statutoryProvisions && m.statutoryProvisions.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="text-[10px] font-bold text-on-surface-variant flex items-center gap-1 mr-1">
-                  <BookOpen size={10} className="text-primary" /> Statute:
-                </span>
-                {m.statutoryProvisions.map((sp, i) => (
-                  <a
-                    key={i}
-                    href={sp.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-secondary/10 text-secondary font-medium border border-secondary/20 hover:bg-secondary/20 transition-colors"
-                  >
-                    <span>{sp.act_title}: {sp.provision_type.toUpperCase()} {sp.number}</span>
-                  </a>
-                ))}
-              </div>
-            )}
-
-            {/* Citations Pill Bar */}
-            {m.citations && m.citations.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="text-[10px] font-bold text-on-surface-variant flex items-center gap-1 mr-1">
-                  <Scale size={10} /> Grounded Citations:
-                </span>
-                {m.citations.map((c, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-primary/10 text-primary font-medium border border-primary/20"
-                  >
-                    <BookOpen size={10} />
-                    {c.title} [{c.citation}]
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Smart Follow-Up Prompts */}
-            {m.suggestedFollowUps && m.suggestedFollowUps.length > 0 && idx === messages.length - 1 && !isLoading && (
-              <div className="mt-3 space-y-1.5">
-                <p className="text-[11px] font-semibold text-on-surface-variant flex items-center gap-1">
-                  <CornerDownRight size={11} /> Suggested Probing Inquiries:
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {m.suggestedFollowUps.map((q, i) => (
+              </motion.div>
+            ) : (
+              <motion.article key={idx} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="group flex gap-4">
+                <div className="w-8 shrink-0 pt-1"><BrandMark className="h-5 w-auto" /></div>
+                <div className="flex-1 min-w-0 border-t border-outline-variant pt-3">
+                  <div className="flex justify-end -mt-1 mb-1">
                     <button
-                      key={i}
-                      onClick={() => handleSend(q)}
-                      className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface hover:bg-surface-container text-[11px] text-on-surface transition-colors font-medium text-left"
+                      onClick={() => { void navigator.clipboard.writeText(t.content); setCopied(idx); setTimeout(() => setCopied(null), 1500); }}
+                      className="w-7 h-7 rounded flex items-center justify-center text-outline opacity-60 group-hover:opacity-100 hover:bg-surface-container"
+                      aria-label="Copy answer"
                     >
-                      {q}
+                      {copied === idx ? <Check size={14} className="text-tertiary" /> : <Copy size={14} />}
                     </button>
-                  ))}
+                  </div>
+                  <Markdown>{t.content}</Markdown>
+                  {t.citations && t.citations.length > 0 && (
+                    <div className="mt-4">
+                      <p className="text-[12px] font-semibold text-on-surface-variant mb-1.5">Precedents used — open in the reader</p>
+                      <div className="flex flex-wrap gap-2">
+                        {t.citations.map((c) => (
+                          <button
+                            key={c.judgmentId}
+                            onClick={() => openInReader(c.judgmentId)}
+                            className="press inline-flex items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-[13px] hover:border-primary hover:text-primary transition-colors"
+                          >
+                            <Scale size={13} className="text-primary" />
+                            <span className="font-serif-body italic font-semibold">{formatCaseTitle(c.title)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {t.statutoryProvisions && t.statutoryProvisions.length > 0 && (
+                    <div className="mt-4 space-y-2.5">{t.statutoryProvisions.map((p, i) => <StatuteCard key={`${p.act_id}${p.number}${i}`} prov={p} index={i} />)}</div>
+                  )}
+                  {idx === turns.length - 1 && !busy && t.suggestedFollowUps && t.suggestedFollowUps.some((q) => !isRepeat(q)) && (
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {t.suggestedFollowUps.filter((q) => !isRepeat(q)).slice(0, 3).map((q) => (
+                        <button key={q} onClick={() => void send(q)} className="press inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 text-[13px] hover:border-primary hover:text-primary transition-colors">
+                          {q} <ArrowRight size={13} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
+              </motion.article>
+            ),
+          )}
+          <AnimatePresence>
+            {busy && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3 pl-12 text-[14px] text-on-surface-variant">
+                <span className="ink-dots"><i /><i /><i /></span> Reading the precedents…
+              </motion.div>
             )}
-          </motion.div>
-        ))}
+          </AnimatePresence>
+          <div ref={endRef} />
+        </div>
+      )}
 
-        {isLoading && (
-          <div className="flex items-center gap-2 text-xs text-on-surface-variant p-3 bg-surface rounded-xl border border-outline-variant w-fit">
-            <Sparkles size={14} className="text-primary animate-spin" />
-            Synthesizing grounded analysis from retrieved case authorities...
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* ── Input Box ────────────────────────────────────────── */}
-      <div className="p-3 border-t border-outline-variant bg-surface">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSend();
-          }}
-          className="flex items-center gap-2"
-        >
-          <input
-            type="text"
+      <div className="sticky bottom-0 bg-gradient-to-t from-background via-background to-transparent pt-4 pb-2">
+        <div className="relative rounded-lg border border-outline bg-surface-container-lowest shadow-[0_10px_30px_-22px_rgba(40,28,8,0.6)] focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgba(0,56,168,0.12)] transition-colors">
+          <textarea
+            ref={taRef}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask anything grounded in this case's precedents..."
-            disabled={isLoading}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container text-xs md:text-sm text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary transition-colors"
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
+            placeholder="Ask about this matter…"
+            aria-label="Ask about this matter"
+            className="block w-full resize-none bg-transparent pl-4 pr-14 py-3.5 font-serif-body text-[16px] leading-relaxed outline-none"
           />
           <button
-            type="submit"
-            disabled={!input.trim() || isLoading}
-            className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs md:text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition-colors flex items-center gap-1.5 shadow-sm"
+            onClick={() => void send()}
+            disabled={!input.trim() || busy}
+            className="press absolute right-2.5 bottom-2.5 flex h-9 w-9 items-center justify-center rounded-md bg-primary text-white hover:bg-primary-hover disabled:bg-surface-container-high disabled:text-outline"
+            aria-label="Send"
           >
-            <Send size={14} />
-            Ask Precedent
+            <ArrowUp size={17} />
           </button>
-        </form>
+        </div>
       </div>
     </div>
   );

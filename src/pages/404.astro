@@ -1,22 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Button from '../components/ui/Button.astro';
+import { APP_LOGIN_URL } from '../config/app';
 ---
-
-<Layout
-  title="404 — Page Not Found"
-  description="The page you're looking for doesn't exist."
-  noindex={true}
->
-  <div class="min-h-screen flex flex-col items-center justify-center px-5 text-center">
-    <div class="reveal-on-scroll">
-      <p class="font-display font-black text-[8rem] text-surface-container-high leading-none mb-4" aria-hidden="true">404</p>
-      <h1 class="font-display font-bold text-2xl text-on-surface mb-3">This page doesn't exist</h1>
-      <p class="text-on-surface-variant mb-10 max-w-sm">The page you're looking for may have moved, been renamed, or doesn't exist.</p>
-      <div class="flex items-center justify-center gap-4">
-        <Button href="/" variant="primary" size="md">Back to Home</Button>
-        <Button href="/intelligence" variant="ghost" size="md">Explore Intelligence</Button>
+<Layout title="Page withdrawn" description="This page could not be found." noindex>
+  <div class="wrap">
+    <section class="section" style="text-align:center;padding:90px 0 40px">
+      <h1 class="headline h-xxl" style="margin:18px 0 18px">This page has been <em>withdrawn.</em></h1>
+      <p class="deck" style="margin:0 auto 28px">The link may be old, or the page has moved to a new edition. The front page has everything that is current.</p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn btn--primary" href="/">Front page <span class="arr">→</span></a>
+        <a class="btn" href="/judgments">Iconic judgments <span class="arr">→</span></a>
+        <a class="btn" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
       </div>
-    </div>
+    </section>
   </div>
 </Layout>

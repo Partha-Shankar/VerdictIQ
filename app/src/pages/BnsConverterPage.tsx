@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRightLeft, BadgeCheck, Copy, Loader2, Scale } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Copy, Loader2, Scale } from 'lucide-react';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { toast } from 'sonner';
 import { toolsApi } from '@/lib/api/tools.api';
 import { describeApiError } from '@/lib/utils/apiError';
@@ -32,14 +33,8 @@ export function BnsConverterPage() {
   const r = run.data;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-on-surface flex items-center gap-2"><ArrowRightLeft size={20} className="text-primary" /> BNS / BNSS / BSA Converter</h1>
-        <p className="text-sm text-on-surface-variant mt-1">
-          Which code governs a matter around the 1 July 2024 changeover — and the new-code equivalents of your sections, from the verified mapping table.
-          Each conclusion cites the provision it rests on.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12 space-y-6">
+      <PageHeader title="BNS converter" />
 
       <div className="card-surface rounded-2xl p-5 space-y-3">
         <h2 className="text-sm font-bold text-on-surface">Quick section lookup</h2>
@@ -53,7 +48,7 @@ export function BnsConverterPage() {
             <span className="text-sm text-on-surface">
               {quickAct.toUpperCase()} {quickNum} {quick.data.from?.heading ? `(${quick.data.from.heading})` : ''} →{' '}
               <strong>{quick.data.to.length ? quick.data.to.map((t) => `${t.act.toUpperCase()} ${t.number}`).join(', ') : 'no mapping found'}</strong>{' '}
-              {quick.data.to.length > 0 && (quick.data.verified ? <BadgeCheck size={14} className="inline text-emerald-600" /> : <span className="text-amber-600 text-xs">(unverified)</span>)}
+              {quick.data.to.length > 0 && (quick.data.verified ? <BadgeCheck size={14} className="inline text-tertiary" /> : <span className="text-warning text-xs">(unverified)</span>)}
             </span>
           )}
           {quick.error && <span className="text-xs text-red-600">{describeApiError(quick.error, 'Section not found in the mapping table.')}</span>}
@@ -91,8 +86,8 @@ export function BnsConverterPage() {
           </div>
 
           {r.warnings.length > 0 && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-1.5">
-              {r.warnings.map((w) => <p key={w} className="text-xs text-amber-800 dark:text-amber-300 flex gap-1.5"><AlertTriangle size={13} className="shrink-0 mt-0.5" />{w}</p>)}
+            <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 space-y-1.5">
+              {r.warnings.map((w) => <p key={w} className="text-xs text-warning flex gap-1.5"><AlertTriangle size={13} className="shrink-0 mt-0.5" />{w}</p>)}
             </div>
           )}
 
@@ -109,7 +104,7 @@ export function BnsConverterPage() {
               {r.converted_sections.map((c) => (
                 <p key={c.from} className="text-xs text-on-surface">
                   {c.from}{c.heading ? ` (${c.heading})` : ''} → <strong>{c.to.length ? c.to.join(', ') : 'no mapping'}</strong>{' '}
-                  {c.to.length > 0 && (c.verified ? <BadgeCheck size={12} className="inline text-emerald-600" /> : <span className="text-amber-600">(unverified)</span>)}
+                  {c.to.length > 0 && (c.verified ? <BadgeCheck size={12} className="inline text-tertiary" /> : <span className="text-warning">(unverified)</span>)}
                 </p>
               ))}
             </div>

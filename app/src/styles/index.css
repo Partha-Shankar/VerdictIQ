@@ -1,253 +1,240 @@
 @import "tailwindcss";
 
-/* ============================================================
-   LAWASSIST.AI DESIGN TOKENS
-   Mirrors Astro marketing site exactly — Light Mode Phase 1
-   ============================================================ */
+/* ════════════════════════════════════════════════════════════════════════════
+   VerdictIQ app — "Broadsheet" design tokens (shared language with the portal)
+   Ivory paper, ink, hairline rules; brand blue #0038A8 and gold #D0A050. Light only.
+   Token names are kept from the earlier system so every page re-skins from here.
+   ════════════════════════════════════════════════════════════════════════════ */
 
 @theme {
-  /* ── Brand Colors ─────────────────────────────────────────── */
-  --color-primary:            #0050cb;
-  --color-primary-hover:      #003fa4;
-  --color-primary-container:  #0066ff;
+  /* ── Brand ─────────────────────────────────────────────── */
+  --color-primary:            #0038a8;
+  --color-primary-hover:      #002c86;
+  --color-primary-container:  #1f4fc4;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary:            #6a38d4;
-  --color-secondary-hover:      #5417be;
-  --color-secondary-container:  #8455ee;
+  /* Secondary = gold ink (text-safe on paper); container = brand gold */
+  --color-secondary:            #8f6419;
+  --color-secondary-hover:      #77520f;
+  --color-secondary-container:  #d0a050;
   --color-secondary-foreground: #ffffff;
 
-  --color-tertiary:           #006368;
-  --color-tertiary-container: #007e85;
-  --color-tertiary-fixed-dim: #00dce6;
+  --color-tertiary:           #1f7a52;
+  --color-tertiary-container: #2e8f64;
+  --color-tertiary-fixed-dim: #7cc3a0;
 
-  /* ── Success / Warning / Danger ───────────────────────────── */
-  --color-success:     #16a34a;
-  --color-success-bg:  #f0fdf4;
-  --color-warning:     #d97706;
-  --color-warning-bg:  #fffbeb;
-  --color-danger:      #dc2626;
-  --color-danger-bg:   #fef2f2;
+  --color-gold:      #d0a050;
+  --color-gold-ink:  #8f6419;
+  --color-gold-tint: #f6ecd8;
+  --color-ink:       #17181c;
+  --color-paper:     #faf7ef;
+  --color-rule:      #24221e;
 
-  /* ── Material Surface Tokens (Light) ─────────────────────── */
-  --color-background:                   #f8f9fa;
-  --color-surface:                      #f8f9fa;
-  --color-surface-dim:                  #d9dadb;
-  --color-surface-bright:               #f8f9fa;
-  --color-surface-container-lowest:     #ffffff;
-  --color-surface-container-low:        #f3f4f5;
-  --color-surface-container:            #edeeef;
-  --color-surface-container-high:       #e7e8e9;
-  --color-surface-container-highest:    #e1e3e4;
+  /* ── States ────────────────────────────────────────────── */
+  --color-success:     #1f7a52;
+  --color-success-bg:  #e9f3ec;
+  --color-warning:     #9a6510;
+  --color-warning-bg:  #fbf1dc;
+  --color-danger:      #a3342b;
+  --color-danger-bg:   #f8e9e6;
 
-  /* ── Content On-Tokens ────────────────────────────────────── */
-  --color-on-background:        #191c1d;
-  --color-on-surface:           #191c1d;
-  --color-on-surface-variant:   #424656;
+  /* ── Paper surfaces ────────────────────────────────────── */
+  --color-background:                   #faf7ef;
+  --color-surface:                      #faf7ef;
+  --color-surface-dim:                  #e9e2d1;
+  --color-surface-bright:               #fffdf8;
+  --color-surface-container-lowest:     #fffdf8;
+  --color-surface-container-low:        #f6f1e5;
+  --color-surface-container:            #f0eadb;
+  --color-surface-container-high:       #e6ddc9;
+  --color-surface-container-highest:    #dcd2bb;
+
+  /* ── Ink ───────────────────────────────────────────────── */
+  --color-on-background:        #17181c;
+  --color-on-surface:           #17181c;
+  --color-on-surface-variant:   #4d4940;
   --color-on-primary:           #ffffff;
   --color-on-secondary:         #ffffff;
   --color-on-tertiary:          #ffffff;
+  --color-foreground:           #17181c;
+  /* Aliases used by a few older components (shadcn naming) */
+  --color-muted-foreground:     #6b665b;
+  --color-card:                 #fffdf8;
+  --color-card-foreground:      #17181c;
+  --color-border:               #dcd3c1;
 
-  /* ── Borders and Outlines ─────────────────────────────────── */
-  --color-outline:          #727687;
-  --color-outline-variant:  #c2c6d8;
+  /* ── Rules ─────────────────────────────────────────────── */
+  --color-outline:          #7a7466;
+  --color-outline-variant:  #dcd3c1;
 
-  /* ── Sidebar (slightly elevated surface) ─────────────────── */
-  --color-sidebar:              #ffffff;
-  --color-sidebar-border:       #e7e8e9;
-  --color-sidebar-item-hover:   #f3f4f5;
-  --color-sidebar-item-active:  #eff2ff;
-  --color-sidebar-item-active-text: #0050cb;
+  /* ── Sidebar ───────────────────────────────────────────── */
+  --color-sidebar:                  #f4efe3;
+  --color-sidebar-border:           #d9d0bd;
+  --color-sidebar-item-hover:       #ece5d5;
+  --color-sidebar-item-active:      #fffdf8;
+  --color-sidebar-item-active-text: #0038a8;
 
-  /* ── Typography ───────────────────────────────────────────── */
-  --font-display: "Hanken Grotesk", sans-serif;
-  --font-body:    "Inter", sans-serif;
-  --font-caption: "Geist", sans-serif;
-  --font-mono:    "Geist", monospace;
+  /* ── Type ──────────────────────────────────────────────── */
+  --font-display:  "Newsreader", Georgia, serif;
+  --font-headline: "Playfair Display", Georgia, serif;
+  --font-serif:    "Newsreader", Georgia, serif;
+  --font-body:     "IBM Plex Sans", system-ui, sans-serif;
+  --font-caption:  "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --font-mono:     "IBM Plex Mono", ui-monospace, monospace;
+  --font-brand:    "Outfit", system-ui, sans-serif;
 
-  /* ── Spacing ──────────────────────────────────────────────── */
-  --spacing-sidebar: 240px;
-  --spacing-sidebar-collapsed: 64px;
-  --spacing-topnav: 56px;
+  /* ── Layout ────────────────────────────────────────────── */
+  --spacing-sidebar: 248px;
+  --spacing-sidebar-collapsed: 68px;
+  --spacing-topnav: 60px;
 
-  /* ── Shadows ──────────────────────────────────────────────── */
-  --shadow-card:    0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
-  --shadow-card-hover: 0 4px 16px rgba(0,0,0,0.08), 0 8px 32px rgba(0,80,203,0.06);
+  /* ── Shadows: warm, paper-like ─────────────────────────── */
+  --shadow-card:       0 1px 0 rgba(36, 34, 30, 0.04), 0 8px 24px -18px rgba(60, 40, 10, 0.35);
+  --shadow-card-hover: 0 1px 0 rgba(36, 34, 30, 0.05), 0 18px 34px -20px rgba(60, 40, 10, 0.45);
   --shadow-sidebar: 1px 0 0 var(--color-sidebar-border);
   --shadow-topnav:  0 1px 0 var(--color-outline-variant);
 
-  /* ── Z-Index ──────────────────────────────────────────────── */
-  --z-below:   -10;
-  --z-base:      0;
-  --z-sidebar:  40;
-  --z-nav:      50;
-  --z-overlay:  80;
-  --z-modal:   100;
-  --z-toast:   150;
+  /* ── Z-index ───────────────────────────────────────────── */
+  --z-below: -10; --z-base: 0; --z-sidebar: 40; --z-nav: 50; --z-overlay: 80; --z-modal: 100; --z-toast: 150;
 
-  /* ── Radius ───────────────────────────────────────────────── */
-  --radius-sm:   8px;
-  --radius-md:   12px;
-  --radius-lg:   16px;
-  --radius-xl:   20px;
-  --radius-2xl:  24px;
+  /* ── Radius: editorial, nearly square ──────────────────── */
+  --radius-xs:  2px;
+  --radius-sm:  3px;
+  --radius-md:  4px;
+  --radius-lg:  6px;
+  --radius-xl:  8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 14px;
   --radius-full: 9999px;
 
-  /* ── Animations ───────────────────────────────────────────── */
-  --animate-spin-slow:   spin 20s linear infinite;
-  --animate-pulse-slow:  pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  --animate-shimmer:     shimmer 1.8s ease-in-out infinite;
+  --animate-spin-slow:  spin 20s linear infinite;
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-shimmer:    shimmer 1.8s ease-in-out infinite;
 }
 
 /* ── Keyframes ──────────────────────────────────────────────── */
-@keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-16px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes slideInLeft { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes inkDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; } 40% { transform: scale(1); opacity: 1; } }
+@keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
 
 /* ── Base ───────────────────────────────────────────────────── */
 @layer base {
-  *, *::before, *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html {
     width: 100%;
     min-height: 100%;
     background-color: var(--color-background);
     color: var(--color-on-surface);
     font-family: var(--font-body);
+    font-size: 15px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
-
+  /* Paper grain lives in the body background (no blended overlay, so scrolling stays cheap). */
   body {
     width: 100%;
     min-height: 100vh;
+    background-color: var(--color-background);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .24 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-surface-container-high);
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-outline-variant); }
+  ::-webkit-scrollbar-thumb { background: #d6cdb9; border-radius: 9999px; border: 2px solid var(--color-background); }
+  ::-webkit-scrollbar-thumb:hover { background: #c4b99f; }
 
-  /* Typography defaults */
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
-    color: var(--color-on-surface);
-  }
-
-  code, pre, kbd {
-    font-family: var(--font-mono);
-  }
-
-  /* Focus rings */
-  :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  /* Selection */
-  ::selection {
-    background-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
-    color: var(--color-primary);
-  }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); color: var(--color-on-surface); letter-spacing: -0.005em; }
+  code, pre, kbd { font-family: var(--font-mono); }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  ::selection { background-color: rgba(0, 56, 168, 0.16); color: var(--color-primary-hover); }
+  input::placeholder, textarea::placeholder { color: #9a9283; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
 }
 
-/* ── Utilities ──────────────────────────────────────────────── */
+/* ── Editorial utilities ────────────────────────────────────── */
+@utility font-headline { font-family: var(--font-headline); letter-spacing: -0.015em; }
+@utility font-serif-body { font-family: var(--font-serif); }
+@utility font-condensed { font-family: var(--font-caption); }
+
+/* Quiet label for column heads and meta lines (sentence case — no shouting small caps) */
+@utility kicker {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  line-height: 1.35;
+}
+
+/* Double rule, the broadsheet's signature divider */
+@utility rule-double {
+  border-top: 3px double var(--color-rule);
+}
+
 @utility glass-panel {
-  background-color: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.04), 0 20px 60px rgba(0, 102, 255, 0.04);
+  background-color: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid var(--color-outline-variant);
+  box-shadow: var(--shadow-card);
 }
 
 @utility card-surface {
   background-color: var(--color-surface-container-lowest);
-  border: 1px solid var(--color-surface-container-high);
+  border: 1px solid var(--color-outline-variant);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
-  transition: box-shadow 200ms ease, border-color 200ms ease;
+  transition: box-shadow 220ms ease, border-color 220ms ease, transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @utility card-surface-hover {
-  &:hover {
-    box-shadow: var(--shadow-card-hover);
-    border-color: var(--color-outline-variant);
-  }
+  &:hover { box-shadow: var(--shadow-card-hover); border-color: #cbbfa6; }
+}
+
+@utility paper-card {
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
 }
 
 @utility skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface-container) 0%,
-    var(--color-surface-container-low) 50%,
-    var(--color-surface-container) 100%
-  );
+  background: linear-gradient(90deg, var(--color-surface-container) 0%, var(--color-surface-container-low) 50%, var(--color-surface-container) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.8s ease-in-out infinite;
 }
 
-@utility sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-on-surface-variant);
-  transition: background-color 150ms ease, color 150ms ease;
-  cursor: pointer;
-  user-select: none;
-  text-decoration: none;
-}
+@utility press { transition: transform 120ms ease; &:active { transform: translateY(1px) scale(0.985); } }
 
-@utility sidebar-item-hover {
-  &:hover {
-    background-color: var(--color-sidebar-item-hover);
-    color: var(--color-on-surface);
-  }
-}
+@utility animate-fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@utility animate-slide-in-left { animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@utility animate-scale-in { animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-@utility sidebar-item-active {
-  background-color: var(--color-sidebar-item-active);
-  color: var(--color-sidebar-item-active-text);
-  font-weight: 600;
-}
+/* Typeset headline: each line rises out of its own mask */
+.typeset-line { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.typeset-line > span { display: inline-block; animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-@utility animate-fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
+/* Three-dot ink loader */
+.ink-dots { display: inline-flex; gap: 5px; align-items: center; }
+.ink-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-gold); animation: inkDot 1.2s infinite ease-in-out; }
+.ink-dots i:nth-child(2) { animation-delay: 0.15s; background: var(--color-primary); }
+.ink-dots i:nth-child(3) { animation-delay: 0.3s; }
 
-@utility animate-slide-in-left {
-  animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
+/* Long-form answer typography (JurisConsult, summaries) */
+.prose-answer { font-family: var(--font-serif); font-size: 16.5px; line-height: 1.7; color: var(--color-on-surface); }
+.prose-answer strong { font-weight: 600; }
 
-@utility animate-scale-in {
-  animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* ── Sonner toasts, broadsheet style ────────────────────────── */
+[data-sonner-toaster] [data-sonner-toast] {
+  font-family: var(--font-body) !important;
+  background: #fffdf8 !important;
+  border: 1px solid var(--color-outline-variant) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 18px 40px -22px rgba(60, 40, 10, 0.5) !important;
+  color: var(--color-on-surface) !important;
 }
 
 /* ── Accessibility ──────────────────────────────────────────── */

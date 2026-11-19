@@ -1,0 +1,31 @@
+---
+import Layout from './Layout.astro';
+import PageHead from '../components/ui/PageHead.astro';
+interface Props {
+  title: string;
+  heading: string;
+  description: string;
+  kicker: string;
+  updated: string;
+  sections: string[];
+  path: string;
+}
+const { title, heading, description, kicker, updated, sections, path } = Astro.props;
+const id = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+<Layout title={title} description={description} breadcrumbItems={[{ name: 'Home', item: '/' }, { name: kicker, item: path }]}>
+  <PageHead kicker={kicker} title={heading} deck={`Last updated ${updated}.`} />
+  <div class="wrap">
+    <div class="section" style="display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px">
+      <nav class="toc hide-sm" aria-label="On this page">
+        {sections.map((s) => <a href={`#${id(s)}`}>{s}</a>)}
+      </nav>
+      <article class="fine reveal-on-scroll" style="max-width:720px"><slot /></article>
+    </div>
+  </div>
+</Layout>
+<style>
+  @media (max-width: 980px) {
+    div.section { grid-template-columns: 1fr !important; }
+  }
+</style>

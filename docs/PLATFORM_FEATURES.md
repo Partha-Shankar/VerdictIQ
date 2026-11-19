@@ -21,20 +21,24 @@ All app pages need a signed-in account. Every AI feature returns **HTTP 503 `AI_
 ## 1. Precedent research (`/research/new`, `/research/:id`)
 
 - **Input:** typed case facts, or a PDF (petition, FIR, brief; up to 20 MB). PDF text is extracted with PyMuPDF; the file goes to Cloudflare R2 when R2 is configured.
-- **Process:** LLM issue extraction → search of VerdictIQ's own Supreme Court index (hybrid dense + BM25) → Indian Kanoon as a supplement → passages → LLM summary with a relevance label → measured 5-D similarity. Live progress arrives over SSE.
+- **Intake (`/research/new`):** one focused brief — write the facts or upload a PDF. A live checklist (who, what happened, sections, stage, relief) hints at what makes a sharper search; nothing is required beyond 50 characters. Facts can arrive prefilled from the portal, the dashboard or the command palette (`?facts=`). Filing the matter goes straight to its workspace.
+- **Process:** LLM issue extraction → search of VerdictIQ's own Supreme Court index (hybrid dense + BM25) → Indian Kanoon as a supplement → passages → LLM summary with a relevance label → measured 5-D similarity. The workspace polls the session and shows the seven pipeline stages live, with elapsed time.
 - **Output (up to 6 judgments):** title, court, date, citation, bench, AI summary of the stored excerpt, "why it matches", key passages (labelled Facts / Ratio / Operative order for index cases), a source badge (VerdictIQ index or Indian Kanoon) and a composite score with a per-dimension breakdown.
 - **Honest outcomes:** "No judgments matched this matter." is a valid result. If the AI or both search services are down, the session ends in `error` with the reason.
 - **Quota:** each research run uses one credit (100 per account by default).
 
-## 2. Research workspace tabs (`/research/:id`)
+## 2. Research workspace (`/research/:id`)
+
+One page per matter: a **brief strip** (facts, issues found, law in play — provisions link to the Statute Explorer), the live pipeline while it runs, an honest error with **Run it again** if it stops, then the sections below. The **Precedents** section is a master–detail reader: a ranked docket on the left (score, court, year, citation; ↑/↓ or j/k to move) and the selected judgment on the right — five measured dimensions, what the Court decided, why it matches, the Court's own passages, and actions (Ask JurisConsult about it, bookmark, open the full text). The selection lives in the URL (`?p=`), the section in `?tab=`.
+
 
 | Tab | Endpoint | What it shows |
 |---|---|---|
-| Controlling Precedents | `GET /api/research/{id}` | The retrieved judgments, key passages and bookmark buttons. The court memo is opened from here |
-| 5D Similarity Heatmap | `GET /api/research/{id}/similarity-matrix` | Factual 25%, Statutory 25%, Ratio 20%, Procedural 15%, Relief 15%. Cells are measured, or "n/a" if not measurable. A method note explains the measures, each row shows its method (semantic or lexical), and the evidence lists shared provisions, stages and terms |
-| Chat (session RAG) | `POST /api/research/{id}/chat` | Answers only from this matter's precedents. If they do not cover the point, it says so. Citation chips link to the cited judgments |
+| Precedents | `GET /api/research/{id}`, `/similarity-matrix` | The docket and reader described above. Written submissions and drafts open from the header |
+| Similarity | `GET /api/research/{id}/similarity-matrix` | Factual 25%, Statutory 25%, Ratio 20%, Procedural 15%, Relief 15%. Cells are measured, or "n/a" if not measurable. A method note explains the measures, each row shows its method (semantic or lexical), and the evidence lists shared provisions, stages and terms |
+| Ask the matter | `POST /api/research/{id}/chat` | Answers only from this matter's precedents. If they do not cover the point, it says so. Citation chips link to the cited judgments |
 | Citation Network | `GET /api/research/{id}/citation-network` | Authorities that the retrieved index judgments themselves cite, and how many of them cite each one. No LLM |
-| Adverse Precedents | `GET /api/research/{id}/adverse-precedents` | Similar Supreme Court cases where comparable relief was refused, each with an outcome line, ways to distinguish it, and a confidence. This is an AI reading of the stored passages and is labelled as such |
+| Adverse | `GET /api/research/{id}/adverse-precedents` | Similar Supreme Court cases where comparable relief was refused, each with an outcome line, ways to distinguish it, and a confidence. This is an AI reading of the stored passages and is labelled as such |
 | Compare | `POST /api/research/{id}/compare` | 2–3 judgments side by side: measured scores, summaries and key passages, plus a labelled AI comparison |
 
 ## 3. Court memo (written submissions)
@@ -86,19 +90,28 @@ A "not found" case carries the note that it may be a High Court or unreported ca
 | Page | Endpoint(s) | Notes |
 |---|---|---|
 | `/login`, `/register` | `/api/auth/register`, `/login`, `/logout`, `/refresh`, `/me` | Self-hosted JWT + bcrypt; refresh token in an HTTP-only cookie |
-| `/dashboard` | `GET /api/dashboard` | Session counts, credits used, recent activity |
+| `/dashboard` | `GET /api/dashboard` | “The desk”: a facts box that opens New Research prefilled, the four instruments, counts, recent matters, bookmarks and a daily note from the archive of iconic judgments |
 | `/history` | `GET /api/research`, `DELETE /api/research/{id}`, `DELETE /api/research/all/clear` | Paginated past matters |
 | `/bookmarks` | `GET/POST /api/bookmarks`, `DELETE /api/bookmarks/{id}` | Saved judgments with a note and collection |
 | `/analytics` | `GET /api/analytics/api-usage` | LLM and Kanoon call counters, latency and tokens since the last restart (real telemetry, starting at zero) |
 | `/profile`, `/settings` | `GET/PUT /api/profile`, `GET /api/profile/credits` | Name, organisation, practice area, quota |
 | `/help` | none | How to use the features and how the scores are measured |
 
-## 10. Page and endpoint map
+## 10. Everywhere in the app
+
+- **Command palette** (Ctrl/⌘ K, or `/`): jump to any page or recent matter, ask JurisConsult (`/chat?q=`), research the typed facts (`/research/new?facts=`) or search the statutes (`/statutes?q=`).
+- **JurisConsult** (`/chat`): a conversation column (answers in serif, revealed paragraph by paragraph; verified authorities, unverified warnings, the step-by-step trace and quoted statute text under each answer; one-click retry on errors) and a sources rail that gathers every authority and statute cited in the conversation. `/chat?q=` asks immediately.
+
+## 11. Portal (Astro, marketing)
+
+Front page with a “File your facts” form that opens New Research prefilled; The product; **Iconic judgments** (`/judgments`, 23 landmark Supreme Court judgments with citation and one-line holding, filterable by area, each linking to the full text and to JurisConsult); **Judgment watch** (`/judgments/upcoming`: links to the official and independent sources that list upcoming pronouncements, plus a live feed of the newest judgments in VerdictIQ's index from `GET /api/public/judgments/recent`); The method; Columns; About; **The masthead** (`/masthead`, the team — names appear only there); access, legal and contact pages.
+
+## 12. Page and endpoint map
 
 | Page | Main endpoints |
 |---|---|
 | `/dashboard` | `/api/dashboard` |
-| `/research/new` | `POST /api/research`, `POST /api/research/upload`, `GET /api/research/{id}/stream` |
+| `/research/new` | `POST /api/research`, `POST /api/research/upload` |
 | `/research/:id` | `/api/research/{id}`, `/similarity-matrix`, `/chat`, `/court-memo`, `/citation-network`, `/adverse-precedents`, `/compare`, `/document/download` |
 | `/chat` (and floating copilot) | `POST /api/chat`, `GET /api/chat/starters` |
 | `/verify` | `POST /api/verify/citations`, `POST /api/verify/upload` |

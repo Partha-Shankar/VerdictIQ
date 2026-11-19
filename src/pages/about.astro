@@ -1,142 +1,49 @@
 ---
-import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
-import Card from '../components/ui/Card.astro';
-import Button from '../components/ui/Button.astro';
-
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'About Us', item: '/about' },
-];
+import PageHead from '../components/ui/PageHead.astro';
+import { APP_LOGIN_URL } from '../config/app';
 ---
 
-<Layout
-  title="About Us — Our Mission & Vision for Indian Legal AI"
-  description="Learn about VerdictIQ, a platform built to democratize intelligent legal research and precedent retrieval for Indian advocates."
-  breadcrumbItems={breadcrumbItems}
->
+<Layout title="About VerdictIQ" description="Why VerdictIQ exists, the principles it is built on, and how it works." breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'About', item: '/about' }]}>
+  <PageHead kicker="About" title="Built for the question <em>every advocate asks.</em>" deck="“Has the Supreme Court decided something like this before?” VerdictIQ exists to answer that — honestly." />
 
-  <!-- =========================================================
-       HERO
-  ========================================================= -->
-  <section class="pt-36 pb-20 px-5 md:px-16 text-center" aria-labelledby="about-heading">
-    <div class="max-w-4xl mx-auto reveal-on-scroll">
-      <h1
-        id="about-heading"
-        class="font-display font-bold text-on-surface mb-6 leading-tight"
-        style="font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -0.04em;"
-      >
-        Democratizing Legal Research<br/>
-        <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
-          For Every Indian Advocate
-        </span>
-      </h1>
-      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto mb-10">
-        We are building the cognitive layer for Indian law. Our assistant helps junior lawyers, independent advocates, and researchers parse case facts, identify legal issues, and find relevant Supreme Court and High Court precedents in seconds.
-      </p>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       STORY / WHY WE STARTED
-  ========================================================= -->
-  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="story-heading">
-    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+  <div class="wrap">
+    <section class="section grid-2 ruled">
       <div class="reveal-on-scroll">
-        <h2 id="story-heading" class="font-display font-bold text-on-surface mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
-          The Hour-Loss in Indian Advocacy
-        </h2>
-        <p class="text-on-surface-variant text-sm leading-relaxed mb-6">
-          Legal research in India has traditionally relied on keyword matching. Advocates spend hours searching through databases like Indian Kanoon, opening dozens of tabs, comparing facts, and reading hundreds of pages of judgments just to find a single relevant precedent.
-        </p>
-        <p class="text-on-surface-variant text-sm leading-relaxed mb-6">
-          This manual workflow creates an asymmetrical advantage for large firms with massive associate pools. Junior advocates and independent practitioners are forced to lose nights to repetitive research before they can even begin drafting arguments.
-        </p>
-        <p class="text-on-surface-variant text-sm leading-relaxed">
-          VerdictIQ was founded to bridge this gap. By deploying open-source Large Language Models (LLMs) tuned for Indian legal reasoning, we enable advocates to understand the core legal issues of a case and retrieve jurisprudential siblings within seconds.
-        </p>
-      </div>
-
-      <!-- Tech stack / visual diagram placeholder (glass panel) -->
-      <div class="reveal-on-scroll lg:pl-8" style="transition-delay: 100ms;" aria-hidden="true">
-        <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/60 relative overflow-hidden">
-          <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl"></div>
-          <h3 class="font-display font-semibold text-lg text-on-surface mb-6">Our Operating Principles</h3>
-          <div class="space-y-6">
-            {[
-              { title: 'Exclusively Indian Focus', desc: 'Built for Indian law: a Supreme Court case index, the Constitution and the old and new criminal codes (IPC/BNS, CrPC/BNSS, IEA/BSA).' },
-              { title: 'Plain About Data', desc: 'Facts you submit go to a hosted model API to generate answers, and your research is saved to your account until you delete it. We never train models on what you submit.' },
-              { title: 'Factual Grounding', desc: 'Answers cite only judgments VerdictIQ actually retrieved; case names it cannot verify are flagged, and when AI is unavailable it says so instead of inventing an answer.' },
-            ].map(({ title, desc }) => (
-              <div class="flex gap-4">
-                <div class="w-1.5 h-12 bg-primary rounded-sm shrink-0"></div>
-                <div>
-                  <h4 class="font-bold text-sm text-on-surface">{title}</h4>
-                  <p class="text-xs text-on-surface-variant mt-1 leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+        <h2 class="headline h-md" style="margin:12px 0 14px">Keyword search finds words, <em>not law</em></h2>
+        <div class="cols dropcap" style="column-count:1">
+          <p>Type “anticipatory bail 498A” into a search box and you get every judgment that uses those words — including many that have nothing to do with your client. Finding the case that is actually <i>like yours</i> still takes hours of reading.</p>
+          <p>And the new tools that promise to help can do worse than waste time: they can invent a case that sounds exactly right.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       FOUNDERS & TEAM
-  ========================================================= -->
-  <section class="py-20 px-5 md:px-16" aria-labelledby="team-heading">
-    <div class="max-w-screen-xl mx-auto">
-      <div class="text-center max-w-2xl mx-auto mb-16 reveal-on-scroll">
-        <h2 id="team-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Project Leadership & Engineering
-        </h2>
-        <p class="text-on-surface-variant mt-3">Combining deep machine learning expertise with high-performance software engineering for Indian legal research.</p>
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">Search by facts. <em>Show the evidence.</em></h2>
+        <div class="cols" style="column-count:1">
+          <p>VerdictIQ reads your facts the way a senior would, finds the Supreme Court judgments that resemble them in substance, and explains — dimension by dimension — why each one matches.</p>
+          <p>Every answer it gives is tied to a source it actually found. When it cannot verify something, it says so.</p>
+        </div>
       </div>
+    </section>
 
-      <div class="max-w-xl mx-auto reveal-on-scroll">
-        {[
-          {
-            name: 'Partha Shankar',
-            role: 'Team Lead & AI Systems Engineer',
-            email: 'parthashankaer21@gmail.com',
-            bio: 'Team Lead and AI systems engineer focused on retrieval-augmented generation (RAG), vector embeddings, and large language model inference for legal reasoning.',
-            initials: 'PS',
-            color: 'bg-primary'
-          }
-        ].map(({ name, role, email, bio, initials, color }) => (
-          <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 flex items-start gap-5 shadow-lg">
-            <div class={`w-14 h-14 ${color} rounded-2xl flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-md`}>
-              {initials}
-            </div>
-            <div>
-              <h3 class="font-display font-semibold text-lg text-on-surface">{name}</h3>
-              <p class="text-xs text-primary font-bold uppercase tracking-wider mt-0.5 mb-1">{role}</p>
-              <a href={`mailto:${email}`} class="text-xs text-on-surface-variant hover:text-primary transition-colors mb-3 block">{email}</a>
-              <p class="text-sm text-on-surface-variant leading-relaxed">{bio}</p>
-            </div>
-          </div>
-        ))}
+    <section class="section" style="padding-top:0">
+      <h2 class="sec-title reveal-on-scroll">Three rules we built it on</h2>
+      <div class="grid-3 ruled reveal-stagger">
+        <div><div class="headline h-xl" style="color:var(--gold-ink)">i.</div><h3 class="headline h-md" style="margin:10px 0 8px">Never invent.</h3><p class="small" style="color:var(--ink-2)">No made-up cases, quotations, sections or scores. If the AI is unavailable, you get an honest error.</p></div>
+        <div><div class="headline h-xl" style="color:var(--gold-ink)">ii.</div><h3 class="headline h-md" style="margin:10px 0 8px">Show the method.</h3><p class="small" style="color:var(--ink-2)">Every number states how it was measured. Anything that could not be measured is marked n/a.</p></div>
+        <div><div class="headline h-xl" style="color:var(--gold-ink)">iii.</div><h3 class="headline h-md" style="margin:10px 0 8px">Leave the judgment to you.</h3><p class="small" style="color:var(--ink-2)">VerdictIQ is a research aid, not counsel. Read the judgment; confirm the citation; then argue it.</p></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- =========================================================
-       CTA
-  ========================================================= -->
-  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50">
-    <div class="max-w-2xl mx-auto text-center reveal-on-scroll">
-      <h2 class="font-display font-bold text-on-surface mb-5 text-3xl" style="letter-spacing: -0.02em;">
-        Transform Your Legal Research Today
-      </h2>
-      <p class="text-on-surface-variant mb-8 leading-relaxed">
-        VerdictIQ is fully launched and live. Create your account, choose your research plan, and instantly query Supreme Court and High Court precedents.
-      </p>
-      <div class="flex flex-wrap justify-center gap-4">
-        <Button href={APP_REGISTER_URL} variant="primary" size="lg">Get Started Now</Button>
-        <Button href={APP_LOGIN_URL} variant="outline" size="lg">Sign In to Account</Button>
+    <section class="notice reveal-on-scroll">
+      <div>
+        <h2 class="headline h-lg">Free to use. <em>Open to every advocate.</em></h2>
+        <p>Run your own matter, read how the scores are measured, or meet the people who built it.</p>
       </div>
-    </div>
-  </section>
-
+      <div>
+        <a class="btn btn--primary btn--block" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+        <a class="btn btn--block" href="/research-lab">Read the method <span class="arr">→</span></a>
+        <a class="btn btn--block" href="/masthead">Meet the masthead <span class="arr">→</span></a>
+      </div>
+    </section>
+  </div>
 </Layout>

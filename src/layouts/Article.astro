@@ -1,0 +1,56 @@
+---
+import Layout from './Layout.astro';
+import { APP_URL } from '../config/app';
+import { COLUMNS } from '../data/columns';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const post = COLUMNS.find((c) => c.slug === slug)!;
+const more = COLUMNS.filter((c) => c.slug !== slug).slice(0, 3);
+const date = new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<Layout
+  title={post.title}
+  description={post.description}
+  ogImage={post.image}
+  isBlogPost={true}
+  blogPostData={{ headline: post.title, datePublished: post.date, image: post.image }}
+  breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'Columns', item: '/blog' }, { name: post.short, item: `/blog/${post.slug}` }]}
+>
+  <article>
+    <header class="article-head wrap">
+      <a class="arrow-link back reveal-on-scroll" href="/blog"><span>←</span> Columns</a>
+      <h1 class="headline h-xl reveal-on-scroll">{post.title}</h1>
+      <p class="deck reveal-on-scroll">{post.description}</p>
+      <div class="byline narrow reveal-on-scroll"><span>{post.section}</span><span>{date}</span><span>{post.read}</span></div>
+    </header>
+    <div class="wrap">
+      <div class="narrow">
+        <figure class="article-fig reveal-on-scroll">
+          <img src={post.image} alt={post.alt} loading="eager" decoding="async" />
+          <figcaption><span>{post.caption}</span></figcaption>
+        </figure>
+        <div class="prose"><slot /></div>
+        <div class="article-end">
+          <a class="btn" href="/blog">More columns <span class="arr">→</span></a>
+          <a class="btn btn--primary" href={`${APP_URL}/research/new`}>Research your matter <span class="arr">→</span></a>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="wrap" style="margin-top:56px">
+    <h2 class="sec-title">Also in Columns</h2>
+    <div class="columns-list reveal-stagger">
+      {more.map((c) => (
+        <a class="col-item" href={`/blog/${c.slug}`}>
+          <span class="label">{c.section} · {c.read}</span>
+          <h3>{c.title}</h3>
+          <p>{c.description}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</Layout>

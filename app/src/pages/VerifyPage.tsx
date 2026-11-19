@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { BadgeCheck, FileUp, Loader2, ShieldCheck, XCircle, AlertTriangle, ExternalLink } from 'lucide-react';
+import { BadgeCheck, FileUp, Loader2, XCircle, AlertTriangle, ExternalLink } from 'lucide-react';
 import { toolsApi, type VerifyResponse } from '@/lib/api/tools.api';
 import { describeApiError } from '@/lib/utils/apiError';
 import { cn } from '@/lib/utils/cn';
+import { PageHeader } from '@/components/shared/PageHeader';
 
 const SAMPLE = `The applicant relies on Arnesh Kumar v. State of Bihar (2014) 8 SCC 273 and Sushila Aggarwal v. State (NCT of Delhi) (2020) 5 SCC 1.
 Reliance is also placed on Sharma v. Union of India (2023) 9 SCC 999.
@@ -28,14 +29,8 @@ export function VerifyPage() {
   const error = textMut.error ?? pdfMut.error;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-on-surface flex items-center gap-2"><ShieldCheck size={20} className="text-primary" /> Citation Verifier</h1>
-        <p className="text-sm text-on-surface-variant mt-1">
-          Check a petition, draft or AI-generated text before filing: every case is looked up in VerdictIQ&apos;s Supreme Court index and
-          Indian Kanoon, quotations are compared with the judgment text we hold, and section numbers are checked against the statute database.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12 space-y-6">
+      <PageHeader title="Citation verifier" />
 
       <div className="card-surface rounded-2xl p-5 space-y-3">
         <textarea
@@ -84,9 +79,9 @@ export function VerifyPage() {
             <h2 className="text-sm font-bold text-on-surface">Case authorities</h2>
             {result.cases.length === 0 && <p className="text-xs text-on-surface-variant">No case names were detected.</p>}
             {result.cases.map((c) => (
-              <div key={c.name} className={cn('rounded-xl border p-3.5 space-y-1.5', c.status === 'verified' ? 'border-emerald-500/30' : 'border-red-500/30 bg-red-500/5')}>
+              <div key={c.name} className={cn('rounded-xl border p-3.5 space-y-1.5', c.status === 'verified' ? 'border-tertiary/30' : 'border-red-500/30 bg-red-500/5')}>
                 <div className="flex items-start gap-2">
-                  {c.status === 'verified' ? <BadgeCheck size={16} className="text-emerald-600 mt-0.5" /> : <XCircle size={16} className="text-red-600 mt-0.5" />}
+                  {c.status === 'verified' ? <BadgeCheck size={16} className="text-tertiary mt-0.5" /> : <XCircle size={16} className="text-red-600 mt-0.5" />}
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-on-surface">{c.name}{c.citation_in_text && <span className="font-mono text-xs text-on-surface-variant"> · {c.citation_in_text}</span>}</p>
                     {c.status === 'verified' ? (
@@ -95,10 +90,10 @@ export function VerifyPage() {
                         {c.url && <a href={c.url} target="_blank" rel="noreferrer noopener" className="ml-1 inline-flex items-center gap-0.5 text-primary"><ExternalLink size={10} />open</a>}
                       </p>
                     ) : null}
-                    {c.note && <p className={cn('text-xs', c.status === 'verified' ? 'text-amber-700 dark:text-amber-400' : 'text-red-700 dark:text-red-400')}>{c.note}</p>}
+                    {c.note && <p className={cn('text-xs', c.status === 'verified' ? 'text-warning' : 'text-red-700')}>{c.note}</p>}
                     {c.quotes.map((q) => (
                       <p key={q.quote} className="text-[11px] mt-1">
-                        <span className={q.status === 'found' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+                        <span className={q.status === 'found' ? 'text-tertiary' : 'text-warning'}>
                           {q.status === 'found' ? '✓ Quote found in judgment text' : '⚠ Quote not found in available text'}
                         </span>
                         <span className="text-on-surface-variant italic"> — “{q.quote.slice(0, 160)}{q.quote.length > 160 ? '…' : ''}”</span>
@@ -116,7 +111,7 @@ export function VerifyPage() {
             {result.statutes.length === 0 && <p className="text-xs text-on-surface-variant">No section/article references detected.</p>}
             {result.statutes.map((s) => (
               <div key={s.reference} className="flex items-start gap-2 text-xs">
-                {s.status === 'valid' ? <BadgeCheck size={14} className="text-emerald-600" /> : <XCircle size={14} className="text-red-600" />}
+                {s.status === 'valid' ? <BadgeCheck size={14} className="text-tertiary" /> : <XCircle size={14} className="text-red-600" />}
                 <span className="font-mono">{s.reference}</span>
                 <span className="text-on-surface-variant">{s.status === 'valid' ? s.heading : s.note}</span>
               </div>

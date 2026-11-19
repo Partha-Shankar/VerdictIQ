@@ -46,7 +46,7 @@ export function BookmarksPage() {
   });
 
   return (
-    <div className="max-w-3xl mx-auto p-6 md:p-8 pb-24 md:pb-8">
+    <div className="max-w-3xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -54,10 +54,10 @@ export function BookmarksPage() {
         className="flex items-center justify-between mb-8"
       >
         <div>
-          <h1 className="text-2xl font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>
+          <h1 className="font-headline font-black text-[28px] md:text-[34px] leading-[1.08] text-on-surface">
             Bookmarks
           </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
+          <p className="text-[13px] text-outline mt-1">
             {bookmarks.length} saved judgment{bookmarks.length !== 1 ? 's' : ''}
           </p>
         </div>

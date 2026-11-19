@@ -1,384 +1,202 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion, type Variants } from 'framer-motion';
-import {
-  Plus, ArrowRight, Clock, Bookmark, Zap,
-  TrendingUp, FileText, Star, Activity
-} from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, BookOpen, Bookmark, CheckCircle2, CircleAlert, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { dashboardApi } from '@/lib/api/dashboard.api';
 import { queryKeys } from '@/lib/query/queryClient';
 import { useAuth } from '@/lib/auth/useAuth';
-import { formatRelativeDate, formatSimilarityScore, PLAN_LABELS, PLAN_COLORS } from '@/lib/utils/format';
+import { formatCaseTitle, formatRelativeDate } from '@/lib/utils/format';
+import { prefetchResearch, prefetchRoute } from '@/router/routeModules';
+import { noteOfTheDay } from '@/lib/iconic';
 import { cn } from '@/lib/utils/cn';
 import type { ResearchSession } from '@/types';
-import { prefetchResearch } from '@/router/routeModules';
 
-// ── Skeleton components ───────────────────────────────────── //
-function StatCardSkeleton() {
-  return (
-    <div className="card-surface p-5 rounded-xl">
-      <div className="skeleton-shimmer h-3 w-24 rounded mb-3" />
-      <div className="skeleton-shimmer h-7 w-16 rounded mb-1" />
-      <div className="skeleton-shimmer h-2.5 w-32 rounded" />
-    </div>
-  );
+const container: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.06 } } };
+const item: Variants = { hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } } };
+
+const SAMPLES = [
+  'In-laws named in a 498A FIR after a matrimonial dispute; not yet arrested; anticipatory bail?',
+  'Cheque for ₹4,50,000 returned for insufficient funds; notice served; drawer says it was a security cheque.',
+];
+
+const TOOLS = [
+  { to: '/chat', icon: Sparkles, title: 'Ask JurisConsult', blurb: 'A question of law, answered with sources.' },
+  { to: '/verify', icon: ShieldCheck, title: 'Verify a draft', blurb: 'Check every case, quote and section.' },
+  { to: '/tools/bns-converter', icon: ArrowRightLeft, title: 'Convert a section', blurb: 'IPC → BNS, CrPC → BNSS, IEA → BSA.' },
+  { to: '/statutes', icon: BookOpen, title: 'Find a statute', blurb: 'Full text of the old and new codes.' },
+];
+
+const CARD = 'rounded-2xl bg-surface-container-lowest ring-1 ring-black/[0.06] shadow-[0_1px_2px_rgba(40,28,8,0.04)]';
+
+function StatusMark({ s }: { s: ResearchSession }) {
+  if (s.status === 'complete') return <span className="inline-flex items-center gap-1 text-[11.5px] text-tertiary"><CheckCircle2 size={12} /> {s.judgmentCount} precedent{s.judgmentCount === 1 ? '' : 's'}</span>;
+  if (s.status === 'error') return <span className="inline-flex items-center gap-1 text-[11.5px] text-danger"><CircleAlert size={12} /> Needs a retry</span>;
+  return <span className="inline-flex items-center gap-1 text-[11.5px] text-primary"><Loader2 size={12} className="animate-spin" /> Researching</span>;
 }
-
-function SessionCardSkeleton() {
-  return (
-    <div className="card-surface p-4 rounded-xl space-y-3">
-      <div className="skeleton-shimmer h-3 w-3/4 rounded" />
-      <div className="skeleton-shimmer h-2.5 w-1/2 rounded" />
-      <div className="flex gap-2">
-        <div className="skeleton-shimmer h-5 w-16 rounded-full" />
-        <div className="skeleton-shimmer h-5 w-20 rounded-full" />
-      </div>
-    </div>
-  );
-}
-
-// ── Stat card ─────────────────────────────────────────────── //
-interface StatCardProps {
-  label: string;
-  value: string | number;
-  sub?: string;
-  icon: React.ElementType;
-  color: string;
-}
-
-function StatCard({ label, value, sub, icon: Icon, color }: StatCardProps) {
-  return (
-    <motion.div
-      whileHover={{ y: -2 }}
-      transition={{ duration: 0.15 }}
-      className="card-surface card-surface-hover p-5 rounded-xl"
-    >
-      <div className="flex items-start justify-between mb-3">
-        <span className="text-xs font-medium text-on-surface-variant uppercase tracking-wide">{label}</span>
-        <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center', color)}>
-          <Icon size={15} />
-        </div>
-      </div>
-      <p className="text-2xl font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>
-        {value}
-      </p>
-      {sub && <p className="text-xs text-on-surface-variant mt-0.5">{sub}</p>}
-    </motion.div>
-  );
-}
-
-// ── Session card ──────────────────────────────────────────── //
-function RecentSessionCard({ session, onClick }: { session: ResearchSession; onClick: () => void }) {
-  return (
-    <motion.button
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.15 }}
-      onClick={onClick}
-      onMouseEnter={() => prefetchResearch(session.id)}
-      onFocus={() => prefetchResearch(session.id)}
-      className="card-surface card-surface-hover p-4 rounded-xl text-left w-full group"
-    >
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <h3 className="text-sm font-semibold text-on-surface line-clamp-1 leading-snug">
-          {session.title}
-        </h3>
-        <ArrowRight
-          size={14}
-          className="text-outline flex-shrink-0 mt-0.5 group-hover:text-primary group-hover:translate-x-0.5 transition-all"
-        />
-      </div>
-
-      <p className="text-xs text-on-surface-variant mb-3 line-clamp-2">
-        {session.caseFacts?.slice(0, 120) ?? 'PDF document upload'}
-      </p>
-
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className={cn(
-          'text-xs px-2.5 py-1 rounded-md font-medium border border-current/10',
-          session.status === 'complete'
-            ? 'text-success bg-success-bg'
-            : session.status === 'error'
-            ? 'text-danger bg-danger-bg'
-            : 'text-primary bg-primary/10'
-        )}>
-          {session.status === 'complete' ? `${session.judgmentCount} judgments` : session.status}
-        </span>
-        <span className="text-xs text-outline flex items-center gap-1">
-          <Clock size={10} />
-          {formatRelativeDate(session.createdAt)}
-        </span>
-      </div>
-    </motion.button>
-  );
-}
-
-// ── Main Dashboard ─────────────────────────────────────────── //
-
-
-const containerVariants: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-};
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },
-};
 
 export function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [facts, setFacts] = useState('');
+  const { data, isLoading } = useQuery({ queryKey: queryKeys.dashboard.all, queryFn: dashboardApi.get });
+  const note = noteOfTheDay();
 
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.dashboard.all,
-    queryFn: dashboardApi.get,
-  });
+  const h = new Date().getHours();
+  const greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const stats = data?.stats;
+  const left = stats ? Math.max(0, stats.creditsTotal - stats.creditsUsed) : null;
 
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+  const startResearch = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const text = facts.trim();
+    navigate(text ? `/research/new?facts=${encodeURIComponent(text)}` : '/research/new');
   };
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 pb-24 md:pb-8"
-    >
-      {/* ── Header ─────────────────────────────────────────── */}
-      <motion.div variants={itemVariants} className="flex items-start justify-between gap-4">
-        <div>
-          <h1
-            className="text-2xl font-bold text-on-surface mb-1"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {greeting()}, {user?.firstName ?? 'Advocate'}.
-          </h1>
-          <p className="text-sm text-on-surface-variant">
-            Your AI legal research workspace
-          </p>
-        </div>
-        <button
-          onClick={() => navigate('/research/new')}
-          className="flex items-center gap-2 h-10 px-5 rounded-xl
-            bg-primary text-white text-sm font-semibold
-            hover:bg-primary-hover active:scale-[0.97]
-            transition-all shadow-[0_2px_8px_rgba(0,80,203,0.25)]
-            hover:shadow-[0_4px_16px_rgba(0,80,203,0.35)] flex-shrink-0"
+    <motion.div variants={container} initial="hidden" animate="visible" className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
+      <motion.header variants={item}>
+        <h1 className="font-headline font-black text-[32px] md:text-[42px] leading-[1.05]">
+          <span className="typeset-line"><span>{greeting}, {user?.firstName || 'counsel'}.</span></span>
+        </h1>
+      </motion.header>
+
+      {/* Research box + archive note */}
+      <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 mt-7">
+        <motion.form
+          variants={item}
+          onSubmit={startResearch}
+          className={cn(CARD, 'overflow-hidden transition-shadow focus-within:ring-2 focus-within:ring-primary/70 focus-within:shadow-[0_0_0_4px_rgba(0,56,168,0.08)]')}
         >
-          <Plus size={15} />
-          <span className="hidden sm:inline">New Research</span>
-        </button>
-      </motion.div>
-
-      {/* ── Stats Grid ─────────────────────────────────────── */}
-      <motion.div variants={itemVariants}>
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-on-surface-variant mb-4">
-          Usage Overview
-        </h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)
-          ) : (
-            (() => {
-              const stats = data?.stats ?? {
-                totalSessions: (data as any)?.totalResearches ?? 0,
-                totalJudgmentsRetrieved: 0,
-                totalBookmarks: (data as any)?.savedPrecedents ?? 0,
-                creditsUsed: (data as any)?.monthlyUsage ?? 0,
-                creditsTotal: (data as any)?.monthlyLimit ?? 100,
-              };
-
-              const cTotal = typeof stats.creditsTotal === 'number' && !isNaN(stats.creditsTotal) ? stats.creditsTotal : 100;
-              const cUsed = typeof stats.creditsUsed === 'number' && !isNaN(stats.creditsUsed) ? stats.creditsUsed : 0;
-              const cRemaining = Math.max(0, cTotal - cUsed);
-
-              return (
-                <>
-                  <StatCard
-                    label="Total Searches"
-                    value={stats.totalSessions ?? 0}
-                    sub="All time"
-                    icon={TrendingUp}
-                    color="text-primary bg-primary/10"
-                  />
-                  <StatCard
-                    label="Judgments Retrieved"
-                    value={stats.totalJudgmentsRetrieved ?? 0}
-                    sub="Across all sessions"
-                    icon={FileText}
-                    color="text-secondary bg-secondary/10"
-                  />
-                  <StatCard
-                    label="Bookmarks"
-                    value={stats.totalBookmarks ?? 0}
-                    sub="Saved judgments"
-                    icon={Bookmark}
-                    color="text-tertiary bg-tertiary/10"
-                  />
-                  <StatCard
-                    label="AI Credits"
-                    value={String(cRemaining)}
-                    sub={`of ${cTotal} remaining`}
-                    icon={Zap}
-                    color="text-warning bg-warning-bg"
-                  />
-                </>
-              );
-            })()
-          )}
-        </div>
-      </motion.div>
-
-      {/* ── Main Grid: Recent + Pinned ──────────────────────── */}
-      <div className="grid lg:grid-cols-3 gap-6">
-
-        {/* Recent Research (2/3 width) */}
-        <motion.div variants={itemVariants} className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-              Recent Research
-            </h2>
-            <button
-              onClick={() => navigate('/history')}
-              className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
-            >
-              View all <ArrowRight size={11} />
+          <textarea
+            value={facts}
+            onChange={(e) => setFacts(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) startResearch(); }}
+            rows={4}
+            placeholder="Describe the matter as you would to a senior — who, what happened, which sections, what relief you need…"
+            className="block w-full resize-none bg-transparent px-5 pt-5 pb-2 font-serif-body text-[18px] leading-relaxed outline-none"
+            aria-label="Case facts"
+          />
+          <div className="flex flex-wrap gap-1.5 px-5 pb-4">
+            {SAMPLES.map((s) => (
+              <button key={s} type="button" onClick={() => setFacts(s)} className="press rounded-full bg-surface-container px-3 py-1 text-[12.5px] text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors truncate max-w-full">
+                {s.slice(0, 46)}…
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 bg-surface-container-low/70 px-5 py-3">
+            <span className="text-[12.5px] text-outline">Ctrl + Enter to start</span>
+            <button type="submit" className="press inline-flex items-center gap-2 rounded-lg bg-primary px-4 h-10 text-[13.5px] font-semibold text-white shadow-[0_8px_18px_-10px_rgba(0,56,168,0.8)] hover:bg-primary-hover">
+              Find precedents <ArrowRight size={15} />
             </button>
           </div>
+        </motion.form>
 
-          {isLoading ? (
-            <div className="grid sm:grid-cols-2 gap-3">
-              {Array.from({ length: 4 }).map((_, i) => <SessionCardSkeleton key={i} />)}
-            </div>
-          ) : data?.recentSessions?.length ? (
-            <div className="grid sm:grid-cols-2 gap-3">
-              {data.recentSessions.slice(0, 6).map((session) => (
-                <RecentSessionCard
-                  key={session.id}
-                  session={session}
-                  onClick={() => navigate(`/research/${session.id}`)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="card-surface rounded-xl p-10 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <FileText size={20} className="text-primary" />
-              </div>
-              <h3 className="text-sm font-semibold text-on-surface mb-1">No research yet</h3>
-              <p className="text-xs text-on-surface-variant mb-5">
-                Start your first AI-powered legal research session.
-              </p>
-              <button
-                onClick={() => navigate('/research/new')}
-                className="inline-flex items-center gap-2 px-5 h-9 rounded-xl
-                  bg-primary text-white text-xs font-semibold
-                  hover:bg-primary-hover transition-all"
-              >
-                <Plus size={13} /> Start First Research
-              </button>
-            </div>
-          )}
-        </motion.div>
+        <motion.aside variants={item} className={cn(CARD, 'px-6 py-5')}>
+          <p className="font-headline font-black text-[34px] leading-none text-gold-ink">{note.year}</p>
+          <h2 className="font-serif-body italic font-bold text-[19px] leading-snug mt-2">{note.name}</h2>
+          <p className="text-[12px] text-outline mt-1">{note.citation}</p>
+          <p className="font-serif-body text-[15.5px] leading-relaxed text-on-surface-variant mt-3">{note.held}</p>
+          <Link to={`/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${note.name}, and how is it applied today?`)}`} className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:gap-2.5 transition-all">
+            Ask JurisConsult about it <ArrowRight size={14} />
+          </Link>
+        </motion.aside>
+      </div>
 
-        {/* Pinned Judgments + Plan */}
-        <motion.div variants={itemVariants} className="space-y-4">
-
-          {/* Plan badge */}
-          {user && (
-            <div className="card-surface p-4 rounded-xl">
-              <div className="flex items-center gap-2 mb-3">
-                <Star size={13} className="text-warning" />
-                <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
-                  Subscription
-                </span>
-              </div>
-              <span className={cn('text-xs font-semibold px-3 py-1 rounded-lg border border-current/15', PLAN_COLORS[user.plan])}>
-                {PLAN_LABELS[user.plan]}
+      {/* Tools */}
+      <motion.section variants={item} className="mt-10">
+        <h2 className="font-headline font-extrabold text-[20px] mb-3">Tools</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {TOOLS.map(({ to, icon: Icon, title, blurb }) => (
+            <Link
+              key={to}
+              to={to}
+              onMouseEnter={() => prefetchRoute(to)}
+              className={cn(CARD, 'press group flex flex-col p-4 md:p-5 hover:-translate-y-1 hover:ring-primary/30 hover:shadow-[0_18px_36px_-22px_rgba(0,56,168,0.55)] transition-all duration-300')}
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/[0.08] text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                <Icon size={19} strokeWidth={1.8} />
               </span>
-              <p className="text-xs text-on-surface-variant mt-2">
-                Manage in{' '}
-                <button onClick={() => navigate('/settings')} className="text-primary hover:underline">
-                  Settings
-                </button>
-              </p>
-            </div>
-          )}
+              <p className="font-headline font-extrabold text-[17px] mt-3 leading-snug">{title}</p>
+              <p className="text-[13.5px] leading-snug text-on-surface-variant mt-1 flex-1">{blurb}</p>
+              <span className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary">
+                Open <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </motion.section>
 
-          {/* Pinned Judgments */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                Pinned Judgments
-              </h2>
-              <button
-                onClick={() => navigate('/bookmarks')}
-                className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
-              >
-                All <ArrowRight size={11} />
-              </button>
-            </div>
-
-            {isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="card-surface p-3 rounded-xl space-y-2">
-                    <div className="skeleton-shimmer h-3 w-full rounded" />
-                    <div className="skeleton-shimmer h-2.5 w-2/3 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : data?.pinnedJudgments?.length ? (
-              <div className="space-y-2">
-                {data.pinnedJudgments.slice(0, 5).map((j) => (
-                  <div key={j.id} className="card-surface p-3 rounded-xl">
-                    <p className="text-xs font-semibold text-on-surface line-clamp-2 mb-1 leading-snug">
-                      {j.title}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-outline">{j.court}</span>
-                      <span className="text-xs font-semibold text-primary">
-                        {formatSimilarityScore(j.similarityScore)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="card-surface rounded-xl p-6 text-center">
-                <Bookmark size={18} className="text-outline mx-auto mb-2" />
-                <p className="text-xs text-on-surface-variant">
-                  Bookmark judgments to pin them here.
-                </p>
-              </div>
-            )}
+      {/* Numbers */}
+      <motion.section variants={item} className={cn(CARD, 'mt-5 grid grid-cols-2 md:grid-cols-4 gap-y-5 px-6 py-5')}>
+        {[
+          ['Matters researched', stats?.totalSessions],
+          ['Precedents found', stats?.totalJudgmentsRetrieved],
+          ['Bookmarks', stats?.totalBookmarks],
+          ['Sessions left', left],
+        ].map(([label, value]) => (
+          <div key={String(label)}>
+            {isLoading ? <div className="h-9 w-16 skeleton-shimmer" /> : <p className="font-headline font-black text-[32px] leading-none">{value ?? '—'}</p>}
+            <p className="text-[13px] text-outline mt-1.5">{label}</p>
           </div>
+        ))}
+      </motion.section>
 
-          {/* Recent Activity */}
-          {Boolean(data?.recentActivity?.length) && (
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-widest text-on-surface-variant mb-3">
-                Recent Activity
-              </h2>
-              <div className="space-y-2">
-                {data?.recentActivity?.slice(0, 4).map((item) => (
-                  <div key={item.id} className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-lg bg-surface-container flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Activity size={11} className="text-on-surface-variant" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-on-surface leading-snug">{item.description}</p>
-                      <p className="text-xs text-outline mt-0.5">{formatRelativeDate(item.createdAt)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+      {/* Recent matters + bookmarks */}
+      <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 mt-10">
+        <motion.section variants={item} className={cn(CARD, 'p-3 md:p-4')}>
+          <div className="flex items-baseline justify-between px-2 pt-1 pb-2">
+            <h2 className="font-headline font-extrabold text-[20px]">Recent matters</h2>
+            <Link to="/history" className="text-[13px] font-semibold text-primary hover:underline">All matters →</Link>
+          </div>
+          {isLoading ? (
+            <div className="space-y-2 p-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 skeleton-shimmer rounded-lg" />)}</div>
+          ) : data?.recentSessions?.length ? (
+            <ul>
+              {data.recentSessions.slice(0, 6).map((s, i) => (
+                <motion.li key={s.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }}>
+                  <Link
+                    to={`/research/${s.id}`}
+                    onMouseEnter={() => prefetchResearch(s.id)}
+                    className="group flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-container-low transition-colors"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-serif-body font-semibold text-[16px] text-on-surface group-hover:text-primary transition-colors">{s.title || 'Untitled matter'}</span>
+                      <span className="flex items-center gap-3 mt-0.5"><StatusMark s={s} /><span className="text-[11.5px] text-outline">{formatRelativeDate(s.createdAt)}</span></span>
+                    </span>
+                    <ArrowRight size={16} className="text-outline-variant group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                  </Link>
+                </motion.li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-3 py-8 text-center font-serif-body italic text-[16px] text-on-surface-variant">No matters yet. Describe your facts above to start the first one.</p>
+          )}
+        </motion.section>
+
+        <motion.section variants={item} className={cn(CARD, 'p-3 md:p-4')}>
+          <div className="flex items-baseline justify-between px-2 pt-1 pb-2">
+            <h2 className="font-headline font-extrabold text-[20px]">Bookmarked</h2>
+            <Link to="/bookmarks" className="text-[13px] font-semibold text-primary hover:underline">All →</Link>
+          </div>
+          {data?.pinnedJudgments?.length ? (
+            <ul>
+              {data.pinnedJudgments.slice(0, 5).map((j) => (
+                <li key={j.id}>
+                  <a href={j.indianKanoonUrl} target="_blank" rel="noreferrer noopener" className="group block rounded-xl px-3 py-2.5 hover:bg-surface-container-low transition-colors">
+                    <span className="block font-serif-body italic font-semibold text-[15px] leading-snug group-hover:text-primary transition-colors">{formatCaseTitle(j.title)}</span>
+                    <span className="text-[11.5px] text-outline">{[j.court, j.decisionDate?.slice(0, 4)].filter(Boolean).join(' · ')}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="px-3 py-8 text-center">
+              <Bookmark size={20} className="mx-auto text-outline-variant" />
+              <p className="font-serif-body italic text-[15px] text-on-surface-variant mt-2">Judgments you bookmark from a matter appear here.</p>
             </div>
           )}
-        </motion.div>
+        </motion.section>
       </div>
     </motion.div>
   );

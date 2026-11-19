@@ -1,89 +1,51 @@
 ---
-import { APP_LOGIN_URL, APP_REGISTER_URL } from '../../config/app';
+import { APP_LOGIN_URL } from '../../config/app';
 import Logo from '../icons/Logo.astro';
-
-const footerLinks = {
-  Product: [
-    { href: '/intelligence', label: 'Intelligence' },
-    { href: '/showcase', label: 'Showcase' },
-    { href: '/access', label: 'Access' },
-  ],
-  Resources: [
-    { href: '/research-lab', label: 'Research Lab' },
-    { href: '/blog', label: 'Blog' },
-    { href: '/press', label: 'Press Kit' },
-    { href: '/changelog', label: 'Changelog' },
-  ],
-  Company: [
-    { href: '/about', label: 'About Us' },
-    { href: '/contact', label: 'Contact' },
-    { href: APP_REGISTER_URL, label: 'Create an account' },
-    { href: APP_LOGIN_URL, label: 'Sign in' },
-  ],
-  Legal: [
-    { href: '/privacy', label: 'Privacy Policy' },
-    { href: '/terms', label: 'Terms of Service' },
-    { href: '/security', label: 'Security Protocols' },
-    { href: '/cookies', label: 'Cookie Policy' },
-  ],
-};
-
-const currentYear = new Date().getFullYear();
+const year = new Date().getFullYear();
 ---
-
-<footer
-  class="w-full border-t border-surface-container bg-surface-container-lowest"
-  aria-label="Site footer"
->
-  <div class="max-w-screen-xl mx-auto px-6 md:px-16 py-16">
-
-    <!-- Top: Brand + Links -->
-    <div class="grid grid-cols-1 md:grid-cols-6 gap-12 md:gap-8">
-
-      <!-- Brand Column -->
-      <div class="md:col-span-2 flex flex-col gap-5">
-        <a href="/" class="w-fit outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-label="VerdictIQ — Home">
-          <Logo size="md" />
-        </a>
-        <p class="text-sm text-on-surface-variant leading-relaxed max-w-xs">
-          AI-powered legal research assistant built exclusively for Indian advocates. Navigate dense case law, identify key issues, and summarize judgments in seconds.
-        </p>
-        <!-- Team Lead Contact
-        <div class="flex flex-col gap-1 text-xs text-on-surface-variant">
-          <span class="font-semibold text-on-surface">Team Lead:</span>
-          <a href="mailto:parthashankaer21@gmail.com" class="hover:text-primary transition-colors">Partha Shankar &rarr; parthashankaer21@gmail.com</a>
-        </div> -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div>
+        <Logo href="/" class="" />
+        <p class="foot__about">Legal research for Indian law that shows its evidence. A research aid — not legal advice.</p>
       </div>
-
-      <!-- Link Columns -->
-      {Object.entries(footerLinks).map(([category, links]) => (
-        <div class="flex flex-col gap-4">
-          <h3 class="text-xs font-semibold text-on-surface uppercase tracking-widest">{category}</h3>
-          <ul class="flex flex-col gap-3" role="list">
-            {links.map(({ href, label }) => (
-              <li>
-                <a
-                  href={href}
-                  class="text-sm text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:underline"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div>
+        <h5>Product</h5>
+        <ul>
+          <li><a href="/intelligence">Features</a></li>
+          <li><a href="/research-lab">Method</a></li>
+          <li><a href="/blog">Columns</a></li>
+          <li><a href={APP_LOGIN_URL}>Open the app</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Judgments</h5>
+        <ul>
+          <li><a href="/judgments">Iconic judgments</a></li>
+          <li><a href="/judgments/upcoming">Judgment watch</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Project</h5>
+        <ul>
+          <li><a href="/about">About</a></li>
+          <li><a href="/masthead">Team</a></li>
+          <li><a href="/changelog">Updates</a></li>
+          <li><a href="/press">Press</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Legal</h5>
+        <ul>
+          <li><a href="/access">Access</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/security">Security</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </div>
     </div>
-
-    <!-- Bottom Bar -->
-    <div class="mt-16 pt-8 border-t border-surface-container flex flex-col sm:flex-row items-center justify-between gap-4">
-      <p class="text-xs text-outline">
-        &copy; {currentYear} VerdictIQ — AI Legal Research Assistant for India.
-      </p>
-      <p class="text-xs text-outline">
-        Built with precision. Deployed for Indian Jurisprudence.
-      </p>
-    </div>
-
+    <p class="foot__colophon">© {year} VerdictIQ</p>
   </div>
 </footer>

@@ -1,130 +1,64 @@
 ---
-import { APP_REGISTER_URL } from '../../config/app';
-import Layout from '../../layouts/Layout.astro';
-import Badge from '../../components/ui/Badge.astro';
-import Button from '../../components/ui/Button.astro';
-
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'Blog', item: '/blog' },
-  { name: 'AI Legal Research', item: '/blog/how-ai-is-transforming-indian-legal-research' },
-];
-
-const heroImage = '/images/blog/ai-legal-research.jpg';
-const heroImageAlt = 'Modern legal workspace with AI knowledge graph and Indian case law';
-
-const postData = {
-  headline: 'How AI is Transforming Indian Legal Research for Independent Advocates',
-  datePublished: '2026-06-28',
-  image: heroImage,
-};
+import Article from '../../layouts/Article.astro';
 ---
+<Article slug="how-ai-is-transforming-indian-legal-research">
+  <p>
+    The Indian legal profession has long been characterized by a strict hierarchy. Large law firms and senior advocates command substantial research teams, composed of junior associates and interns, who spend days scouring volumes of law reporters and databases to find a single precedent.
+  </p>
+  <p>
+    For independent advocates, junior lawyers, and solo practitioners, this operational divide represents an asymmetrical challenge. How can a single lawyer compete when opposing counsel has a team of researchers?
+  </p>
 
-<Layout
-  title="How AI is Transforming Indian Legal Research for Advocates"
-  description="Explore how self-hosted LLMs and semantic search models are leveling the playing field for junior lawyers and independent advocates in India."
-  breadcrumbItems={breadcrumbItems}
-  ogImage={heroImage}
-  isBlogPost={true}
-  blogPostData={postData}
->
+  <h2>Leveling the Playing Field</h2>
+  <p>
+    Artificial Intelligence is beginning to democratize this landscape. By deploying Large Language Models (LLMs) trained in legal parameter extraction, independent practitioners can now replicate the research capabilities of a small firm using a single interface.
+  </p>
+  <p>
+    Instead of manually tagging dockets or building complex boolean search parameters, an advocate can input a simple plain-text description of their case. The AI reads the case facts, identifies relevant Acts, extracts legal issues, and constructs intelligent search queries.
+  </p>
 
-  <article class="pt-36 pb-28 px-5 md:px-16 max-w-3xl mx-auto" aria-labelledby="post-title">
-    <div class="reveal-on-scroll">
-      <div class="flex items-center gap-3 mb-4">
-        <Badge variant="primary">AI</Badge>
-        <span class="text-xs text-outline font-medium">June 28, 2026</span>
-        <span aria-hidden="true" class="text-outline-variant">•</span>
-        <span class="text-xs text-outline font-medium">7 min read</span>
+  <!-- AI Pipeline Architecture Card -->
+  <div class="bs-box">
+    <div class="bs-box-title">
+      The Modern Legal AI Research Pipeline
+    </div>
+    <div class="bs-box-grid">
+      <div class="bs-box-item">
+        <span class="bs-box-name">Layer 1</span>
+        <strong>Fact Intake</strong>
+        <p>Advocate pastes plain-text fact sheet without boilerplate legalese.</p>
       </div>
-
-      <h1 id="post-title" class="font-display font-bold text-on-surface text-3xl md:text-5xl leading-tight mb-6" style="letter-spacing: -0.02em;">
-        How AI is Transforming Indian Legal Research for Independent Advocates
-      </h1>
-
-      <!-- Featured Hero Banner -->
-      <figure class="mb-10 overflow-hidden rounded-2xl border border-surface-container-high shadow-lg">
-        <img
-          src={heroImage}
-          alt={heroImageAlt}
-          class="w-full h-auto aspect-video max-h-[460px] object-cover"
-          loading="eager"
-          decoding="async"
-        />
-        <figcaption class="px-5 py-2.5 bg-surface-container-lowest border-t border-surface-container-high text-xs text-outline flex items-center justify-between">
-          <span>AI Precedent Synthesis Chamber — High Court & Supreme Court Research</span>
-          <span class="font-mono text-[11px] text-primary/80">Photo & Analysis: VerdictIQ Lab</span>
-        </figcaption>
-      </figure>
-
-      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
-        <p>
-          The Indian legal profession has long been characterized by a strict hierarchy. Large law firms and senior advocates command substantial research teams, composed of junior associates and interns, who spend days scouring volumes of law reporters and databases to find a single precedent.
-        </p>
-        <p>
-          For independent advocates, junior lawyers, and solo practitioners, this operational divide represents an asymmetrical challenge. How can a single lawyer compete when opposing counsel has a team of researchers?
-        </p>
-
-        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Leveling the Playing Field</h2>
-        <p>
-          Artificial Intelligence is beginning to democratize this landscape. By deploying Large Language Models (LLMs) trained in legal parameter extraction, independent practitioners can now replicate the research capabilities of a small firm using a single interface.
-        </p>
-        <p>
-          Instead of manually tagging dockets or building complex boolean search parameters, an advocate can input a simple plain-text description of their case. The AI reads the case facts, identifies relevant Acts, extracts legal issues, and constructs intelligent search queries.
-        </p>
-
-        <!-- AI Pipeline Architecture Card -->
-        <div class="my-8 p-6 rounded-2xl bg-surface-container-low border border-surface-container-high not-prose">
-          <div class="font-display font-semibold text-base text-on-surface mb-4 flex items-center gap-2">
-            <span class="material-symbols-outlined text-primary text-xl">hub</span>
-            The Modern Legal AI Research Pipeline
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
-              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 1</span>
-              <strong class="text-on-surface block mb-1">Fact Intake</strong>
-              <p class="text-on-surface-variant text-[11px]">Advocate pastes plain-text fact sheet without boilerplate legalese.</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
-              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 2</span>
-              <strong class="text-on-surface block mb-1">Act Mapping</strong>
-              <p class="text-on-surface-variant text-[11px]">LLM identifies governing statutes, sections, and search intents.</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
-              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 3</span>
-              <strong class="text-on-surface block mb-1">Semantic Retr.</strong>
-              <p class="text-on-surface-variant text-[11px]">Precedents retrieved via Kanoon API and vector similarity scores.</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-surface-container-lowest border border-surface-container-high">
-              <span class="px-2 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-mono font-bold block w-fit mb-1.5">Layer 4</span>
-              <strong class="text-on-surface block mb-1">Ratio Extraction</strong>
-              <p class="text-on-surface-variant text-[11px]">Extracts the binding <em>ratio decidendi</em> and flags dissenting opinions.</p>
-            </div>
-          </div>
-        </div>
-
-        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Beyond Simple Keyword Searches</h2>
-        <p>
-          Traditional databases only look for direct word matches. If you search for "infraction of contract", you might miss cases discussing a "breach of agreement". AI semantic search bridges this gap by mapping the conceptual similarities between cases.
-        </p>
-        <p>
-          Furthermore, instead of forcing lawyers to read through hundreds of pages of judgments, LLMs can generate dynamic summaries outlining the facts, the court's holding, and the underlying reasoning (the <em>ratio decidendi</em>), saving hours of reading.
-        </p>
-
-        <h2 class="font-display font-semibold text-xl text-on-surface pt-4">Developing Proprietary Legal Models</h2>
-        <p>
-          To maintain security, modern legal AI platforms are shifting away from commercial third-party LLMs. By hosting open-source models (such as Qwen or Llama) on secure, private infrastructures, legal tech startups ensure that confidential client details remain completely isolated from public training loops.
-        </p>
-        <p>
-          The future of Indian legal research belongs to localized, specialized models capable of parsing vernacular judgments and central statutes with extreme accuracy, making research faster and more accessible for every advocate.
-        </p>
+      <div class="bs-box-item">
+        <span class="bs-box-name">Layer 2</span>
+        <strong>Act Mapping</strong>
+        <p>LLM identifies governing statutes, sections, and search intents.</p>
       </div>
-
-      <div class="mt-12 pt-8 border-t border-surface-container flex justify-between items-center">
-        <Button href="/blog" variant="outline">Back to Blog</Button>
-        <Button href={APP_REGISTER_URL} variant="primary">Try AI Research</Button>
+      <div class="bs-box-item">
+        <span class="bs-box-name">Layer 3</span>
+        <strong>Semantic Retr.</strong>
+        <p>Precedents retrieved via Kanoon API and vector similarity scores.</p>
+      </div>
+      <div class="bs-box-item">
+        <span class="bs-box-name">Layer 4</span>
+        <strong>Ratio Extraction</strong>
+        <p>Extracts the binding <em>ratio decidendi</em> and flags dissenting opinions.</p>
       </div>
     </div>
-  </article>
+  </div>
 
-</Layout>
+  <h2>Beyond Simple Keyword Searches</h2>
+  <p>
+    Traditional databases only look for direct word matches. If you search for "infraction of contract", you might miss cases discussing a "breach of agreement". AI semantic search bridges this gap by mapping the conceptual similarities between cases.
+  </p>
+  <p>
+    Furthermore, instead of forcing lawyers to read through hundreds of pages of judgments, LLMs can generate dynamic summaries outlining the facts, the court's holding, and the underlying reasoning (the <em>ratio decidendi</em>), saving hours of reading.
+  </p>
+
+  <h2>Trust Comes From Evidence</h2>
+  <p>
+    The harder problem is trust. A language model can write a confident paragraph citing a case that does not exist. The answer is not a cleverer prompt but a stricter design: let the model cite only what a search actually returned, check every case name before the answer leaves, and say plainly when something could not be verified. Confidential client details deserve the same care — use anonymised facts with any hosted AI service.
+  </p>
+  <p>
+    The future of Indian legal research belongs to localized, specialized models capable of parsing vernacular judgments and central statutes with extreme accuracy, making research faster and more accessible for every advocate.
+  </p>
+</Article>

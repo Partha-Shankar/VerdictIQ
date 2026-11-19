@@ -1,59 +1,18 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
-
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'Terms of Service', item: '/terms' },
-];
+import FinePrint from '../layouts/FinePrint.astro';
+const s = ['What VerdictIQ is', 'Not legal advice', 'Your account', 'Fair use', 'No warranty', 'Changes'];
 ---
-
-<Layout
-  title="Terms of Service — Platform Guidelines"
-  description="Read the terms governing the use of VerdictIQ's legal research workbench."
-  breadcrumbItems={breadcrumbItems}
->
-
-  <section class="pt-36 pb-28 px-5 md:px-16 max-w-4xl mx-auto">
-    <div class="reveal-on-scroll">
-      <Badge variant="primary" class="mb-4">Legal Documents</Badge>
-      <h1 class="font-display font-bold text-on-surface text-4xl md:text-5xl mb-8" style="letter-spacing: -0.03em;">
-        Terms of Service
-      </h1>
-      
-      <div class="prose prose-sm max-w-none text-on-surface-variant space-y-6 leading-relaxed">
-        <p class="text-sm"><strong>Last Updated: July 2026</strong></p>
-        
-        <p>
-          Welcome to VerdictIQ. These Terms of Service ("Terms") govern your access to and use of our website, live application platform, and AI research tools.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">1. Use of the Assistant</h2>
-        <p>
-          VerdictIQ provides an AI-powered legal research assistant designed for advocates and legal researchers in India. The platform is fully launched and operational. The outputs of the platform are intended solely to assist manual legal research.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">2. No Legal Advice</h2>
-        <p>
-          Our assistant extracts issues, maps central/state Acts and sections, and summarizes judgments. It does not provide legal advice or act as counsel. The user remains solely responsible for verifying citations, analyzing precedents, and forming arguments.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">3. Registration & Accounts</h2>
-        <p>
-          By applying for early access or requesting account access, you agree to provide accurate registration details, use a valid professional email, and safeguard your login credentials.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">4. Limitations of Liability</h2>
-        <p>
-          We provide the platform "as is" and "as available". We do not warrant that output summaries are error-free or that citation links are continuously available. We are not liable for legal research errors made on basis of the assistant's summaries.
-        </p>
-
-        <h2 class="font-display font-semibold text-lg text-on-surface pt-4">5. Modifications</h2>
-        <p>
-          We reserve the right to modify these Terms as the system evolves. Continued use of the platform constitutes agreement to the updated Terms.
-        </p>
-      </div>
-    </div>
-  </section>
-
-</Layout>
+<FinePrint title="Terms of use" heading="Terms of <em>use.</em>" kicker="Terms" path="/terms" updated="November 2026" description="The terms for using VerdictIQ." sections={s}>
+  <h2 id="what-verdictiq-is">1. What VerdictIQ is</h2>
+  <p>VerdictIQ is an AI-assisted legal research tool, offered free of charge.</p>
+  <h2 id="not-legal-advice">2. Not legal advice</h2>
+  <p>VerdictIQ extracts issues, finds and summarises judgments, maps statutes and drafts documents. It does not give legal advice or act as counsel. You remain responsible for reading the judgments, verifying every citation in the official reports and forming your own arguments.</p>
+  <h2 id="your-account">3. Your account</h2>
+  <p>Give accurate details when you register and keep your password safe. The shared demo account is public: do not enter real client information in it.</p>
+  <h2 id="fair-use">4. Fair use</h2>
+  <p>The service runs on free tiers. Don’t attempt to overload it, scrape it, or bypass its limits.</p>
+  <h2 id="no-warranty">5. No warranty</h2>
+  <p>The service is provided “as is”. Summaries and scores may be wrong, services may be unavailable, and links to outside sources may change. We are not liable for decisions made on the basis of VerdictIQ’s output.</p>
+  <h2 id="changes">6. Changes</h2>
+  <p>These terms may change as the project evolves; changes are recorded in <a href="/changelog">corrections &amp; updates</a>.</p>
+</FinePrint>

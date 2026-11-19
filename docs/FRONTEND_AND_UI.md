@@ -1,117 +1,49 @@
-# VerdictIQ — Frontend & UI Architecture Specification
+# VerdictIQ — Frontend, Design System and UI
 
-## 1. Overview
+As built on `v3/core`, 2026-11-19. The portal (Astro, `src/`) and the web app (React, `app/`) share one visual language: a **broadsheet** — a law-report newspaper on ivory paper. Light theme only.
 
-The frontend architecture consists of two interconnected, complementary layers:
-1. **Authenticated Web Application (`/app`)**: Built with React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, and TanStack Query v5. Deployed to Cloudflare Pages (Port 5173 local, proxied to port 8002).
-2. **Public Research & Marketing Portal (`/`)**: Built with Astro v7 and Tailwind CSS v4. Deployed to Cloudflare Pages (Port 4321 local).
+## 1. Design language
 
----
+| Element | Value |
+|---|---|
+| Paper / ink | `#FAF7EF` background, `#FFFDF8` cards, `#17181C` ink, hairline rules `#24221E` / `#DCD3C1` |
+| Brand | Blue `#0038A8`, gold `#D0A050` (gold ink `#8F6419` for text) — sampled from the brand logo |
+| Type | Playfair Display (headlines), Newsreader (reading text, answers), IBM Plex Sans (app UI), IBM Plex Sans Condensed (small meta labels), IBM Plex Mono (citations, numbers), Outfit (the wordmark) |
+| Signatures | Whitespace and soft cards instead of rules (hairline rings, radii 8–26 px, soft shadows), no labels above headings, sentence-case UI text, gold accents, paper grain in the background |
+| Logo | The bookmark-V mark, vectorised from the brand PNG (`BrandMark.tsx`, `LogoSprite.astro`, `public/favicon.svg`). It can animate: the pages fan open and the gold check is drawn (loader, sign-in, chat) |
 
-## 2. Authenticated App Component Hierarchy
+Copy rule: marketing pages may be playful; the app is terse. Neither may claim anything the system does not do (see `AGENTS.md`).
 
-```
-app/src/
-├── components/
-│   ├── auth/                       # AuthGuard, LoginForm, RegisterForm
-│   ├── chat/                       # FloatingCopilot (Omnipresent AI drawer)
-│   ├── layout/                     # AppShell, Sidebar, TopNav, MobileNav
-│   ├── research/                   # Legal Intelligence Subsystem components:
-│   │   ├── CourtMemoModal.tsx      # Formal court written submissions brief modal
-│   │   ├── SimilarityHeatmap.tsx   # 5D explainable precedent similarity heatmap
-│   │   └── SessionRAGChat.tsx      # Grounded precedent conversational RAG chat
-│   └── shared/                     # Logo, PageLoader, Badge, Modal, Button
-├── hooks/                          # Custom hooks (useSSEResearch, useAuth)
-├── lib/
-│   ├── api/                        # Axios HTTP clients:
-│   │   ├── client.ts               # Base Axios client with silent 401 refresh interceptor
-│   │   ├── auth.api.ts             # Login, register, refresh, me, logout
-│   │   ├── chat.api.ts             # JurisConsult chat, starters, court memo, similarity matrix, RAG
-│   │   ├── research.api.ts         # Session CRUD, PDF upload, download
-│   │   ├── bookmarks.api.ts        # Judgment bookmarking & notes
-│   │   ├── dashboard.api.ts        # Metrics & summary
-│   │   ├── analytics.api.ts        # API tracker latency & telemetry
-│   │   └── profile.api.ts          # Advocate profile & credit balance
-│   ├── auth/                       # AuthContext, AuthProvider, useAuth
-│   ├── query/                      # TanStack Query Client & standardized queryKeys
-│   └── utils/                      # cn, formatting, zod validation schemas
-├── pages/
-│   ├── DashboardPage.tsx           # Advocate dashboard & research activity
-│   ├── NewResearchPage.tsx         # Case fact input & PDF petition upload
-│   ├── ResearchDetailPage.tsx      # Precedent viewer with 3-way view switcher (Precedents, Heatmap, RAG)
-│   ├── JurisConsultPage.tsx        # Dedicated conversational legal copilot workbench (/chat)
-│   ├── HistoryPage.tsx             # Past research sessions archive
-│   ├── BookmarksPage.tsx           # Saved legal judgments with notes
-│   ├── AnalyticsPage.tsx           # API telemetry, Groq latency, and token charts
-│   ├── ProfilePage.tsx             # Advocate profile & plan credit limits
-│   ├── SettingsPage.tsx            # Application preferences
-│   ├── HelpPage.tsx                # Documentation & legal research guide
-│   └── auth/                       # LoginPage.tsx, RegisterPage.tsx
-└── router/
-    └── index.tsx                   # React Router v7 routes & lazy load definitions
-```
+## 2. Portal (`src/`)
 
----
+- `layouts/Layout.astro` — fonts, SEO, view transitions, scroll reveal; `Header.astro` (one compact sticky bar: logo, six links, Sign in, Open the app; a hairline appears after scrolling; full-screen menu on mobile with the bar kept pinned); `Footer.astro` (four link columns and the copyright; no personal names).
+- `styles/global.css` — the whole design system as named classes (`.hdr`, `.hero`, `.headline`, `.sec-title`, `.btn`, `.feats`, `.panel`, `.faq`, `.cta`, `.entry`, `.feed`, `.prose` …) plus direction-aware view transitions.
+- Components: `FactsForm.astro` (GET form to the app's `/research/new?facts=`; works without JS), `LatestFeed.astro` (live list from `GET /api/public/judgments/recent` through the app's `/api` proxy, with loading, waking-up and error states), `PageHead.astro`.
+- Data: `data/iconic.ts` (23 iconic judgments: citation, bench where notable, one-line holding), `data/columns.ts` (column metadata; bodies in `pages/blog/*.astro`, rendered by `layouts/Article.astro`), legal pages via `layouts/FinePrint.astro`.
+- Pages: `/`, `/intelligence`, `/judgments`, `/judgments/upcoming`, `/research-lab`, `/blog` (+6), `/about`, `/masthead` (the only page with team names), `/access`, `/contact`, `/changelog`, `/press`, `/security`, `/privacy`, `/terms`, `/cookies`, 404. `/showcase`, `/pricing`, `/get-access`, `/login`, `/register` redirect.
 
-## 3. Route Inventory
+## 3. App shell (`app/src/components/layout/`)
 
-| Path | Page View | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `/login` | `LoginPage` | Public | Native in-app login with seeded test credential autofill |
-| `/register` | `RegisterPage` | Public | Advocate registration with practice area selection |
-| `/dashboard` | `DashboardPage` | Authenticated | User dashboard, credit balance, and recent research sessions |
-| `/chat` | `JurisConsultPage` | Authenticated | **JurisConsult AI**: Dedicated conversational legal copilot workbench |
-| `/research/new` | `NewResearchPage` | Authenticated | Case fact text input & PDF petition file upload form |
-| `/research/:id` | `ResearchDetailPage`| Authenticated | Multi-mode workbench: Controlling Precedents, 5D Similarity Heatmap, Precedent RAG Chat, and Court Memo Generator |
-| `/history` | `HistoryPage` | Authenticated | Chronological archive of past research sessions |
-| `/bookmarks` | `BookmarksPage` | Authenticated | Saved judgments with advocate annotations |
-| `/analytics` | `AnalyticsPage` | Authenticated | Real-time Groq LLM latency, token counts, and API telemetry |
-| `/profile` | `ProfilePage` | Authenticated | Advocate profile, firm designation, and credit usage |
-| `/settings` | `SettingsPage` | Authenticated | Application preferences and notifications |
-| `/help` | `HelpPage` | Authenticated | Legal research documentation & user manual |
+- **Sidebar** grouped like a newspaper index — *The desk* (Dashboard, Matters, Bookmarks), *Counsel* (JurisConsult), *Instruments* (Verify citations, BNS converter, Statutes, Legal drafts) — with the research allowance and the account at the foot. Collapses to icons (remembered for the tab).
+- **TopNav**: section › page title, today's date, the command-palette trigger and New research.
+- **Command palette** (`components/command/CommandPalette.tsx`, Ctrl/⌘ K or `/`): pages, recent matters, and actions on the typed text (ask JurisConsult, research these facts, search the statutes).
+- **Motion**: direction-aware page transitions (`components/motion/PageTransition.tsx`), spring-animated active markers (`layoutId`), typeset headlines, staggered lists. `MotionConfig reducedMotion="user"` and a CSS reduced-motion block turn it all off for users who ask.
+- Tokens live in `app/src/styles/index.css` under the old names (`--color-primary`, `--color-surface-container-*` …), so every page shares the palette; `PageHeader.tsx` gives pages the same headline + optional standfirst; the `kicker` utility is a quiet sentence-case label.
+- Note: a nested `<AnimatePresence mode="wait">` inside a page must set `initial={false}`; otherwise its first child can stay at its `initial` style under the page-transition presence.
 
----
+## 4. Research workspace
 
-## 4. Legal Intelligence UI Subsystems
+- `/research/new` (`NewResearchPage.tsx`): the brief (serif textarea, samples, live checklist), PDF upload, allowance, "how the desk works", recent matters. Filing navigates to the matter.
+- `/research/:id` (`ResearchDetailPage.tsx`): header actions, brief strip, live pipeline tracker (polls every 2.5 s), error with **Run it again**, and sections (`?tab=`): Precedents (docket + reader, `?p=` selects; ↑/↓ or j/k), Similarity (`SimilarityHeatmap`), Ask the matter (`SessionRAGChat`), Citation network, Adverse, Compare (`InsightsPanels`). Written submissions open `CourtMemoModal`.
 
-### A. Court-Ready Written Submissions Modal (`CourtMemoModal.tsx`)
-- **Invocation**: Triggered via the "Court Written Submissions" action button in `ResearchDetailPage.tsx`.
-- **Customization Controls**: Forum selector (Supreme Court, High Court, Sessions Court, NCLT) and Side selector (Petitioner/Appellant, Respondent/State).
-- **Typesetting**: Authentic Indian legal brief formatting with uppercase headings, indented argument blocks, and blockquotes for judicial ratio excerpts.
-- **Export Actions**:
-  - `Copy Submissions`: Full plain text/markdown copied to clipboard.
-  - `Download (.md)`: Formatted markdown file saved to disk.
-  - `Print / Save PDF`: Clean `@media print` styling configured for Indian legal paper margins with page breaks.
+## 5. JurisConsult (`/chat`) and the copilot
 
-### B. Multidimensional Similarity Heatmap (`SimilarityHeatmap.tsx`)
-- **Invocation**: Embedded as Tab 2 in `ResearchDetailPage.tsx`.
-- **Visual Matrix**: Grid displaying each retrieved judgment across 5 dimensions (Factual, Statutory, Procedural, Relief, Ratio) with color-intensity scaling.
-- **Interactivity**:
-  - Column sorting: Re-ranks all precedents by clicking any dimension header.
-  - Row expansion: Reveals the **Explainable Jurisprudential Distinction** note and mini-gauge breakdown.
-  - View switcher: Toggles between **Heatmap Grid** and **Dimension Bars** comparative charts.
+- Conversation column: question blocks, answers in serif revealed paragraph by paragraph (`Markdown.tsx`), then `AgentEvidence` (verified authorities, unverified warning, "How I found this" trace) and `StatuteCard`s; follow-ups; errors render as a card with **Try again**.
+- Matter bar: bind a research matter and focus one of its precedents (both in the URL).
+- Sources rail (xl screens): every authority and statute cited so far, and the last answer's steps.
+- `/chat?q=` asks immediately (used by the portal, dashboard and command palette).
+- `FloatingCopilot.tsx`: a quick-question panel on other pages; hidden on `/chat` and inside a matter, which have their own Ask actions.
 
-### C. Grounded Precedent RAG Chat (`SessionRAGChat.tsx`)
-- **Invocation**: Embedded as Tab 3 in `ResearchDetailPage.tsx`.
-- **Experience**: Multi-turn dialogue bounded strictly by the active session's retrieved precedents. Includes clickable citation badges and probing follow-up suggestion chips.
+## 6. Authentication
 
-### D. JurisConsult AI Copilot (`JurisConsultPage.tsx` & `FloatingCopilot.tsx`)
-- **Full Workbench (`/chat`)**: Multi-turn chat interface with categorized starter prompt collections (Bail & Criminal, BNS Reform, Constitutional Law, Commercial Litigation), context session switcher, and chat history export.
-- **Omnipresent Floating Drawer (`FloatingCopilot.tsx`)**: Mounted globally in `AppShell.tsx`, allowing advocates to consult JurisConsult AI from any screen in the application without leaving their current task.
-
----
-
-## 5. Authentication Architecture & Token Lifecycle
-
-- **Protocol**: Self-hosted JWT authentication via FastAPI backend.
-- **Access Token**: Short-lived (15 minutes) bearer token stored in memory (`tokenStore.get()`), never exposed in `localStorage`.
-- **Refresh Token**: Long-lived (7 days) HTTP-only cookie (`verdictiq_rt`) with `SameSite=Lax` (Dev) / `SameSite=None` (Prod) and `Secure` flag in production.
-- **Silent 401 Refresh Interceptor**: Axios response interceptor in [`client.ts`](file:///c:/Users/ParthaShankar/Projects/LawAssist-clone/app/src/lib/api/client.ts) catches expired token errors, queues pending requests, requests a fresh access token via `POST /api/auth/refresh`, and replays requests seamlessly.
-
----
-
-## 6. Design System & Motion Architecture
-
-- **Aesthetic**: Premium legal engineering standard comparable to top-tier developer tools (Linear, Raycast). Structured card surfaces (`card-surface`), soft-rounded rectangular geometry (`rounded-xl`, `rounded-2xl`), and crisp typography.
-- **Animations**: Powered by `framer-motion` for smooth modal transitions, drawer slide-overs, and progress bars with `prefers-reduced-motion` compliance.
-- **Dark Mode Support**: Deep slate tones with high-contrast text and accessible WCAG 2.1 AA color contrast ratios.
+Unchanged: access token in memory, refresh token in an HTTP-only cookie through the same-origin `/api` proxy; `AuthGuard` keeps the full return path (including `?facts=` / `?q=`) through sign-in. `AuthPanel.tsx` is the front-page panel beside the sign-in and registration forms.

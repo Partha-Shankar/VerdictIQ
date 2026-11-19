@@ -1,44 +1,31 @@
 ---
-import { APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
-import Button from '../components/ui/Button.astro';
-
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'Press', item: '/press' },
-];
+import PageHead from '../components/ui/PageHead.astro';
 ---
 
-<Layout
-  title="Press Kit & Media Center — VerdictIQ"
-  description="Media information, announcements, and contact details for VerdictIQ."
-  breadcrumbItems={breadcrumbItems}
->
-
-  <section class="pt-36 pb-28 px-5 md:px-16 text-center max-w-3xl mx-auto">
-    <div class="reveal-on-scroll">
-      <Badge variant="primary" class="mb-5">Press Center</Badge>
-      <h1 class="font-display font-bold text-on-surface mb-6 leading-tight text-4xl md:text-5xl" style="letter-spacing: -0.03em;">
-        Press & Media Center
-      </h1>
-      <p class="text-on-surface-variant text-lg leading-relaxed mb-10">
-        VerdictIQ is live and fully operational, delivering AI-powered legal research and precedent extraction for Indian advocates. For press inquiries, product briefings, or project documentation, reach out directly to our team.
-      </p>
-
-      <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 text-left bg-surface-container-lowest/80 mb-8 space-y-4">
-        <h2 class="font-display font-semibold text-lg text-on-surface mb-2">Media & Project Inquiries</h2>
-        <div class="font-semibold text-on-surface text-sm">
-          Partha Shankar (Team Lead & AI Systems Engineer)<br/>
-          <a href="mailto:parthashankaer21@gmail.com" class="text-primary hover:underline font-normal">parthashankaer21@gmail.com</a>
+<Layout title="Press room — VerdictIQ" description="About VerdictIQ in one paragraph, the facts in one table, and the brand mark." breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'Press room', item: '/press' }]}>
+  <PageHead kicker="Press room" title="VerdictIQ, <em>in brief.</em>" />
+  <div class="wrap">
+    <section class="section grid-2 ruled">
+      <div class="reveal-on-scroll">
+        <p class="lede" style="margin-top:14px">VerdictIQ is an AI-assisted legal research system for Indian law. It finds Supreme Court judgments similar to an advocate’s facts, explains the similarity on five measured dimensions, answers questions with an assistant that verifies its own citations, and maps the old criminal codes to BNS, BNSS and BSA. It is free to use.</p>
+        <p class="small muted" style="margin-top:14px">The team is listed on <a class="link" href="/masthead">the masthead</a>. For enquiries, see <a class="link" href="/contact">contact</a>.</p>
+      </div>
+      <div class="reveal-on-scroll">
+        <table class="table" style="margin-top:14px">
+          <tbody>
+            <tr><td>Index</td><td>10,190 Supreme Court judgments, 1985–2025</td></tr>
+            <tr><td>Search</td><td>Hybrid — semantic + BM25, fused</td></tr>
+            <tr><td>Precision@5</td><td>0.877 on 31 test fact patterns</td></tr>
+            <tr><td>Statutes</td><td>Constitution, IPC/BNS, CrPC/BNSS, IEA/BSA, CPC, NI Act</td></tr>
+            <tr><td>Access</td><td>Free to use</td></tr>
+          </tbody>
+        </table>
+        <div class="card" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:16px">
+          <span class="logo" style="font-size:30px"><svg aria-hidden="true"><use href="#vq-mark" /></svg><span class="logo__wm">Verdict<b>IQ</b></span></span>
+          <a class="arrow-link" href="/favicon.svg" download>Mark (SVG) <span>↓</span></a>
         </div>
       </div>
-
-      <div class="flex flex-wrap justify-center gap-4">
-        <Button href={APP_REGISTER_URL} variant="primary">Get Started Now</Button>
-        <Button href="/contact" variant="outline">Contact Us</Button>
-      </div>
-    </div>
-  </section>
-
+    </section>
+  </div>
 </Layout>

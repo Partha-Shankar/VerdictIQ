@@ -89,15 +89,10 @@ export function ProfilePage() {
   if (isLoading) return <div className="p-8"><ProfileSkeleton /></div>;
 
   return (
-    <div className="max-w-2xl mx-auto p-6 md:p-8 pb-24 md:pb-8">
-      <motion.h1
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-2xl font-bold text-on-surface mb-8"
-        style={{ fontFamily: 'var(--font-display)' }}
-      >
-        Profile
-      </motion.h1>
+    <div className="max-w-2xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
+      <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-8 pb-5 border-b border-rule/80">
+        <h1 className="font-headline font-black text-[28px] md:text-[34px] leading-[1.08] text-on-surface">Profile</h1>
+      </motion.header>
 
       {/* Identity card */}
       {user && (

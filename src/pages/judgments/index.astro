@@ -1,0 +1,85 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHead from '../../components/ui/PageHead.astro';
+import { APP_URL } from '../../config/app';
+import { AREAS, ICONIC, kanoonUrl } from '../../data/iconic';
+
+const ask = (name: string) => `${APP_URL}/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${name}, and how is it applied today?`)}`;
+const byYear = [...ICONIC].sort((a, b) => a.year - b.year);
+---
+
+<Layout
+  title="Iconic judgments of the Supreme Court of India"
+  description="The judgments that shaped Indian law — Kesavananda Bharati, Maneka Gandhi, Puttaswamy, Arnesh Kumar and more — each in one sentence, with links to read the judgment and ask JurisConsult about it."
+  breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'Iconic judgments', item: '/judgments' }]}
+>
+  <PageHead
+    kicker="The archive"
+    crumb="Iconic judgments"
+    title="Judgments that <em>changed India.</em>"
+    deck="From the basic structure to the right to privacy — the decisions every advocate should know, each told in a single sentence."
+  >
+    <Fragment slot="aside">
+      <p class="label">How to use the archive</p>
+      <p class="small" style="margin-top:10px">Filter by area, read the one-line holding, then open the full judgment on Indian Kanoon — or ask JurisConsult how it applies to your matter.</p>
+      <p class="small muted" style="margin-top:10px;font-style:italic">These notes orient; they do not replace the judgment. Confirm citations in the official reports.</p>
+    </Fragment>
+  </PageHead>
+
+  <div class="wrap">
+    <div class="filters" role="group" aria-label="Filter by area of law">
+      <button class="chip" type="button" data-area="all" aria-pressed="true">All <span class="muted">{ICONIC.length}</span></button>
+      {AREAS.map((a) => (
+        <button class="chip" type="button" data-area={a} aria-pressed="false">{a} <span class="muted">{ICONIC.filter((c) => c.area === a).length}</span></button>
+      ))}
+    </div>
+
+    <ol class="archive">
+      {byYear.map((c) => (
+        <li class="entry reveal-on-scroll" id={c.slug} data-area={c.area}>
+          <div class="entry__year">{c.year}<small>{c.area}{c.bench ? ` · ${c.bench}` : ''}</small></div>
+          <div>
+            <h3>{c.name}</h3>
+            <div class="cit">{c.citation}</div>
+            <p class="held"><b>Held</b>{c.held}</p>
+            <p class="why">{c.why}</p>
+          </div>
+          <div class="entry__acts">
+            <a class="btn btn--sm" href={kanoonUrl(c.name)} target="_blank" rel="noopener">Read the judgment <span class="arr">↗</span></a>
+            <a class="btn btn--sm btn--soft" href={ask(c.name)}>Ask JurisConsult <span class="arr">→</span></a>
+          </div>
+        </li>
+      ))}
+    </ol>
+
+    <section class="notice reveal-on-scroll" style="margin-top:56px">
+      <div>
+        <h2 class="headline h-lg">Which of these <em>fits your facts?</em></h2>
+        <p>Describe your matter and VerdictIQ will find the Supreme Court judgments closest to it — with the reasons each one matches.</p>
+      </div>
+      <div>
+        <a class="btn btn--primary btn--block" href={`${APP_URL}/research/new`}>Start a research matter <span class="arr">→</span></a>
+        <a class="btn btn--block" href="/judgments/upcoming">See judgment watch <span class="arr">→</span></a>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  function initArchive() {
+    const chips = document.querySelectorAll<HTMLButtonElement>('.filters [data-area]');
+    const entries = document.querySelectorAll<HTMLElement>('.archive .entry');
+    chips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        const area = chip.dataset.area;
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        entries.forEach((e) => {
+          const show = area === 'all' || e.dataset.area === area;
+          e.hidden = !show;
+          if (show) e.classList.add('revealed');
+        });
+      }),
+    );
+  }
+  document.addEventListener('astro:page-load', initArchive);
+</script>

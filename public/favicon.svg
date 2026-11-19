@@ -1,36 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs>
-    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0050cb"/>
-      <stop offset="100%" stop-color="#6a38d4"/>
-    </linearGradient>
-    <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#00dce6"/>
-      <stop offset="100%" stop-color="#0050cb"/>
-    </linearGradient>
-    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#0066ff" stop-opacity="0.15"/>
-      <stop offset="100%" stop-color="#0066ff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <!-- Background glow -->
-  <circle cx="50" cy="50" r="45" fill="url(#bg)"/>
-  <!-- Network lines -->
-  <line x1="25" y1="75" x2="25" y2="25" stroke="url(#g1)" stroke-width="3.5" stroke-linecap="round"/>
-  <line x1="25" y1="75" x2="75" y2="75" stroke="url(#g1)" stroke-width="3.5" stroke-linecap="round"/>
-  <line x1="50" y1="20" x2="25" y2="75" stroke="url(#g2)" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="50" y1="20" x2="75" y2="75" stroke="url(#g2)" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="37" y1="50" x2="63" y2="50" stroke="url(#g2)" stroke-width="3" stroke-linecap="round"/>
-  <line x1="25" y1="25" x2="50" y2="50" stroke="#0050cb" stroke-width="2" stroke-dasharray="2,2"/>
-  <!-- Nodes -->
-  <circle cx="25" cy="25" r="5.5" fill="#0050cb"/>
-  <circle cx="25" cy="25" r="9" stroke="#0050cb" stroke-width="1.5" fill="none" opacity="0.4"/>
-  <circle cx="75" cy="75" r="6" fill="#6a38d4"/>
-  <circle cx="75" cy="75" r="10" stroke="#6a38d4" stroke-width="1.5" fill="none" opacity="0.4"/>
-  <circle cx="25" cy="75" r="5" fill="url(#g1)"/>
-  <circle cx="50" cy="20" r="7" fill="#00dce6"/>
-  <circle cx="50" cy="20" r="12" stroke="#00dce6" stroke-width="1.5" fill="none" opacity="0.3"/>
-  <circle cx="50" cy="50" r="4.5" fill="url(#g1)"/>
-  <circle cx="37" cy="50" r="3.5" fill="#0050cb"/>
-  <circle cx="63" cy="50" r="3.5" fill="#6a38d4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="98 118 644 494">
+  <rect x="98" y="118" width="644" height="494" rx="64" fill="#FAF7EF"/>
+  <g fill="#0038A8">
+    <path d="M122 235L204 253L420 518L636 253L718 235L487 566L353 566Z"/>
+    <g id="p">
+      <path d="M147 212L206 226L228 234L272 297L319 358L384 446L401 471L413 492L414 495L329 383L218 245L216 243L212 243L184 235L160 230L148 215Z"/>
+      <path d="M186 197L193 197L211 202L252 217L255 220L363 396L389 441L390 443L382 434L325 352L243 228L215 217L197 212L187 199Z"/>
+      <path d="M227 184L231 184L243 188L287 210L356 348L410 467L411 469L398 449L395 440L353 359L275 219L272 216L264 212L237 201L228 187Z"/>
+    </g>
+    <use href="#p" transform="translate(840 0) scale(-1 1)"/>
+  </g>
+  <path fill="#D0A050" d="M352 284L356 279L362 276L418 326L449 290L499 239L548 196L570 179L587 168L588 171L511 275L422 405L418 401L403 373L353 288Z"/>
 </svg>

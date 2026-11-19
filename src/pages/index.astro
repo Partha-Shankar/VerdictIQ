@@ -1,837 +1,180 @@
 ---
-import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
 import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
-import Card from '../components/ui/Card.astro';
-import Button from '../components/ui/Button.astro';
-import Accordion from '../components/ui/Accordion.astro';
+import FactsForm from '../components/ui/FactsForm.astro';
+import LatestFeed from '../components/ui/LatestFeed.astro';
+import { APP_LOGIN_URL, APP_REGISTER_URL } from '../config/app';
+import { ICONIC } from '../data/iconic';
 
-const faqItems = [
-  {
-    question: 'What is AI legal research?',
-    answer: 'AI legal research uses natural language understanding (NLP) to analyze the factual context of your case rather than looking for literal keyword matches. It helps you identify legal issues, statutes, and relevant precedents that keyword searches miss.',
-  },
-  {
-    question: 'How is VerdictIQ different from Indian Kanoon?',
-    answer: 'Indian Kanoon is an excellent judgment index. VerdictIQ acts as an intelligent layer on top of it. Instead of typing boolean operators and keyword filters, you input your case facts in plain English. The AI parses the facts, maps relevant central or state Acts/sections, queries the index, and re-ranks the results based on actual fact similarity.',
-  },
-  {
-    question: 'Does the AI hallucinate fake cases?',
-    answer: 'No. Unlike generic conversational LLMs, VerdictIQ employs strict anti-hallucination protocols. Every case cited in our dashboard is grounded in official, verified dockets and links directly back to its source text on Indian Kanoon.',
-  },
-  {
-    question: 'What courts and jurisdictions are covered in Phase 1?',
-    answer: 'Phase 1 covers all judgments from the Supreme Court of India and all State High Courts indexed by the Indian Kanoon API.',
-  },
-  {
-    question: 'Can I upload files like petitions or FIRs?',
-    answer: 'Yes. In Phase 1, you can copy and paste raw facts directly or upload text-based PDFs (such as petitions, written statements, FIRs, court orders, or legal notices). Scanned PDFs and image files requiring OCR will be supported in Phase 2.',
-  },
-  {
-    question: 'Will my client data remain private?',
-    answer: 'Yes. We run a zero-retention infrastructure. Pleadings and fact sheets uploaded to our servers are cached temporarily for parameter mapping and similarity calculations, and are deleted immediately after the session. We never store them permanently or use them to train shared models.',
-  },
-  {
-    question: 'What is a similarity score?',
-    answer: 'A similarity score (expressed as a percentage) indicates how closely the facts and legal reasoning of a retrieved precedent match the facts of your active case, helping you prioritize what to read first.',
-  },
-  {
-    question: 'How are judgments ranked?',
-    answer: 'Your facts are searched against our own index of Supreme Court judgments (meaning-based and keyword search combined), with live Indian Kanoon search as a supplement. Each precedent then gets a measured 5-dimension score — factual, statutory, procedural, relief and ratio similarity — and the most similar appear first. The app shows how every score was computed.',
-  },
-  {
-    question: 'What is Section 18 of RERA?',
-    answer: 'Section 18 of the Real Estate (Regulation and Development) Act, 2016, outlines the homebuyer\'s right to claim a refund and interest from a developer in case of delayed possession of a property.',
-  },
-  {
-    question: 'Which AI models does VerdictIQ use?',
-    answer: 'Open-weight language models (such as gpt-oss and Qwen) served through the Groq API, with other OpenAI-compatible providers as fallbacks. Because these are hosted APIs, the facts you submit are sent to the provider — use anonymised facts. Search embeddings (BAAI/bge-small-en-v1.5) run on our own server. If no model is available, VerdictIQ tells you so instead of showing a made-up answer.',
-  },
-  {
-    question: 'Can I use this for Section 138 Negotiable Instruments Act cases?',
-    answer: 'Yes. Our models are optimized to extract check bounce parameters, such as legally enforceable debt presumptions, statutory notice delivery, and timeline defaults, linking you directly to SC precedents like Rangappa.',
-  },
-  {
-    question: 'Is this tool a replacement for lawyers?',
-    answer: 'Absolutely not. VerdictIQ is an assistant designed to automate the repetitive hours of precedent searching. It provides research summaries, but final statutory analysis, citation verification, and court representation remain the sole responsibility of the advocate.',
-  },
-  {
-    question: 'Can I use VerdictIQ for state-specific laws?',
-    answer: 'Yes, our model extracts references to state-specific amendments and local rules (e.g. state RERA rules, local municipality Acts) and incorporates them into search queries.',
-  },
-  {
-    question: 'Is there a limit to how many searches I can perform?',
-    answer: 'Research capacity is managed via account access tiers. Free access includes monthly evaluation credits, while higher tiers support extended research workloads.',
-  },
-  {
-    question: 'How do I download research reports?',
-    answer: 'Reports containing your uploaded facts, extracted legal issues, matching precedents, and AI summaries can be exported as clean PDFs directly from the dashboard.',
-  },
-  {
-    question: 'What is the project access model?',
-    answer: 'VerdictIQ provides tiered research access. Users can create an account and immediately explore precedent analysis in the interactive workbench.',
-  },
-  {
-    question: 'Can my junior associates access my search history?',
-    answer: 'Under the collaborative tier, chambers can create shared workspaces allowing junior advocates and senior partners to coordinate search histories and saved cases.',
-  },
-  {
-    question: 'Can I search for district court judgments?',
-    answer: 'VerdictIQ currently indexing covers the Supreme Court and High Courts of India.',
-  },
-  {
-    question: 'How quickly can I access the platform?',
-    answer: 'Access is instant. Once you register your account and choose a plan, you can immediately begin inputting case facts and extracting precedents.',
-  },
-  {
-    question: 'How do I get in touch with the team?',
-    answer: 'You can email Team Lead Partha Shankar (parthashankaer21@gmail.com) directly or use our contact page.'
-  }
+const faq = [
+  { question: 'Is VerdictIQ free?', answer: 'Yes, every feature. A shared demo account is offered on the sign-in page, or create your own.' },
+  { question: 'What does it search?', answer: 'Its own index of 10,190 Supreme Court judgments (1985–2025), split into labelled passages. High Court judgments come from Indian Kanoon when that service is reachable.' },
+  { question: 'Can it make up a case?', answer: 'It is built not to. The assistant may only cite cases its tools actually retrieved, and anything it cannot verify is flagged in the answer.' },
+  { question: 'What if the AI is down?', answer: 'You see an honest error — never a template that only looks like an answer.' },
+  { question: 'Does it know BNS, BNSS and BSA?', answer: 'Yes. The new codes sit beside IPC, CrPC and IEA, linked by 2,467 correspondence rows, with a tool for matters that straddle 1 July 2024.' },
+  { question: 'Is it legal advice?', answer: 'No. It is a research aid. Always read the judgment and confirm citations in the official reports before filing.' },
+];
+const featured = ['kesavananda-bharati', 'maneka-gandhi', 'puttaswamy', 'arnesh-kumar'].map((s) => ICONIC.find((c) => c.slug === s)!);
+
+const tools = [
+  { href: '/intelligence#research', title: 'Similar cases, <em>not keyword hits</em>', text: 'Search by meaning and by words at once — over the facts and the ratio of each judgment.', icon: '<circle cx="19" cy="19" r="11" /><path d="M27 27l10 10M14 19h10M19 14v10" />' },
+  { href: '/intelligence#similarity', title: 'A score you can <em>argue with</em>', text: 'Five measured dimensions, stated weights, and the evidence for each.', icon: '<path d="M22 6l15 11-6 18H13L7 17z" /><path d="M22 14l8 6-3 9h-10l-3-9z" />' },
+  { href: '/intelligence#jurisconsult', title: 'An assistant that <em>shows its work</em>', text: 'It searches, reads and looks up statutes — then checks every case it names.', icon: '<path d="M8 10h28v18H20l-8 7v-7H8z" /><path d="M15 19l4 4 9-9" />' },
+  { href: '/intelligence#verifier', title: 'Catch a bad citation <em>first</em>', text: 'Paste a draft or upload a PDF. Every case, quote and section is checked.', icon: '<path d="M12 6h15l7 7v25H12z" /><path d="M27 6v7h7M17 22l4 4 7-8M17 32h11" />' },
+  { href: '/intelligence#converter', title: 'Old code, <em>new code</em>', text: 'IPC to BNS, CrPC to BNSS, IEA to BSA — and which one applies to your dates.', icon: '<path d="M6 12h13v24H6zM25 12h13v24H25z" /><path d="M19 24h6M22 21l3 3-3 3" />' },
+  { href: '/intelligence#drafting', title: 'Drafts with blanks, <em>not inventions</em>', text: 'Court memos and six templates, dual-cited. Missing facts stay blank.', icon: '<path d="M10 34l3-10L30 7l7 7-17 17z" /><path d="M26 11l7 7M10 38h24" />' },
 ];
 
-const blogPosts = [
-  {
-    category: 'Judgments',
-    categoryColor: 'primary',
-    title: 'How to Find Similar Supreme Court Judgments Using AI',
-    excerpt: 'Traditional keyword searching often misses key precedents due to synonym issues. Learn how semantic search matches case facts and legal principles directly.',
-    date: 'July 12, 2026',
-    readTime: '6 min read',
-    slug: 'how-to-find-similar-supreme-court-judgments',
-    image: '/images/blog/supreme-court-ai.jpg',
-    imageAlt: 'Supreme Court of India with AI semantic neural search overlay',
-  },
-  {
-    category: 'Constitution',
-    categoryColor: 'secondary',
-    title: 'Understanding Article 21: Right to Life and Personal Liberty',
-    excerpt: 'An in-depth analysis of how courts expand Article 21 of the Indian Constitution, and how to research related landmark judgments effectively.',
-    date: 'July 8, 2026',
-    readTime: '8 min read',
-    slug: 'understanding-article-21',
-    image: '/images/blog/article-21-constitution.jpg',
-    imageAlt: 'Constitution of India book with scales of justice in a stately library',
-  },
-  {
-    category: 'Acts',
-    categoryColor: 'tertiary',
-    title: 'What is Section 138 of the Negotiable Instruments Act?',
-    excerpt: 'Dishonour of cheque is one of the most common litigations in India. Read our comprehensive guide on essential ingredients and defense precedents.',
-    date: 'July 4, 2026',
-    readTime: '5 min read',
-    slug: 'what-is-section-138-ni-act',
-    image: '/images/blog/section-138-cheque.jpg',
-    imageAlt: 'Negotiable Instruments Act, bank cheque, legal notice and gavel',
-  },
-];
-
-const useCases = [
-  {
-    icon: 'person',
-    label: 'Junior Lawyers',
-    color: 'primary',
-    description: 'Build confidence quickly. Isolate court holdings, ratio decidendi, and precedent arguments in seconds to brief seniors effectively.',
-    features: ['Ratio decidendi extraction', 'Static docket summaries', 'Act parameter mapping'],
-  },
-  {
-    icon: 'groups',
-    label: 'Litigation Chambers',
-    color: 'tertiary-container',
-    description: 'Maximize search speed. Coordinate research folders and search histories across senior partners and junior associates.',
-    features: ['Shared bookmark folders', 'Unlimited search history', 'Joint research files'],
-    featured: true,
-  },
-  {
-    icon: 'school',
-    label: 'Legal Researchers',
-    color: 'secondary',
-    description: 'Conduct deep jurisprudential analysis. Trace citations and identify statutory splits across High Courts quickly.',
-    features: ['Judicial citation mapping', 'Multi-bench search comparison', 'Statute hierarchy tracking'],
-  },
-];
-
-const practiceAreas = [
-  { name: 'Litigation Chambers', category: 'Chamber Practice' },
-  { name: 'Independent Advocates', category: 'High Court & Bar' },
-  { name: 'Appellate Counsel', category: 'Supreme Court' },
-  { name: 'Trial Court Advocates', category: 'District Courts' },
+const parts = [
+  ['Facts', 'What happened — compared with your facts.', 'blue'],
+  ['Issues', 'The questions the Court had to answer.', 'ink'],
+  ['Ratio', 'What it decided, and why — compared with your issues.', 'gold'],
+  ['Ruling', 'The operative order.', 'ink'],
 ];
 ---
 
 <Layout
-  title="VerdictIQ — AI Legal Research & Precedent Analysis for Indian Law"
-  description="AI-powered legal research assistant built for Indian jurisprudence. Ingest case facts, map Acts and sections, and retrieve similar Supreme Court and High Court precedents."
+  title="VerdictIQ"
+  description="Describe the facts, find the Supreme Court precedent, check every citation. Free AI-assisted legal research for Indian law — measured, explained and verified."
+  variant="front"
+  faqItems={faq}
 >
-
-  <!-- =========================================================
-       HERO SECTION
-  ========================================================= -->
-  <section class="relative min-h-[90vh] flex items-center overflow-hidden px-5 md:px-16 pt-28 pb-20" aria-labelledby="hero-heading">
-
-    <!-- Abstract SVG neural graph (replaces Three.js) -->
-    <div class="absolute inset-0 flex items-center justify-end pointer-events-none select-none" aria-hidden="true">
-      <svg class="w-[700px] h-[700px] opacity-[0.07] text-primary" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Orbital rings -->
-        <circle cx="200" cy="200" r="160" stroke="currentColor" stroke-width="0.5" stroke-dasharray="3,8"/>
-        <circle cx="200" cy="200" r="120" stroke="currentColor" stroke-width="0.5" stroke-dasharray="2,6"/>
-        <circle cx="200" cy="200" r="75" stroke="currentColor" stroke-width="0.5"/>
-        <!-- Network lines radiating from center -->
-        <line x1="200" y1="200" x2="360" y2="110" stroke="currentColor" stroke-width="0.8"/>
-        <line x1="200" y1="200" x2="380" y2="260" stroke="currentColor" stroke-width="0.8"/>
-        <line x1="200" y1="200" x2="100" y2="370" stroke="currentColor" stroke-width="0.8"/>
-        <line x1="200" y1="200" x2="40" y2="140" stroke="currentColor" stroke-width="0.8"/>
-        <line x1="200" y1="200" x2="200" y2="30" stroke="currentColor" stroke-width="0.8"/>
-        <line x1="200" y1="200" x2="310" y2="360" stroke="currentColor" stroke-width="0.6" opacity="0.6"/>
-        <line x1="200" y1="200" x2="70" y2="300" stroke="currentColor" stroke-width="0.6" opacity="0.6"/>
-        <!-- Secondary connections -->
-        <line x1="360" y1="110" x2="380" y2="260" stroke="currentColor" stroke-width="0.5" opacity="0.5"/>
-        <line x1="40" y1="140" x2="200" y2="30" stroke="currentColor" stroke-width="0.5" opacity="0.5"/>
-        <line x1="100" y1="370" x2="310" y2="360" stroke="currentColor" stroke-width="0.5" opacity="0.5"/>
-        <!-- Nodes -->
-        <circle cx="200" cy="200" r="6" fill="currentColor"/>
-        <circle cx="200" cy="200" r="12" stroke="currentColor" stroke-width="1" fill="none" opacity="0.4"/>
-        <circle cx="360" cy="110" r="4" fill="currentColor"/>
-        <circle cx="380" cy="260" r="3.5" fill="currentColor" opacity="0.7"/>
-        <circle cx="100" cy="370" r="4.5" fill="currentColor"/>
-        <circle cx="40" cy="140" r="3" fill="currentColor" opacity="0.7"/>
-        <circle cx="200" cy="30" r="5" fill="currentColor"/>
-        <circle cx="310" cy="360" r="3" fill="currentColor" opacity="0.5"/>
-        <circle cx="70" cy="300" r="3" fill="currentColor" opacity="0.5"/>
-      </svg>
-    </div>
-
-    <div class="max-w-screen-xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
-
-      <!-- Text block -->
-      <div class="lg:col-span-7 flex flex-col justify-center">
-
-
-        <h1
-          id="hero-heading"
-          class="font-display font-bold text-on-surface leading-[0.95] mb-6 reveal-on-scroll"
-          style="font-size: clamp(3rem, 7vw, 5.25rem); letter-spacing: -0.04em; transition-delay: 60ms;"
-        >
-          Research Indian Law<br />
-          <span class="text-primary">With AI.</span>
+  <div class="wrap">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero__copy">
+        <h1 class="headline hero__title typeset" aria-label="Describe the facts. Find the precedent. Check every citation.">
+          <span class="ln" aria-hidden="true"><span>Describe the facts.</span></span>
+          <span class="ln" aria-hidden="true"><span>Find the <em>precedent.</em></span></span>
+          <span class="ln" aria-hidden="true"><span>Check every citation.</span></span>
         </h1>
-
-        <p class="text-lg text-on-surface-variant max-w-xl mb-10 leading-relaxed reveal-on-scroll" style="transition-delay: 120ms;">
-          Understand case facts. Extract legal issues. Find relevant Supreme Court and High Court precedents on Indian Kanoon instantly.
-        </p>
-
-        <!-- CTA Row -->
-        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 reveal-on-scroll" style="transition-delay: 180ms;">
-          <!-- Primary CTA -->
-          <a
-            href={APP_REGISTER_URL}
-            class="group inline-flex items-center gap-3.5 bg-primary text-on-primary rounded-xl py-3.5 px-6
-              shadow-[0_4px_16px_rgba(0,80,203,0.25)]
-              hover:shadow-[0_8px_28px_rgba(0,80,203,0.38)]
-              hover:bg-primary-hover active:scale-[0.98]
-              transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            <span class="font-semibold text-sm">Get Started Now</span>
-            <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform duration-200">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
-              </svg>
-            </span>
-          </a>
-
-          <a
-            href="/intelligence"
-            class="inline-flex items-center gap-2 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:underline"
-          >
-            Explore Tech Stack
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </a>
-        </div>
-
-        <!-- Social proof -->
-        <div class="flex items-center gap-3 mt-10 reveal-on-scroll" style="transition-delay: 240ms;">
-          <p class="text-sm text-on-surface-variant">
-            Built in collaboration with practicing <strong class="text-on-surface font-semibold">Indian Advocates</strong>
-          </p>
-        </div>
+        <p class="deck reveal-on-scroll">Write your matter in plain English. VerdictIQ finds the judgments that match, shows why — and never cites a case it did not find.</p>
+        <div class="reveal-on-scroll"><FactsForm /></div>
       </div>
 
-      <!-- Hero Visual: floating UI cards -->
-      <div class="lg:col-span-5 relative min-h-[480px] hidden lg:flex items-center justify-center" aria-hidden="true">
-        <!-- Case analysis card (top left, float-slow) -->
-        <div class="absolute top-8 left-0 glass-panel rounded-2xl p-5 w-64 z-20" style="animation: float 6s ease-in-out infinite;">
-          <div class="flex items-center gap-2 mb-3">
-            <div class="w-6 h-6 rounded-md bg-primary/10 flex items-center justify-center">
-              <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-            </div>
-            <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">AI Fact Understanding</span>
-          </div>
-          <div class="h-2 w-3/4 bg-surface-container-highest rounded-sm mb-2"></div>
-          <div class="h-2 w-1/2 bg-surface-container-highest rounded-sm mb-4"></div>
-          <div class="text-sm font-semibold text-on-surface">IPC 420 → BNS 318(4)</div>
-          <div class="mt-2 text-[10px] text-primary font-bold">Mapped from the NCRB comparative table</div>
-        </div>
-
-        <!-- Citation graph card (bottom right, float-medium) -->
-        <div class="absolute bottom-16 right-0 glass-panel rounded-2xl p-5 w-52 z-20" style="animation: float 4s ease-in-out infinite; animation-delay: -2s;">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">Supreme Court Index</span>
-            <span class="text-xs font-bold text-tertiary">Indexed</span>
-          </div>
-          <div class="flex items-end gap-1.5 h-12 mb-1">
-            {[40, 60, 45, 80, 95, 70, 55].map((h) => (
-              <div
-                class="flex-1 rounded-t-sm bg-primary/30"
-                style={`height: ${h}%`}
-              ></div>
-            ))}
-          </div>
-          <div class="h-px bg-surface-container-highest"></div>
-        </div>
-
-        <!-- Confidence score card (middle top right) -->
-        <div class="absolute top-24 right-4 glass-panel rounded-2xl px-4 py-3 z-20 flex items-center gap-3 backdrop-blur-3xl bg-white/70" style="animation: float 5s ease-in-out infinite; animation-delay: -1s;">
-          <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
-          <div>
-            <div class="text-[10px] text-on-surface-variant font-medium uppercase tracking-wider">Indian Kanoon RAG</div>
-            <div class="text-lg font-bold text-on-surface leading-none">Aligned</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       PRACTICE FOCUS BAR
-  ========================================================= -->
-  <section class="py-12 border-y border-surface-container" aria-label="Built for Indian Advocates">
-    <div class="max-w-screen-xl mx-auto px-5 md:px-16">
-      <p class="text-center text-xs font-semibold text-outline uppercase tracking-[0.2em] mb-8">
-        Designed for Indian Legal Practice
-      </p>
-      <div class="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-50">
-        {practiceAreas.map((area) => (
-          <span class="text-sm font-semibold text-on-surface tracking-wide">{area.name}</span>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       THE PROBLEM SECTION
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/30" aria-labelledby="problem-heading">
-    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-      <div class="reveal-on-scroll">
-        <h2 id="howitworks-heading" class="font-display font-bold text-on-surface text-3xl md:text-4xl mb-4" style="letter-spacing: -0.02em;">
-          How Advocates Research Today
-        </h2>
-        <p class="text-on-surface-variant text-sm leading-relaxed mb-8">
-          Legal research in India is repetitive and time-consuming. Because traditional search engines look for literal keywords, advocates spend hours reading irrelevant judgments.
-        </p>
-
-        <div class="space-y-4">
-          {[
-            { step: '01', title: 'Read Client Facts', desc: 'Manually digest case papers to identify dockets and facts.' },
-            { step: '02', title: 'Search Indian Kanoon', desc: 'Enter keywords, filtering through hundreds of identical search hits.' },
-            { step: '03', title: 'Open 40 Rulings', desc: 'Read dozens of judgments across multiple browser tabs to compare fact details.' },
-            { step: '04', title: 'Lose Essential Hours', desc: 'Spend days isolating court holdings and ratios before drafting briefs.' }
-          ].map(item => (
-            <div class="flex items-center gap-4 border border-surface-container p-4 rounded-xl">
-              <span class="text-xs font-bold text-primary bg-primary/10 rounded-lg w-8 h-8 flex items-center justify-center shrink-0">{item.step}</span>
-              <div>
-                <h4 class="text-sm font-bold text-on-surface">{item.title}</h4>
-                <p class="text-xs text-on-surface-variant mt-0.5">{item.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <!-- Problem vs Solution visual block -->
-      <div class="reveal-on-scroll lg:pl-8" style="transition-delay: 100ms;" aria-hidden="true">
-        <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/60 relative overflow-hidden">
-          <h3 class="font-display font-semibold text-lg text-on-surface mb-6">Why Keyword Search Fails</h3>
-          <div class="space-y-4">
-            <div class="bg-red-500/5 border border-red-500/10 p-4 rounded-xl">
-              <span class="text-[10px] font-bold text-red-500 uppercase tracking-widest block mb-1">Traditional Search</span>
-              <p class="text-xs text-on-surface-variant leading-relaxed">
-                Searching "builder delay flat" misses landmark Supreme Court rulings discussing "non-delivery of possession of the apartment."
-              </p>
-            </div>
-            <div class="bg-primary/5 border border-primary/10 p-4 rounded-xl">
-              <span class="text-[10px] font-bold text-primary uppercase tracking-widest block mb-1">VerdictIQ</span>
-              <p class="text-xs text-on-surface-variant leading-relaxed font-mono">
-                The AI parses the context, recognizing synonyms and mapping Section 18 of RERA to fetch the exact same precedent instantly.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       HOW VERDICTIQ WORKS
-  ========================================================= -->
-  <section id="workflow" class="py-28 px-5 md:px-16 relative" aria-labelledby="workflow-heading">
-    <div class="max-w-screen-xl mx-auto">
-
-      <div class="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
-        <Badge variant="primary" class="mb-4">How it Works</Badge>
-        <h2 id="workflow-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          AI-Powered Research Workflow
-        </h2>
-        <p class="text-on-surface-variant text-lg leading-relaxed">
-          From client facts to matching precedents in six steps. Simple, intuitive, and secure.
-        </p>
-      </div>
-
-      <!-- Step cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative reveal-stagger">
-        <!-- Connecting gradient line (decorative, desktop only) -->
-        <div class="hidden md:block absolute top-[72px] left-[calc(33%+2rem)] right-[calc(33%+2rem)] h-px bg-gradient-to-r from-primary/40 via-secondary/40 to-tertiary/40 z-0" aria-hidden="true"></div>
-
-        {[
-          {
-            step: '01',
-            icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
-            label: 'Paste Case Facts',
-            color: 'primary',
-            bg: 'bg-primary/10',
-            desc: 'Paste client details or raw text. VerdictIQ parses the context immediately.',
-          },
-          {
-            step: '02',
-            icon: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
-            label: 'Extract Parameters',
-            color: 'secondary',
-            bg: 'bg-secondary/10',
-            desc: 'The model extracts case types, core issues, central Acts, sections, and keywords.',
-          },
-          {
-            step: '03',
-            icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-            label: 'Kanoon Search & Re-ranking',
-            color: 'tertiary',
-            bg: 'bg-tertiary/10',
-            desc: 'Queries are sent to Indian Kanoon. Results are re-ranked by LLM fact similarity.',
-          },
-        ].map(({ step, icon, label, color, bg, desc }) => (
-          <div class={`glass-panel rounded-3xl p-8 flex flex-col items-start relative z-10 bg-surface-container-lowest/80`}>
-            <div class={`w-14 h-14 rounded-2xl ${bg} flex items-center justify-center text-${color} mb-5`}>
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d={icon} />
-              </svg>
-            </div>
-            <div class={`text-xs font-bold text-${color} mb-2 uppercase tracking-widest`}>{step}</div>
-            <h3 class="font-display font-semibold text-xl text-on-surface mb-3">{label}</h3>
-            <p class="text-sm text-on-surface-variant leading-relaxed">{desc}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       AI CASE UNDERSTANDING PREVIEW
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="understanding-heading">
-    <div class="max-w-screen-xl mx-auto">
-      <div class="text-center max-w-2xl mx-auto mb-16 reveal-on-scroll">
-        <Badge variant="primary" class="mb-4">AI Case Understanding</Badge>
-        <h2 id="understanding-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Realistic Parameter Mapping
-        </h2>
-        <p class="text-on-surface-variant mt-2">See how our model processes a RERA delayed flat possession dispute in Phase 1.</p>
-      </div>
-
-      <div class="glass-panel rounded-3xl border border-surface-container-high/50 p-8 max-w-4xl mx-auto bg-surface-container-lowest relative z-10 reveal-on-scroll">
-        <div class="space-y-6">
-          <div>
-            <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-1.5">Advocate Fact Input</span>
-            <blockquote class="bg-surface-container rounded-2xl p-4 text-sm text-on-surface font-medium border-l-4 border-primary">
-              "Builder delayed possession of flat by four years and refused refund."
-            </blockquote>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-surface-container">
+      <aside class="hero__fig reveal-on-scroll" aria-label="Example result">
+        <div class="clip">
+          <svg class="clip__pin" viewBox="0 0 22 54" fill="none" stroke="#8D8677" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 14V44a5 5 0 0 0 10 0V8a7 7 0 0 0-14 0v34" /></svg>
+          <p class="matter">“In-laws named in a 498A FIR after a matrimonial dispute. Not yet arrested. Can they seek anticipatory bail?”</p>
+          <div class="case">
+            <div class="case__score">92</div>
             <div>
-              <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Mapped Acts & Sections</span>
-              <div class="flex flex-wrap gap-2">
-                <Badge variant="primary" size="sm">Consumer Protection Act</Badge>
-                <Badge variant="primary" size="sm">RERA Act, 2016</Badge>
-                <Badge variant="secondary" size="sm">Section 18 RERA</Badge>
-              </div>
+              <h4>Sushila Aggarwal v. State (NCT of Delhi)</h4>
+              <div class="cit">(2020) 5 SCC 1 · Constitution Bench</div>
+              <p>Anticipatory bail need not be limited to a fixed period; it may last till the end of trial.</p>
             </div>
-
+          </div>
+          <div class="case">
+            <div class="case__score">88</div>
             <div>
-              <span class="text-[10px] font-bold text-outline uppercase tracking-wider block mb-2">Extracted Issues & Keywords</span>
-              <div class="flex flex-wrap gap-1.5">
-                {['Builder Default', 'Delay in Possession', 'Refund Claims', 'Apartment Delivery'].map(tag => (
-                  <span class="text-xs font-medium text-on-surface-variant bg-surface-container/80 border border-surface-container-high px-2.5 py-1 rounded-md">{tag}</span>
-                ))}
-              </div>
+              <h4>Arnesh Kumar v. State of Bihar</h4>
+              <div class="cit">(2014) 8 SCC 273</div>
+              <p>No automatic arrest for offences punishable up to seven years, including 498A.</p>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       SUPPORTED DOCUMENTS & SEARCH COVERAGE
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16" aria-label="System Coverage">
-    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16">
-      
-      <!-- Document Types -->
-      <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 reveal-on-scroll">
-        <h3 class="font-display font-bold text-2xl md:text-3xl text-on-surface mb-4">Supported Pleadings</h3>
-        <p class="text-sm text-on-surface-variant leading-relaxed mb-6">
-          Phase 1 supports text parsing for standard court documents. Scanned PDFs and OCR processing belong to Phase 2.
-        </p>
-        <div class="grid grid-cols-2 gap-4">
-          {[
-            { name: 'Petitions', type: 'Active' },
-            { name: 'Complaints', type: 'Active' },
-            { name: 'Legal Notices', type: 'Active' },
-            { name: 'Court Orders', type: 'Active' },
-            { name: 'Written Statements', type: 'Active' },
-            { name: 'FIR Documents', type: 'Active' },
-            { name: 'Scanned PDFs', type: 'Phase 2' },
-            { name: 'DOCX / Images', type: 'Phase 2' }
-          ].map(doc => (
-            <div class="bg-surface-container p-3 rounded-xl flex items-center justify-between">
-              <span class="text-xs font-semibold text-on-surface">{doc.name}</span>
-              <span class={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${doc.type === 'Active' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-surface-container-high text-outline border border-surface-container-high'}`}>{doc.type}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <!-- Court Coverage -->
-      <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80 reveal-on-scroll" style="transition-delay: 100ms;">
-        <h3 class="font-display font-bold text-2xl md:text-3xl text-on-surface mb-4">Search Coverage</h3>
-        <p class="text-sm text-on-surface-variant leading-relaxed mb-6">
-          Research is conducted across the primary Indian judicial dockets indexed on Indian Kanoon.
-        </p>
-        <div class="space-y-3">
-          {[
-            { court: 'Supreme Court of India', coverage: 'Fully Covered (Phase 1)' },
-            { court: 'All State High Courts', coverage: 'Fully Covered (Phase 1)' },
-            { court: 'National Tribunals (NCLT, NGT, etc.)', coverage: 'Phase 2' },
-            { court: 'District & Consumer Courts', coverage: 'Phase 5' }
-          ].map(item => (
-            <div class="flex items-center justify-between border-b border-surface-container pb-3">
-              <span class="text-sm font-semibold text-on-surface">{item.court}</span>
-              <span class="text-xs text-outline font-medium">{item.coverage}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================
-       WHY SEMANTIC SEARCH
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/30" aria-labelledby="semantic-heading">
-    <div class="max-w-screen-xl mx-auto">
-      <div class="mb-14 max-w-2xl reveal-on-scroll">
-        <Badge variant="primary" class="mb-4">Semantic Search</Badge>
-        <h2 id="semantic-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Designed for Indian Law
-        </h2>
-        <p class="text-on-surface-variant text-lg leading-relaxed">
-          How VerdictIQ semantic mapping compares to legacy portal keyword searches.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 reveal-stagger">
-        <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 bg-surface-container-lowest/80">
-          <Badge variant="default" class="mb-4">Legacy Keywords</Badge>
-          <ul class="space-y-4" role="list">
-            <li class="text-sm text-on-surface-variant flex items-start gap-3">
-              <span class="w-1.5 h-1.5 bg-red-500 rounded-full mt-2 shrink-0"></span>
-              <span>Rigid keyword requirements that miss synonyms.</span>
-            </li>
-            <li class="text-sm text-on-surface-variant flex items-start gap-3">
-              <span class="w-1.5 h-1.5 bg-red-500 rounded-full mt-2 shrink-0"></span>
-              <span>Manual filtering of dockets by date and hits only.</span>
-            </li>
-            <li class="text-sm text-on-surface-variant flex items-start gap-3">
-              <span class="w-1.5 h-1.5 bg-red-500 rounded-full mt-2 shrink-0"></span>
-              <span>Requires reading entire PDF files to find holdings.</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="glass-panel rounded-3xl p-8 border border-primary/20 bg-primary/5">
-          <Badge variant="primary" class="mb-4">VerdictIQ Semantic AI</Badge>
-          <ul class="space-y-4" role="list">
-            <li class="text-sm text-on-surface flex items-start gap-3 font-semibold">
-              <span class="w-1.5 h-1.5 bg-primary rounded-full mt-2 shrink-0"></span>
-              <span>AI Case Fact understanding that maps semantic meaning.</span>
-            </li>
-            <li class="text-sm text-on-surface flex items-start gap-3 font-semibold">
-              <span class="w-1.5 h-1.5 bg-primary rounded-full mt-2 shrink-0"></span>
-              <span>Re-ranks search results based on fact similarity.</span>
-            </li>
-            <li class="text-sm text-on-surface flex items-start gap-3 font-semibold">
-              <span class="w-1.5 h-1.5 bg-primary rounded-full mt-2 shrink-0"></span>
-              <span>Dynamic AI summaries isolating ratio decidendi.</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       BUILT FOR INDIAN ADVOCATES
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16" aria-labelledby="usecases-heading">
-    <div class="max-w-screen-xl mx-auto">
-
-      <div class="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
-        <h2 id="problem-heading" class="font-display font-bold text-on-surface mb-5" style="font-size: clamp(2rem, 4vw, 3.25rem); letter-spacing: -0.03em;">
-          Built for Every Chambers
-        </h2>
-        <p class="text-on-surface-variant text-lg leading-relaxed">
-          Leveling the research field for independent bars and junior advocates.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-stagger">
-        {useCases.map(({ icon, label, color, description, features, featured }) => (
-          <div class={`relative flex flex-col gap-5 p-8 rounded-3xl border transition-all duration-300
-            ${featured
-              ? 'bg-on-surface text-surface-container-lowest border-transparent shadow-[0_20px_60px_rgba(0,0,0,0.12)]'
-              : 'glass-panel border-surface-container-high hover:-translate-y-1'
-            }`}>
-
-            {featured && (
-              <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                <Badge variant="primary" class="shadow-[0_4px_12px_rgba(0,80,203,0.3)]">Chambers Favorite</Badge>
-              </div>
-            )}
-
-            <div class={`w-12 h-12 rounded-2xl flex items-center justify-center
-              ${featured ? 'bg-white/10 text-white' : `bg-${color}/10 text-${color}`}`}>
-              <span class="material-symbols-outlined text-xl" aria-hidden="true">{icon}</span>
-            </div>
-
-            <div>
-              <h3 class={`font-display font-bold text-xl mb-2 ${featured ? 'text-white' : 'text-on-surface'}`}>
-                {label}
-              </h3>
-              <p class={`text-sm leading-relaxed ${featured ? 'text-white/70' : 'text-on-surface-variant'}`}>
-                {description}
-              </p>
-            </div>
-
-            <ul class="space-y-2.5 mt-auto" role="list">
-              {features.map((f) => (
-                <li class={`flex items-center gap-2.5 text-sm font-medium ${featured ? 'text-white/80' : 'text-on-surface-variant'}`}>
-                  <svg class={`w-4 h-4 shrink-0 ${featured ? 'text-primary-fixed-dim' : `text-${color}`}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                  </svg>
-                  {f}
-                </li>
-              ))}
-            </ul>
+          <div class="dims" aria-label="Similarity dimensions">
+            <div><span>Facts</span><i style="--d:.1s;--w:.9"></i></div>
+            <div><span>Statute</span><i style="--d:.2s;--w:.95"></i></div>
+            <div><span>Ratio</span><i style="--d:.3s;--w:.8"></i></div>
+            <div><span>Stage</span><i style="--d:.4s;--w:.7"></i></div>
+            <div><span>Relief</span><i style="--d:.5s;--w:.85"></i></div>
           </div>
-        ))}
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================
-       SECURITY SECTION
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16 bg-on-surface" aria-labelledby="security-heading">
-    <div class="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-
-      <div class="reveal-on-scroll">
-        <h2 id="security-heading" class="font-display font-bold text-white mb-6 text-3xl md:text-4xl" style="letter-spacing: -0.02em;">
-          Honest about your data
-        </h2>
-        <p class="text-surface-dim text-lg leading-relaxed mb-10">
-          VerdictIQ is an academic project. Facts you submit are sent to a hosted model API to generate answers, and your research is saved to your account so you can return to it. Use anonymised facts, and delete sessions whenever you like.
-        </p>
-
-        <div class="space-y-4">
-          {[
-            { icon: 'M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z', title: 'You control your history', desc: 'Delete any research session, or clear them all, from History in the app.' },
-            { icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', title: 'Secure sign-in', desc: 'Passwords stored only as bcrypt hashes; refresh token in an HttpOnly cookie.' },
-            { icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', title: 'No training on your data', desc: 'Nothing you submit is used to train or fine-tune any model.' },
-          ].map(({ icon, title, desc }) => (
-            <div class="flex items-start gap-4 border border-white/10 p-5 rounded-2xl hover:border-white/20 transition-colors">
-              <div class="bg-white/10 p-2.5 rounded-xl shrink-0">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d={icon}/>
-                </svg>
-              </div>
-              <div>
-                <h4 class="font-semibold text-white text-sm mb-0.5">{title}</h4>
-                <p class="text-surface-dim text-sm">{desc}</p>
-              </div>
-            </div>
-          ))}
+          <p class="cap">Illustration. Run a real matter for measured scores.</p>
         </div>
+      </aside>
+    </section>
+
+    <!-- Numbers -->
+    <section class="numbers reveal-stagger" aria-label="By the numbers">
+      <div><strong>10,190</strong><span>Supreme Court judgments</span></div>
+      <div><strong>40,691</strong><span>Labelled passages</span></div>
+      <div><strong>1985–2025</strong><span>Years covered</span></div>
+      <div><strong>0.877</strong><span>Precision@5 on 31 test queries</span></div>
+      <div><strong>2,467</strong><span>Old ↔ new code links</span></div>
+      <div><strong>0</strong><span>Answers invented when the AI is down</span></div>
+    </section>
+
+    <!-- Tools -->
+    <section class="section">
+      <div class="sec-intro reveal-on-scroll">
+        <h2 class="headline h-lg">Six tools. <em>One rule.</em></h2>
+        <p class="lede">Everything comes with the source it rests on.</p>
       </div>
-
-      <!-- Security Visualization -->
-      <div class="flex items-center justify-center relative h-80 lg:h-auto" aria-hidden="true">
-        <div class="relative flex items-center justify-center w-72 h-72">
-          <div class="absolute inset-0 rounded-full border border-white/10" style="animation: spin 25s linear infinite;"></div>
-          <div class="absolute inset-8 rounded-full border border-white/20" style="animation: spin 18s linear infinite reverse;"></div>
-          <div class="absolute inset-16 rounded-full border-2 border-white/40 shadow-[0_0_30px_rgba(255,255,255,0.1)]"></div>
-          <div class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center z-10 backdrop-blur-sm border border-white/20">
-            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-
-  <!-- =========================================================
-       FAQ
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16 bg-surface-container-lowest/50" aria-labelledby="faq-heading">
-    <div class="max-w-3xl mx-auto">
-
-      <div class="text-center mb-14 reveal-on-scroll">
-        <h2 id="faq-heading" class="font-display font-bold text-on-surface mb-4" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-          Frequently Asked Questions
-        </h2>
-      </div>
-
-      <div class="reveal-on-scroll">
-        <Accordion items={faqItems} />
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================
-       BLOG PREVIEW
-  ========================================================= -->
-  <section id="blog" class="py-28 px-5 md:px-16" aria-labelledby="blog-heading">
-    <div class="max-w-screen-xl mx-auto">
-
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-14 gap-4 reveal-on-scroll">
-        <div>
-          <Badge variant="primary" class="mb-3">Research Lab</Badge>
-          <h2 id="blog-heading" class="font-display font-bold text-on-surface" style="font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.02em;">
-            From the Research Lab
-          </h2>
-        </div>
-        <a href="/blog" class="text-sm font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 transition-colors outline-none focus-visible:underline shrink-0">
-          View all articles
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
-          </svg>
-        </a>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-stagger">
-        {blogPosts.map(({ category, categoryColor, title, excerpt, date, readTime, slug, image, imageAlt }) => (
-          <a
-            href={`/blog/${slug}`}
-            class="group block bg-surface-container-lowest border border-surface-container-high rounded-3xl overflow-hidden hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 outline-none focus-visible:ring-2 focus-visible:ring-primary flex flex-col h-full"
-          >
-            <div class="h-48 relative overflow-hidden shrink-0 bg-surface-container-high">
-              <img
-                src={image}
-                alt={imageAlt}
-                loading="lazy"
-                decoding="async"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-300"></div>
-              <div class="absolute top-4 left-4">
-                <span class={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider backdrop-blur-md shadow-sm border ${
-                  categoryColor === 'primary'
-                    ? 'bg-primary/90 text-white border-primary/20'
-                    : categoryColor === 'secondary'
-                    ? 'bg-secondary/90 text-white border-secondary/20'
-                    : 'bg-tertiary/90 text-white border-tertiary/20'
-                }`}>
-                  {category}
-                </span>
-              </div>
-            </div>
-            <div class="p-6 flex flex-col justify-between flex-grow">
-              <div>
-                <h3 class="font-display font-semibold text-lg text-on-surface mb-2 leading-snug group-hover:text-primary transition-colors">
-                  {title}
-                </h3>
-                <p class="text-sm text-on-surface-variant line-clamp-2 mb-4 leading-relaxed">{excerpt}</p>
-              </div>
-              <div class="flex items-center gap-2 text-xs text-outline mt-auto border-t border-surface-container pt-4">
-                <time>{date}</time>
-                <span aria-hidden="true">·</span>
-                <span>{readTime}</span>
-              </div>
-            </div>
+      <div class="feats reveal-stagger">
+        {tools.map((t) => (
+          <a class="feat" href={t.href}>
+            <span class="feat__icon"><svg viewBox="0 0 44 44" aria-hidden="true" set:html={t.icon} /></span>
+            <h3 set:html={t.title} />
+            <p>{t.text}</p>
+            <span class="feat__more">Learn more <span>→</span></span>
           </a>
         ))}
       </div>
+    </section>
 
-    </div>
-  </section>
-
-  <!-- =========================================================
-       NEWSLETTER
-  ========================================================= -->
-  <!-- Newsletter section removed: it had no backend (form did nothing). -->
-
-  <!-- =========================================================
-       FINAL CTA
-  ========================================================= -->
-  <section class="py-28 px-5 md:px-16" aria-labelledby="cta-heading">
-    <div class="max-w-4xl mx-auto">
-      <div class="glass-panel rounded-[2rem] p-12 md:p-20 text-center relative overflow-hidden border border-primary/10 shadow-[0_0_80px_rgba(0,102,255,0.07)] reveal-on-scroll">
-
-        <!-- Decorative elements -->
-        <div class="absolute top-0 right-0 w-72 h-72 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" aria-hidden="true"></div>
-        <div class="absolute bottom-0 left-0 w-72 h-72 bg-secondary/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" aria-hidden="true"></div>
-
-        <div class="relative z-10 flex flex-col items-center">
-          <h2 id="cta-heading" class="font-display font-bold text-on-surface mb-6 leading-tight" style="font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -0.03em;">
-            Ready to research<br/>faster with AI?
-          </h2>
-          <p class="text-on-surface-variant text-lg max-w-lg mx-auto mb-10 leading-relaxed">
-            VerdictIQ is fully launched. Sign in or register now to start analyzing case facts and retrieving precedents.
-          </p>
-          <div class="flex flex-col sm:flex-row items-center gap-4">
-            <Button href={APP_REGISTER_URL} variant="primary" size="lg">
-              Get Started Now
-              <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
-              </svg>
-            </Button>
-            <Button href={APP_LOGIN_URL} variant="ghost" size="lg">
-              Sign In
-            </Button>
-          </div>
-        </div>
-
+    <!-- How it reads -->
+    <section class="section reads">
+      <div class="sec-intro reveal-on-scroll">
+        <h2 class="headline h-lg">Every judgment, <em>taken apart.</em></h2>
+        <p class="lede">A judgment is not one block of text. VerdictIQ reads it the way a lawyer does — part by part.</p>
       </div>
-    </div>
-  </section>
+      <div class="parts reveal-stagger">
+        {parts.map(([name, text, tone]) => (
+          <div class={`part part--${tone}`}><span class="part__name">{name}</span><p>{text}</p></div>
+        ))}
+      </div>
+      <a class="arrow-link reveal-on-scroll" href="/research-lab" style="margin-top:22px">Read the method <span>→</span></a>
+    </section>
 
+    <!-- Archive + fresh -->
+    <section class="section duo">
+      <div class="panel reveal-on-scroll">
+        <div class="panel__head">
+          <h2 class="headline h-md">Judgments that <em>changed India</em></h2>
+          <a class="arrow-link" href="/judgments">All {ICONIC.length} <span>→</span></a>
+        </div>
+        {featured.map((c) => (
+          <a class="teaser" href={`/judgments#${c.slug}`}>
+            <span class="yr">{c.year}</span>
+            <span><h4>{c.name}</h4><p>{c.held}</p></span>
+          </a>
+        ))}
+      </div>
+      <div class="panel reveal-on-scroll">
+        <div class="panel__head">
+          <h2 class="headline h-md">Fresh from <em>the Court</em></h2>
+          <a class="arrow-link" href="/judgments/upcoming">Judgment watch <span>→</span></a>
+        </div>
+        <LatestFeed limit={4} compact />
+      </div>
+    </section>
+
+    <!-- Pull quote -->
+    <section class="pull reveal-on-scroll">
+      <blockquote>A legal tool must never invent. When we cannot verify something, we say so.</blockquote>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <div class="sec-intro reveal-on-scroll">
+        <h2 class="headline h-lg">Questions, <em>answered.</em></h2>
+      </div>
+      <div class="faq reveal-stagger">
+        {faq.map((f) => (
+          <details class="faq__item"><summary>{f.question}</summary><p>{f.answer}</p></details>
+        ))}
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta reveal-on-scroll" aria-label="Try VerdictIQ">
+      <div>
+        <h2 class="headline h-lg">Try it on your own matter.</h2>
+        <p>Use the shared demo account — <code class="inline">demo@verdictiq.app</code>, password on the sign-in page — or create your own. Keep real client details out of the shared one.</p>
+      </div>
+      <div class="cta__acts">
+        <a class="btn btn--light" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+        <a class="btn btn--ghost-light" href={APP_REGISTER_URL}>Create a free account</a>
+      </div>
+    </section>
+  </div>
 </Layout>

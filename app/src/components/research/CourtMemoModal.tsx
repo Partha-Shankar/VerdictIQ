@@ -198,7 +198,7 @@ export function CourtMemoModal({
             ) : memo ? (
               <div className="max-w-3xl mx-auto space-y-6 text-on-surface leading-relaxed text-sm bg-surface p-6 md:p-10 rounded-xl shadow-sm border border-outline-variant/60 print:border-none print:shadow-none print:p-0">
                 {memo.warnings && memo.warnings.length > 0 && (
-                  <div className="font-sans text-xs rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3 space-y-1 print:hidden">
+                  <div className="font-sans text-xs rounded-lg border border-warning/40 bg-warning/10 text-warning p-3 space-y-1 print:hidden">
                     <p className="font-semibold">Check before filing:</p>
                     {memo.warnings.map((w) => (<p key={w}>• {w}</p>))}
                   </div>

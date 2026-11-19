@@ -1,128 +1,114 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Badge from '../components/ui/Badge.astro';
-import Card from '../components/ui/Card.astro';
-import Button from '../components/ui/Button.astro';
+import PageHead from '../components/ui/PageHead.astro';
+import { APP_LOGIN_URL } from '../config/app';
 
-const breadcrumbItems = [
-  { name: 'Home', item: '/' },
-  { name: 'Research Lab', item: '/research-lab' },
-];
-
-const experiments = [
-  {
-    title: 'Our own Supreme Court case index (hybrid retrieval)',
-    status: 'Completed',
-    category: 'Search',
-    desc: 'Supreme Court judgments from the open AWS/eCourts dataset are split into typed passages (facts, ratio), embedded with BAAI/bge-small-en-v1.5 and stored in Qdrant alongside BM25 sparse vectors. Queries run dense and keyword search together and fuse the rankings (reciprocal rank fusion), so a search for "delay in possession of flat" still finds judgments that say "non-delivery".',
-    metric: '10,190 judgments (1985–2025) indexed as 40,691 passages'
-  },
-  {
-    title: 'Measured 5-dimension similarity instead of generated scores',
-    status: 'Completed',
-    category: 'Explainability',
-    desc: 'Each precedent is scored on factual similarity and ratio similarity (calibrated cosine against the facts and ratio passages), statutory overlap (share of your provisions the judgment applies), procedural posture and relief sought. Weights are 25/25/15/15/20 and the app shows every component, so any score can be reproduced by hand.',
-    metric: 'No percentage on screen is produced by the language model'
-  },
-  {
-    title: 'JurisConsult: a tool-using agent that checks its own citations',
-    status: 'Completed',
-    category: 'Agents',
-    desc: 'The assistant plans and calls tools — search the case index, read a judgment, look up a statute, map IPC↔BNS — for up to five steps, then a verification pass checks every case name in the answer against the judgments it actually retrieved. Anything it cannot match is flagged as unverified instead of being presented as authority.',
-    metric: 'Shows its tool trace and per-citation verification status'
-  },
-  {
-    title: 'IPC→BNS, CrPC→BNSS, IEA→BSA transition engine',
-    status: 'Completed',
-    category: 'Statutes',
-    desc: 'A deterministic rule engine decides which code applies from the offence date, FIR date and stage of proceedings (commencement 1 July 2024; BNSS s.531 and BSA s.170 savings) and produces dual citations. Section mappings come from the NCRB comparative tables, not from a model.',
-    metric: 'Covered by table-driven unit tests'
-  },
-  {
-    title: 'Citation Verifier for drafts and filings',
-    status: 'Completed',
-    category: 'Verification',
-    desc: 'Paste a draft and the verifier extracts SCC/AIR/SCR/INSC citations, case names and statutory sections, then resolves each against the case index, live Indian Kanoon search and the statute database — reporting what was found, what was not, and what could not be checked.',
-    metric: 'Flags invented cases and non-existent sections (e.g. "Section 999 IPC") in tests'
-  },
-  {
-    title: 'Retrieval evaluation: keyword vs dense vs hybrid',
-    status: 'Completed',
-    category: 'Evaluation',
-    desc: '31 hand-written fact patterns across 17 areas of practice, run in BM25-only, dense-only and hybrid modes. Relevance is a proxy (the judgment applies the statutory provision the query is about), not a lawyer\'s judgement, and no mode wins on every metric — the full method and limits are in docs/EVALUATION.md.',
-    metric: 'Hybrid: Precision@5 0.877, MRR@10 0.919 (proxy labels)'
-  }
+const stages = [
+  ['Understanding', 'Your facts are read. Fewer than thirty characters, and the run stops with a reason.', '10%'],
+  ['Extracting', 'Issues, sections, procedural stage and relief are extracted — using only what the facts say.', '25%'],
+  ['Querying', 'Up to three search queries are written from that analysis.', '40%'],
+  ['Searching', 'VerdictIQ’s own Supreme Court index first; Indian Kanoon as a supplement.', '55%'],
+  ['Retrieving', 'Labelled passages and the best supplementary judgments are gathered.', '68%'],
+  ['Ranking', 'Your facts are compared with each FACTS passage; your issues with each RATIO.', '80%'],
+  ['Summarising', 'Each judgment is summarised from its own excerpt — nothing outside it.', '92%'],
+  ['Complete', 'Up to six precedents, sorted by relevance and measured similarity.', '100%'],
 ];
 ---
 
 <Layout
-  title="Research Lab — Engineering Legal AI for Indian Law"
-  description="The retrieval, scoring, agent and verification work behind VerdictIQ, an academic major project on Indian legal research."
-  breadcrumbItems={breadcrumbItems}
+  title="The method — how VerdictIQ finds and measures precedent"
+  description="How VerdictIQ builds its Supreme Court index, searches it, measures similarity and verifies citations — with evaluation results and stated limits."
+  breadcrumbItems={[{ name: 'Home', item: '/' }, { name: 'The method', item: '/research-lab' }]}
 >
+  <PageHead kicker="The method" title="How it works, <em>and how well.</em>" deck="The index, the search, the scoring and the checks — with the numbers we measured and the limits we know about.">
+    <Fragment slot="aside">
+      <table class="table" style="font-size:15px">
+        <tbody>
+          <tr><td>Judgments</td><td style="text-align:right"><b>10,190</b></td></tr>
+          <tr><td>Passages</td><td style="text-align:right"><b>40,691</b></td></tr>
+          <tr><td>Years</td><td style="text-align:right"><b>1985–2025</b></td></tr>
+          <tr><td>Precision@5</td><td style="text-align:right"><b>0.877</b></td></tr>
+        </tbody>
+      </table>
+    </Fragment>
+  </PageHead>
 
-  <!-- =========================================================
-       HERO
-  ========================================================= -->
-  <section class="pt-36 pb-16 px-5 md:px-16 text-center" aria-labelledby="lab-heading">
-    <div class="max-w-4xl mx-auto reveal-on-scroll">
-      <Badge variant="primary" class="mb-5">Engineering & Research</Badge>
-      <h1
-        id="lab-heading"
-        class="font-display font-bold text-on-surface mb-6 leading-tight"
-        style="font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -0.03em;"
-      >
-        VerdictIQ <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">Research Lab</span>
-      </h1>
-      <p class="text-on-surface-variant text-xl leading-relaxed max-w-2xl mx-auto">
-        The retrieval, scoring, agent and verification work behind VerdictIQ — an academic major project. We describe what is built, how it works, and only numbers we have measured.
-      </p>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       EXPERIMENTS GRID
-  ========================================================= -->
-  <section class="pb-28 px-5 md:px-16" aria-label="Active Experiments">
-    <div class="max-w-screen-xl mx-auto">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 reveal-stagger">
-        {experiments.map(({ title, status, category, desc, metric }) => (
-          <div class="glass-panel rounded-3xl p-8 border border-surface-container-high/40 flex flex-col justify-between h-full bg-surface-container-lowest/80">
-            <div>
-              <div class="flex items-center justify-between gap-4 mb-4">
-                <span class="text-xs font-bold text-primary uppercase tracking-wider">{category}</span>
-                <Badge variant={status === 'Completed' ? 'primary' : 'secondary'} size="sm">
-                  {status}
-                </Badge>
-              </div>
-              <h3 class="font-display font-bold text-lg text-on-surface mb-4 leading-snug">{title}</h3>
-              <p class="text-sm text-on-surface-variant leading-relaxed mb-6">{desc}</p>
-            </div>
-
-            <div class="border-t border-surface-container pt-4 mt-auto">
-              <span class="text-[11px] font-bold text-outline uppercase tracking-wider block mb-1">What we can show</span>
-              <span class="text-sm font-semibold text-on-surface">{metric}</span>
-            </div>
-          </div>
-        ))}
+  <div class="wrap">
+    <section class="section grid-2 ruled">
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">Ten thousand judgments, <em>read by role</em></h2>
+        <div class="cols dropcap" style="column-count:1">
+          <p>Supreme Court judgments from 1985 to 2025 come from AWS Open Data (Dattam Labs, CC-BY-4.0). Each PDF is turned into clean text and divided into the parts of a judgment — facts, issues, arguments, analysis, ratio and ruling.</p>
+          <p>Those passages are searchable twice over: by meaning, with the <i>BAAI/bge-small-en-v1.5</i> model, and by words, with BM25. The two rankings are fused with reciprocal rank fusion inside Qdrant.</p>
+        </div>
       </div>
-    </div>
-  </section>
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">Index first, <em>Kanoon second</em></h2>
+        <div class="cols" style="column-count:1">
+          <p>Every research run searches VerdictIQ’s own index first. Indian Kanoon supplements it — mainly for High Court judgments — and the pipeline stops calling it after a single failure, so a slow outside service never stalls your matter.</p>
+          <p>If both are unreachable, the run ends with a plain error. It never fills the gap with a default list.</p>
+        </div>
+      </div>
+    </section>
 
-  <!-- =========================================================
-       API / TECH NOTE
-  ========================================================= -->
-  <section class="py-20 px-5 md:px-16 bg-surface-container-lowest/50">
-    <div class="max-w-3xl mx-auto text-center reveal-on-scroll">
-      <Badge variant="default" class="mb-4">Model Infrastructure</Badge>
-      <h2 class="font-display font-bold text-on-surface text-2xl mb-4" style="letter-spacing: -0.02em;">
-        Where your data goes
-      </h2>
-      <p class="text-on-surface-variant text-sm leading-relaxed mb-8 max-w-xl mx-auto">
-        Language-model steps run on hosted APIs (Groq, serving open-weight models such as gpt-oss and Qwen), so the facts you submit are sent to that provider. Search embeddings are computed on our own server; search terms go to our Qdrant index and, for live results, to Indian Kanoon. Please use anonymised facts — do not paste confidential client information.
-      </p>
-      <Button href="/security" variant="outline" size="lg">Read the security notes</Button>
-    </div>
-  </section>
+    <section class="section" style="padding-top:0">
+      <h2 class="sec-title reveal-on-scroll">The pipeline</h2>
+      <ol class="steps reveal-stagger">
+        {stages.map(([h, p, pct]) => (
+          <li><div><h3>{h}</h3><p>{p}</p></div><span class="pct">{pct}</span></li>
+        ))}
+      </ol>
+    </section>
 
+    <section class="section grid-2 ruled" style="padding-top:0">
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">Five dimensions, <em>all measured</em></h2>
+        <table class="table">
+          <thead><tr><th>Dimension</th><th>Weight</th><th>How</th></tr></thead>
+          <tbody>
+            <tr><td><b>Factual</b></td><td class="mono">25%</td><td class="small">Your facts against the FACTS passage</td></tr>
+            <tr><td><b>Statutory</b></td><td class="mono">25%</td><td class="small">Share of your provisions it deals with</td></tr>
+            <tr><td><b>Ratio</b></td><td class="mono">20%</td><td class="small">Your issues against the RATIO passage</td></tr>
+            <tr><td><b>Procedural</b></td><td class="mono">15%</td><td class="small">Same stage — bail, quashing, trial…</td></tr>
+            <tr><td><b>Relief</b></td><td class="mono">15%</td><td class="small">Same remedy sought</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:12px">Unmeasurable dimensions are shown as n/a and left out of the composite.</p>
+      </div>
+      <div class="reveal-on-scroll">
+        <h2 class="headline h-md" style="margin:12px 0 14px">Measured on the <em>live index</em></h2>
+        <table class="table">
+          <thead><tr><th>Mode</th><th>Precision@5</th><th>MRR@10</th></tr></thead>
+          <tbody>
+            <tr><td>BM25 only</td><td class="num">0.832<div class="bar"><i style="--v:.832"></i></div></td><td class="num">0.903<div class="bar"><i style="--v:.903"></i></div></td></tr>
+            <tr><td>Dense only</td><td class="num">0.826<div class="bar"><i style="--v:.826"></i></div></td><td class="num">0.930<div class="bar"><i style="--v:.930"></i></div></td></tr>
+            <tr class="best"><td><b>Hybrid</b> <span class="tag tag--fill">in use</span></td><td class="num">0.877<div class="bar"><i style="--v:.877"></i></div></td><td class="num">0.919<div class="bar"><i style="--v:.919"></i></div></td></tr>
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:12px">31 hand-written fact patterns across 17 areas of law. A result counts as relevant if it deals with the provision the query is about — a proxy, not a human judgement.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <h2 class="sec-title reveal-on-scroll">What we know is missing</h2>
+      <div class="grid-3 ruled reveal-stagger">
+        <div><h3 class="h-sm headline" style="font-weight:800">A sample, not the whole Court</h3><p class="small" style="margin-top:8px;color:var(--ink-2)">About 250 judgments a year, chosen by keyword priority. Some landmark cases are not in the index yet.</p></div>
+        <div><h3 class="h-sm headline" style="font-weight:800">Key passages, not full text</h3><p class="small" style="margin-top:8px;color:var(--ink-2)">The index stores up to four passages per judgment, so quotations can only be checked against those.</p></div>
+        <div><h3 class="h-sm headline" style="font-weight:800">Heuristic role labels</h3><p class="small" style="margin-top:8px;color:var(--ink-2)">Facts and ratio are found by a rule-based segmenter; some passages are mislabelled, and scores inherit that.</p></div>
+      </div>
+    </section>
+
+    <section class="pull reveal-on-scroll">
+      <blockquote>A score without a method is an opinion. A citation without a source is a risk.</blockquote>
+      <cite>Why every number on VerdictIQ comes with its evidence</cite>
+    </section>
+
+    <section class="section" style="text-align:center">
+      <p class="lede narrow reveal-on-scroll">Want to see the method on your own facts?</p>
+      <div class="btn-row reveal-on-scroll" style="justify-content:center;margin-top:18px">
+        <a class="btn btn--primary" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+        <a class="btn" href="/intelligence">Tour the product <span class="arr">→</span></a>
+      </div>
+    </section>
+  </div>
 </Layout>

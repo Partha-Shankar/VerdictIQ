@@ -1,237 +1,73 @@
 ---
-import { APP_LOGIN_URL, APP_REGISTER_URL } from '../../config/app';
-import Logo from '../icons/Logo.astro';
+import { APP_LOGIN_URL } from '../../config/app';
 
-interface NavLink {
-  href: string;
-  label: string;
-}
-
-const navLinks: NavLink[] = [
-  { href: '/intelligence', label: 'Intelligence' },
-  { href: '/showcase', label: 'Showcase' },
-  { href: '/access', label: 'Access' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/about', label: 'About' },
+const links = [
+  { href: '/intelligence', label: 'Product' },
+  { href: '/judgments', label: 'Iconic judgments' },
+  { href: '/judgments/upcoming', label: 'Judgment watch' },
+  { href: '/research-lab', label: 'Method', opt: true },
+  { href: '/blog', label: 'Columns', opt: true },
+  { href: '/about', label: 'About', opt: true },
 ];
-
-const currentPath = Astro.url.pathname;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => path === href || (href !== '/judgments' && path.startsWith(href + '/'));
 ---
+<a class="skip" href="#main-content">Skip to content</a>
 
-<header
-  id="main-header"
-  class="fixed top-0 w-full z-50 transition-all duration-300"
-  aria-label="Main navigation"
->
-  <!-- Glassmorphism bar -->
-  <div
-    id="header-inner"
-    class="mx-4 mt-3 rounded-2xl transition-all duration-300 bg-white/70 backdrop-blur-2xl border border-white/40 shadow-[0_4px_30px_rgba(0,0,0,0.03),0_1px_3px_rgba(0,0,0,0.04)]"
-  >
-    <nav
-      class="flex items-center justify-between px-6 h-16 max-w-screen-xl mx-auto"
-      aria-label="Site navigation"
-    >
-      <!-- Logo -->
-      <a href="/" aria-label="VerdictIQ — Home" class="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg transition-transform duration-200 hover:scale-[1.02]">
-        <Logo size="sm" />
-      </a>
-
-      <!-- Desktop Navigation -->
-      <ul class="hidden md:flex items-center gap-1" role="list">
-        {navLinks.map(({ href, label }) => (
-          <li>
-            <a
-              href={href}
-              class={`relative px-4 py-2 text-sm font-medium rounded-xl transition-all duration-200
-                outline-none focus-visible:ring-2 focus-visible:ring-primary
-                ${currentPath === href
-                  ? 'text-primary bg-primary/10 font-semibold shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
-                }`}
-              aria-current={currentPath === href ? 'page' : undefined}
-            >
-              {label}
-            </a>
-          </li>
-        ))}
-      </ul>
-
-      <!-- CTA + Mobile Toggle -->
-      <div class="flex items-center gap-2.5">
-        <a
-          href="/research-lab"
-          class="hidden lg:inline-flex items-center text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl px-3 py-2 hover:bg-surface-container-low"
-        >
-          Research Lab
-        </a>
-        <a
-          href={APP_LOGIN_URL}
-          class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-on-surface bg-surface-container/70 hover:bg-surface-container hover:text-primary transition-all duration-200 rounded-xl border border-surface-container-high/80 hover:border-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-xs hover:shadow-sm"
-          title="Sign in to your VerdictIQ account"
-        >
-          Sign In
-        </a>
-        <a
-          href={APP_REGISTER_URL}
-          class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-on-primary bg-primary rounded-xl
-            hover:bg-primary-hover active:scale-[0.98]
-            transition-all duration-200 shadow-[0_2px_8px_rgba(0,80,203,0.22)]
-            hover:shadow-[0_6px_20px_rgba(0,80,203,0.32)]
-            outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
-          Get Started Now
-        </a>
-
-        <!-- Mobile hamburger -->
-        <button
-          id="mobile-menu-toggle"
-          type="button"
-          class="md:hidden flex items-center justify-center w-10 h-10 rounded-xl hover:bg-surface-container transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          aria-expanded="false"
-          aria-controls="mobile-menu"
-          aria-label="Open navigation menu"
-        >
-          <svg id="hamburger-icon" class="w-5 h-5 text-on-surface" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-          <svg id="close-icon" class="w-5 h-5 text-on-surface hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-    </nav>
-  </div>
-
-  <!-- Mobile Menu Drawer -->
-  <div
-    id="mobile-menu"
-    class="hidden md:hidden mx-4 mt-1 rounded-2xl bg-white/80 backdrop-blur-2xl border border-white/30 shadow-xl overflow-hidden"
-    aria-label="Mobile navigation"
-    role="dialog"
-    aria-modal="true"
-  >
-    <nav class="p-4 flex flex-col gap-1">
-      {navLinks.map(({ href, label }) => (
-        <a
-          href={href}
-          class={`px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 outline-none
-            focus-visible:ring-2 focus-visible:ring-primary
-            ${currentPath === href
-              ? 'text-primary bg-primary/8'
-              : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-            }`}
-          aria-current={currentPath === href ? 'page' : undefined}
-        >
-          {label}
-        </a>
+<header class="hdr" id="site-header">
+  <div class="wrap hdr__row">
+    <a class="logo hdr__logo" href="/" aria-label="VerdictIQ — home">
+      <svg aria-hidden="true"><use href="#vq-mark" /></svg><span class="logo__wm">Verdict<b>IQ</b></span>
+    </a>
+    <nav class="hdr__nav" aria-label="Main">
+      {links.map((l) => (
+        <a class:list={['hdr__link', { opt: l.opt }]} href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.label}</a>
       ))}
-      <a
-        href="/research-lab"
-        class="px-4 py-3 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        Research Lab
-      </a>
-      <div class="pt-2 mt-2 border-t border-surface-container flex flex-col gap-2">
-        <a
-          href={APP_LOGIN_URL}
-          class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-surface bg-surface-container hover:bg-surface-container-high rounded-xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          Sign In (Existing Members)
-        </a>
-        <a
-          href={APP_REGISTER_URL}
-          class="flex items-center justify-center w-full py-3 text-sm font-semibold text-on-primary bg-primary rounded-xl hover:bg-primary-hover transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          Get Started Now
-        </a>
-      </div>
     </nav>
+    <div class="hdr__cta">
+      <a class="hdr__signin" href={APP_LOGIN_URL}>Sign in</a>
+      <a class="btn btn--primary btn--sm" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+      <button class="hdr__burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu"><i></i></button>
+    </div>
   </div>
 </header>
 
+<div class="menu" id="site-menu" aria-label="Menu" role="dialog" aria-modal="true">
+  <a class="m-link" href="/" style="transition-delay:40ms">Home</a>
+  {links.map((l, i) => (
+    <a class="m-link" href={l.href} style={`transition-delay:${80 + i * 40}ms`}>{l.label}</a>
+  ))}
+  <div class="btn-row">
+    <a class="btn btn--primary" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+    <a class="btn" href="/access">Get access</a>
+  </div>
+</div>
+
 <script>
-  // Listeners of the previous page's header; aborted on every re-init so they never pile up.
-  let listeners: AbortController | undefined;
-  let closeMenu: (() => void) | undefined;
+  let menuAbort: AbortController | undefined;
 
   function initHeader() {
-    listeners?.abort();
-    listeners = new AbortController();
-    const { signal } = listeners;
-    closeMenu = undefined;
+    // A hairline appears under the bar only once the page has scrolled.
+    const hdr = document.getElementById('site-header');
+    const onScroll = () => hdr?.classList.toggle('is-scrolled', window.scrollY > 8);
+    onScroll();
 
-    const toggle = document.getElementById('mobile-menu-toggle') as HTMLButtonElement;
-    const menu = document.getElementById('mobile-menu') as HTMLElement;
-    const hamburger = document.getElementById('hamburger-icon') as SVGElement;
-    const closeIcon = document.getElementById('close-icon') as SVGElement;
-    const header = document.getElementById('main-header') as HTMLElement;
+    menuAbort?.abort();
+    menuAbort = new AbortController();
+    const { signal } = menuAbort;
+    window.addEventListener('scroll', onScroll, { passive: true, signal });
 
-    if (!toggle || !menu) return;
-
-    let isOpen = false;
-
+    const burger = document.querySelector<HTMLButtonElement>('.hdr__burger');
+    const menu = document.getElementById('site-menu');
     const setOpen = (open: boolean) => {
-      isOpen = open;
-      toggle.setAttribute('aria-expanded', String(open));
-      menu.classList.toggle('hidden', !open);
-      hamburger.classList.toggle('hidden', open);
-      closeIcon.classList.toggle('hidden', !open);
-      document.body.style.overflow = open ? 'hidden' : '';
+      document.body.classList.toggle('menu-open', open);
+      burger?.setAttribute('aria-expanded', String(open));
+      burger?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     };
-    closeMenu = () => {
-      if (isOpen) setOpen(false);
-    };
-
-    // Handle toggle
-    toggle.addEventListener('click', () => setOpen(!isOpen), { signal });
-
-    // Close on outside click
-    document.addEventListener(
-      'click',
-      (e) => {
-        if (isOpen && !header.contains(e.target as Node)) setOpen(false);
-      },
-      { signal }
-    );
-
-    // Close on escape key
-    document.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape' && isOpen) {
-          setOpen(false);
-          toggle.focus();
-        }
-      },
-      { signal }
-    );
-
-    // Scroll depth effect
-    const inner = document.getElementById('header-inner');
-    const handleScroll = () => {
-      if (!inner) return;
-      if (window.scrollY > 20) {
-        inner.classList.add('shadow-[0_8px_32px_rgba(0,0,0,0.07)]', 'bg-white/90', 'border-primary/20');
-        inner.classList.remove('bg-white/70', 'border-white/40');
-      } else {
-        inner.classList.remove('shadow-[0_8px_32px_rgba(0,0,0,0.07)]', 'bg-white/90', 'border-primary/20');
-        inner.classList.add('bg-white/70', 'border-white/40');
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true, signal });
-    handleScroll();
+    burger?.addEventListener('click', () => setOpen(!document.body.classList.contains('menu-open')), { signal });
+    menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false), { signal }));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); }, { signal });
+    document.addEventListener('astro:before-swap', () => setOpen(false), { signal, once: true });
   }
-
-  // Close the mobile menu as soon as a navigation starts, so the page transition captures a
-  // closed header (and the menu is not left open over the next page).
-  document.addEventListener('astro:before-preparation', () => closeMenu?.());
-
-  // Run now (the header works before window load) and after every page swap. after-swap runs
-  // before the incoming page is captured for the transition, so the header already has the
-  // right scrolled/unscrolled look when Back restores a scroll position. Re-running is safe:
-  // the previous listeners are removed first.
-  initHeader();
-  document.addEventListener('astro:after-swap', initHeader);
   document.addEventListener('astro:page-load', initHeader);
 </script>
