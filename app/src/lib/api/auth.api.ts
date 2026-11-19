@@ -2,7 +2,8 @@ import { apiClient } from './client';
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '@/types';
 
 /** Auth calls may hit a sleeping free-tier backend (cold start ~30-50 s): allow time instead of failing. */
-const AUTH_TIMEOUT_MS = 60_000;
+// Covers a free-tier cold start (~1 min) plus the proxy's wake-up retries.
+const AUTH_TIMEOUT_MS = 90_000;
 
 export const authApi = {
   login: async (payload: LoginPayload): Promise<AuthResponse> => {

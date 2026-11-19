@@ -6,10 +6,26 @@
  * logging users out on every refresh. Through this proxy the browser only ever talks to
  * the app's own origin — the same arrangement as local development via the Vite proxy.
  *
+ * Cold starts: Render's free tier sleeps after ~15 idle minutes and takes ~1 minute to wake.
+ * While it wakes, Render's router answers 502/503/504 with a non-JSON body (our API always
+ * answers JSON). Those responses mean the request never reached the app, so it is safe to
+ * retry them — for a bounded time — instead of showing the visitor an error.
+ *
  * Configure in Cloudflare Pages → Settings → Environment variables:
- *   BACKEND_URL = https://verdictiq-backend-s5xo.onrender.com
+ *   BACKEND_URL = https://verdictiq-api.onrender.com
  * and keep VITE_API_BASE_URL unset (defaults to "/api").
  */
+const WAKE_STATUSES = new Set([502, 503, 504]);
+const WAKE_BUDGET_MS = 75_000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function isWakeResponse(res) {
+  if (!WAKE_STATUSES.has(res.status)) return false;
+  const type = res.headers.get('content-type') || '';
+  return !type.includes('application/json');
+}
+
 export async function onRequest({ request, env }) {
   const backend = (env.BACKEND_URL || '').replace(/\/$/, '');
   if (!backend) {
@@ -29,12 +45,17 @@ export async function onRequest({ request, env }) {
   const clientIp = request.headers.get('cf-connecting-ip');
   if (clientIp) headers.set('x-forwarded-for', clientIp);
 
-  const init = {
-    method: request.method,
-    headers,
-    body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
-    redirect: 'manual',
-  };
-  // Streams (SSE progress, PDF downloads) pass straight through.
-  return fetch(target, init);
+  // Buffer the body once so a request can be replayed while the backend wakes up.
+  const hasBody = !['GET', 'HEAD'].includes(request.method);
+  const body = hasBody ? await request.arrayBuffer() : undefined;
+
+  const started = Date.now();
+  let delay = 1500;
+  for (;;) {
+    const res = await fetch(target, { method: request.method, headers, body, redirect: 'manual' });
+    // Streams (SSE progress, PDF downloads) and every app response pass straight through.
+    if (!isWakeResponse(res) || Date.now() - started + delay > WAKE_BUDGET_MS) return res;
+    await sleep(delay);
+    delay = Math.min(delay * 1.6, 8000);
+  }
 }

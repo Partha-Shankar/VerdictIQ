@@ -1,4 +1,5 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { toast } from 'sonner';
 
 // ── Token store (in-memory — never in localStorage) ────────── //
 let accessToken: string | null = null;
@@ -21,8 +22,45 @@ export const apiClient = axios.create({
   timeout: 8000,             // 8s timeout to prevent hanging loaders
 });
 
+// ── Free-tier cold start ───────────────────────────────────── //
+// The API host sleeps after ~15 idle minutes and needs up to a minute to wake. If this tab has
+// been idle that long, wake it with a health check first (one shared ping, generous timeout)
+// instead of letting the real request hit the 8 s timeout. Nothing is ever replayed, so a
+// submission can't be sent twice.
+const IDLE_BEFORE_WAKE_MS = 10 * 60_000;
+const WAKE_TIMEOUT_MS = 90_000;
+let lastResponseAt = Date.now(); // app start: the auth bootstrap (60–90 s timeout) wakes the server
+let waking: Promise<void> | null = null;
+
+function ensureAwake(): Promise<void> {
+  if (Date.now() - lastResponseAt < IDLE_BEFORE_WAKE_MS) return Promise.resolve();
+  if (!waking) {
+    const notice = setTimeout(() => {
+      toast.loading('Waking up the server…', {
+        id: 'vq-wake',
+        description: 'VerdictIQ runs on free hosting that sleeps when idle. This can take up to a minute.',
+      });
+    }, 3000);
+    waking = axios
+      .get(`${API_BASE_URL}/health`, { timeout: WAKE_TIMEOUT_MS })
+      .then(() => {
+        lastResponseAt = Date.now();
+      })
+      .catch(() => {
+        /* the real request will report the problem */
+      })
+      .finally(() => {
+        clearTimeout(notice);
+        toast.dismiss('vq-wake');
+        waking = null;
+      });
+  }
+  return waking;
+}
+
 // ── Request interceptor: attach Bearer token ───────────────── //
-apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  await ensureAwake();
   const token = tokenStore.get();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -47,8 +85,12 @@ function processQueue(error: unknown, token: string | null) {
 
 // ── Response interceptor: silent token refresh on 401 ─────── //
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    lastResponseAt = Date.now();
+    return response;
+  },
   async (error: AxiosError) => {
+    if (error.response) lastResponseAt = Date.now();
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;
     };

@@ -233,7 +233,9 @@ def create_app() -> FastAPI:
         }
 
     # ── Health check ──────────────────────────────────────── #
+    # /api/health: same check, reachable through the web app's /api proxy (used to wake the free-tier instance).
     @app.get("/health", tags=["health"], include_in_schema=False)
+    @app.get("/api/health", tags=["health"], include_in_schema=False)
     async def health_check() -> dict[str, Any]:
         db_status = "ok"
         try:

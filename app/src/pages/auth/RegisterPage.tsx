@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils/cn';
 import { useReturnTo } from '@/components/auth/GuestOnly';
 import { Logo } from '@/components/shared/Logo';
 import { PORTAL_URL } from '@/lib/portal';
+import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
 
 const highlights = [
   'Access all Supreme Court + High Court judgments',
@@ -35,6 +36,7 @@ export function RegisterPage() {
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
   });
+  const slowSubmit = useSlowFlag(isSubmitting);
 
   const returnTo = useReturnTo();
 
@@ -313,6 +315,11 @@ export function RegisterPage() {
             >
               {isSubmitting ? 'Creating account...' : 'Create Account'}
             </button>
+            {slowSubmit && (
+              <p role="status" className="text-xs text-center text-on-surface-variant">
+                The server is waking up after being idle (VerdictIQ runs on free hosting). This can take up to a minute — please keep this page open.
+              </p>
+            )}
           </form>
 
           <p className="mt-6 text-center text-sm text-on-surface-variant">

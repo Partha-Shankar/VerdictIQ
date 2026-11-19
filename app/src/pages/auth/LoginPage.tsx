@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils/cn';
 import { Logo } from '@/components/shared/Logo';
 import { useReturnTo } from '@/components/auth/GuestOnly';
 import { PORTAL_URL } from '@/lib/portal';
+import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
 
 const features = [
   { icon: Zap,      text: 'AI research in minutes, not hours' },
@@ -37,6 +38,7 @@ export function LoginPage() {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
   });
+  const slowSubmit = useSlowFlag(isSubmitting);
 
   const onSubmit = async (values: LoginFormValues) => {
     try {
@@ -231,6 +233,11 @@ export function LoginPage() {
             >
               {isSubmitting ? 'Signing in...' : 'Sign in'}
             </button>
+            {slowSubmit && (
+              <p role="status" className="text-xs text-center text-on-surface-variant">
+                The server is waking up after being idle (VerdictIQ runs on free hosting). This can take up to a minute — please keep this page open.
+              </p>
+            )}
           </form>
 
           <p className="mt-6 text-center text-sm text-on-surface-variant">

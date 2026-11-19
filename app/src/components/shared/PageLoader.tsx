@@ -1,6 +1,9 @@
 import { motion } from 'framer-motion';
+import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
 
 export function PageLoader() {
+  // Only a cold start of the free-tier API keeps this screen up for long — say so instead of spinning silently.
+  const slow = useSlowFlag(true, 6000);
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-background z-[200]">
       <motion.div
@@ -51,6 +54,11 @@ export function PageLoader() {
         >
           VerdictIQ
         </p>
+        {slow && (
+          <p role="status" className="max-w-xs text-center text-xs text-on-surface-variant">
+            Waking up the server — VerdictIQ runs on free hosting that sleeps when idle. This can take up to a minute.
+          </p>
+        )}
       </motion.div>
     </div>
   );
