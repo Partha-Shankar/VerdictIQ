@@ -87,8 +87,7 @@ export function LoginPage() {
           </div>
 
           <div className="mb-8">
-            <p className="kicker text-[12.5px] text-primary mb-2">{'Welcome back'}</p>
-            <h2 className="font-headline font-black text-[34px] leading-[1.05] text-on-surface mb-2">
+            <h2 className="ink-in font-headline font-black text-[34px] leading-[1.05] text-on-surface mb-2">
               Sign in to VerdictIQ
             </h2>
             <p className="font-serif-body italic text-[17px] text-on-surface-variant">
@@ -192,11 +191,9 @@ export function LoginPage() {
               type="submit"
               disabled={isSubmitting}
               className={cn(
-                'w-full h-11 rounded-md text-sm font-semibold text-on-primary bg-primary',
-                'hover:bg-primary-hover active:scale-[0.98]',
-                'transition-all duration-150',
-                'shadow-[0_8px_18px_-10px_rgba(0,56,168,0.8)]',
-                'disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100'
+                'letterpress w-full h-11 rounded-sm font-condensed text-[13px] font-semibold uppercase tracking-[0.12em] text-on-primary bg-primary',
+                'hover:bg-primary-hover',
+                'disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none'
               )}
             >
               {isSubmitting ? 'Signing in...' : 'Sign in'}

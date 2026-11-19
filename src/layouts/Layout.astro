@@ -67,7 +67,7 @@ const { title, description, variant = 'inner', ogImage, canonical, noindex = fal
   <body data-variant={variant}>
     <LogoSprite />
     <PageTransitions />
-    <Header />
+    <Header variant={variant} />
     <main id="main-content" tabindex="-1">
       <slot />
     </main>

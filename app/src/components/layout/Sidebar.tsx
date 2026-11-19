@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { prefetchRoute } from '@/router/routeModules';
-import { Logo } from '@/components/shared/Logo';
 import { useAuth } from '@/lib/auth/useAuth';
 import { profileApi } from '@/lib/api/profile.api';
 import { queryKeys } from '@/lib/query/queryClient';
@@ -64,7 +63,7 @@ function Item({ to, icon: Icon, label, collapsed }: NavItem & { collapsed: boole
           {isActive && (
             <motion.span
               layoutId="sidebar-active"
-              className="absolute inset-0 rounded-md bg-sidebar-item-active border border-sidebar-border shadow-[0_1px_0_rgba(36,34,30,0.04)]"
+              className="absolute inset-0 rounded-sm bg-sidebar-item-active border border-sidebar-border"
               transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
               aria-hidden="true"
             >
@@ -93,36 +92,31 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Masthead */}
-      <div className={cn('flex items-center h-[60px] border-b border-sidebar-border shrink-0', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
-        <NavLink to="/dashboard" aria-label="VerdictIQ dashboard" className="outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-          <Logo size="sm" collapsed={collapsed} />
-        </NavLink>
-        {!collapsed && (
-          <button onClick={onToggle} className="w-7 h-7 rounded flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover transition-colors" aria-label="Collapse sidebar">
-            <ChevronsLeft size={15} />
-          </button>
-        )}
-      </div>
-
-      {/* Primary action */}
-      <div className={cn('pt-4 pb-2', collapsed ? 'px-2' : 'px-4')}>
+      {/* Primary action (the nameplate sits centred in the full-width masthead above) */}
+      <div className={cn('flex items-center gap-2 pt-4 pb-2 shrink-0', collapsed ? 'justify-center px-2' : 'px-4')}>
         <NavLink
           to="/research/new"
           onMouseEnter={() => prefetchRoute('/research/new')}
           aria-label="New research"
+          title={collapsed ? 'New research' : undefined}
           className={cn(
-            'press group flex items-center justify-center gap-2 h-10 rounded-md bg-primary text-white text-[13px] font-semibold tracking-wide',
-            'hover:bg-primary-hover transition-colors shadow-[0_6px_16px_-8px_rgba(0,56,168,0.8)]',
+            'letterpress group flex items-center justify-center gap-2 h-9 rounded-sm bg-primary text-white',
+            'font-condensed text-[12.5px] font-semibold uppercase tracking-[0.12em] hover:bg-primary-hover',
+            collapsed ? 'w-10' : 'flex-1',
           )}
         >
           <Plus size={16} className="transition-transform duration-300 group-hover:rotate-90" />
           {!collapsed && <span>New research</span>}
         </NavLink>
+        {!collapsed && (
+          <button onClick={onToggle} className="w-7 h-7 rounded-sm flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover transition-colors" aria-label="Collapse sidebar">
+            <ChevronsLeft size={15} />
+          </button>
+        )}
       </div>
 
       {/* Index */}
-      <nav className={cn('flex-1 overflow-y-auto pb-3', collapsed ? 'px-2' : 'px-3')} aria-label="Primary navigation">
+      <nav className={cn('flex-1 overflow-y-auto pt-2 pb-3', collapsed ? 'px-2' : 'px-3')} aria-label="Primary navigation">
         {GROUPS.map((g) => (
           <div key={g.title} className="mt-3">
             <AnimatePresence initial={false}>
@@ -142,7 +136,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
       {/* Allowance */}
       {left !== null && !collapsed && credits && (
-        <div className="mx-4 mb-3 rounded-md border border-sidebar-border bg-surface-container-lowest p-3">
+        <div className="mx-4 mb-3 border-t border-rule pt-3">
           <p className="kicker text-[12px] text-outline">Research allowance</p>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="font-headline text-[24px] font-black leading-none text-on-surface">{left}</span>

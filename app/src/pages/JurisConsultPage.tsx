@@ -262,7 +262,7 @@ export function JurisConsultPage() {
       : 'Ask a question of Indian law — a section, a doctrine, a leading case…';
 
   return (
-    <div className="flex h-[calc(100dvh-60px-64px)] md:h-[calc(100dvh-60px)]">
+    <div className="flex h-[calc(100dvh-60px-64px)] md:h-[calc(100dvh-92px)]">
       {/* ── Conversation column ─────────────────────────────── */}
       <section className="flex-1 min-w-0 flex flex-col">
         {/* Matter bar */}
@@ -473,7 +473,7 @@ export function JurisConsultPage() {
                 className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-12 font-serif-body text-[16.5px] leading-relaxed text-on-surface outline-none"
               />
               <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2">
-                <span className="kicker text-[11.5px] text-outline hidden sm:block">Enter to send · Shift + Enter for a new line</span>
+                <span className="font-serif-body italic text-[13px] text-outline hidden sm:block">Enter to send · Shift + Enter for a new line</span>
                 <motion.button
                   whileTap={{ scale: 0.92 }}
                   onClick={() => void send()}
@@ -507,7 +507,10 @@ export function JurisConsultPage() {
                 <AnimatePresence initial={false}>
                   {sources.cites.map((c) => (
                     <motion.li key={c.title} layout initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="border-t border-outline-variant py-2.5">
-                      <p className="font-serif-body italic font-semibold text-[14.5px] leading-snug text-on-surface">{formatCaseTitle(c.title)}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-serif-body italic font-semibold text-[14.5px] leading-snug text-on-surface">{formatCaseTitle(c.title)}</p>
+                        <span className="stamp stamp--green mt-0.5 shrink-0" title="Retrieved by VerdictIQ's own tools">Verified</span>
+                      </div>
                       <p className="text-[11.5px] text-outline mt-0.5">{[c.court, c.date].filter(Boolean).join(' · ')}</p>
                       <div className="mt-1.5 flex items-center gap-3">
                         <button onClick={() => void send(`What did the Court hold in ${c.title}?`)} className="text-[12px] font-medium text-primary hover:underline">Ask about it</button>

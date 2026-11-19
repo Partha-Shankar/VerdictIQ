@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils/cn';
 
 interface PageHeaderProps {
+  /** Kept for callers; not shown — no labels above page titles. */
   kicker?: string;
   title: ReactNode;
   description?: ReactNode;
@@ -10,13 +11,12 @@ interface PageHeaderProps {
   className?: string;
 }
 
-/** Broadsheet page header: small-caps kicker, Playfair headline, one-line standfirst, actions on the right. */
-export function PageHeader({ kicker, title, description, actions, className }: PageHeaderProps) {
+/** Broadsheet page header: Playfair headline that inks in, an italic deck below it, actions on the right, one rule under. */
+export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
   return (
-    <header className={cn('flex flex-col gap-4 md:flex-row md:items-end md:justify-between pb-4 mb-6 border-b border-rule/80', className)}>
+    <header className={cn('relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between pb-4 mb-6', className)}>
       <div className="min-w-0">
-        {kicker && <p className="kicker text-[12px] text-outline mb-1.5">{kicker}</p>}
-        <h1 className="font-headline text-[28px] md:text-[34px] leading-[1.08] font-black text-on-surface">
+        <h1 className="font-headline text-[30px] md:text-[38px] leading-[1.06] font-black text-on-surface">
           <span className="typeset-line">
             <span>{title}</span>
           </span>
@@ -26,7 +26,7 @@ export function PageHeader({ kicker, title, description, actions, className }: P
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.15 }}
-            className="font-serif-body italic text-[17px] leading-snug text-on-surface-variant mt-2 max-w-2xl"
+            className="font-serif-body italic text-[17.5px] leading-snug text-on-surface-variant mt-2 max-w-2xl"
           >
             {description}
           </motion.p>
@@ -42,6 +42,7 @@ export function PageHeader({ kicker, title, description, actions, className }: P
           {actions}
         </motion.div>
       )}
+      <span aria-hidden="true" className="rule-print absolute inset-x-0 bottom-0 border-b border-rule" />
     </header>
   );
 }

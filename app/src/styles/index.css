@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /* ════════════════════════════════════════════════════════════════════════════
-   VerdictIQ app — "Broadsheet" design tokens (shared language with the portal)
-   Ivory paper, ink, hairline rules; brand blue #0038A8 and gold #D0A050. Light only.
+   VerdictIQ app — "Broadsheet, refined edition" tokens (shared with the portal)
+   Ivory newsprint, ink, hairline rules; brand blue #0038A8 and gold #D0A050.
+   Near-square corners, flat paper instead of soft cards. Light only.
    Token names are kept from the earlier system so every page re-skins from here.
    ════════════════════════════════════════════════════════════════════════════ */
 
@@ -88,23 +89,23 @@
   --spacing-sidebar-collapsed: 68px;
   --spacing-topnav: 60px;
 
-  /* ── Shadows: warm, paper-like ─────────────────────────── */
-  --shadow-card:       0 1px 0 rgba(36, 34, 30, 0.04), 0 8px 24px -18px rgba(60, 40, 10, 0.35);
-  --shadow-card-hover: 0 1px 0 rgba(36, 34, 30, 0.05), 0 18px 34px -20px rgba(60, 40, 10, 0.45);
+  /* ── Shadows: flat paper; lift only where something is pinned or pressed ── */
+  --shadow-card:       0 1px 0 rgba(36, 34, 30, 0.05);
+  --shadow-card-hover: 0 1px 0 rgba(36, 34, 30, 0.05), 0 12px 24px -20px rgba(60, 40, 10, 0.4);
   --shadow-sidebar: 1px 0 0 var(--color-sidebar-border);
   --shadow-topnav:  0 1px 0 var(--color-outline-variant);
 
   /* ── Z-index ───────────────────────────────────────────── */
   --z-below: -10; --z-base: 0; --z-sidebar: 40; --z-nav: 50; --z-overlay: 80; --z-modal: 100; --z-toast: 150;
 
-  /* ── Radius: editorial, nearly square ──────────────────── */
-  --radius-xs:  2px;
-  --radius-sm:  3px;
-  --radius-md:  4px;
-  --radius-lg:  6px;
-  --radius-xl:  8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 14px;
+  /* ── Radius: newspaper-flat (every rounded-* becomes square-cornered) ── */
+  --radius-xs:  1px;
+  --radius-sm:  2px;
+  --radius-md:  2px;
+  --radius-lg:  2px;
+  --radius-xl:  3px;
+  --radius-2xl: 3px;
+  --radius-3xl: 4px;
   --radius-full: 9999px;
 
   --animate-spin-slow:  spin 20s linear infinite;
@@ -119,6 +120,10 @@
 @keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes inkDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; } 40% { transform: scale(1); opacity: 1; } }
 @keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes inkIn { 0% { opacity: 0; filter: blur(3px); } 45% { opacity: 1; filter: blur(0.6px); } 100% { opacity: 1; filter: none; } }
+@keyframes inkSettle { 0% { filter: blur(2.5px); text-shadow: 0 0 12px rgba(23, 24, 28, 0.4); } 55% { filter: blur(0.4px); text-shadow: 0 0 3px rgba(23, 24, 28, 0.2); } 100% { filter: none; text-shadow: none; } }
+@keyframes printRule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes stampIn { 0% { opacity: 0; transform: rotate(var(--stamp-rot, -6deg)) scale(1.8); } 60% { opacity: 0.95; transform: rotate(var(--stamp-rot, -6deg)) scale(0.95); } 100% { opacity: 0.9; transform: rotate(var(--stamp-rot, -6deg)) scale(1); } }
 
 /* ── Base ───────────────────────────────────────────────────── */
 @layer base {
@@ -134,12 +139,17 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
-  /* Paper grain lives in the body background (no blended overlay, so scrolling stays cheap). */
+  /* Newsprint lives in the body background (no blended overlay, so scrolling stays cheap):
+     an aged vignette at the edges of the sheet, faint paper fibres, and fine grain. */
   body {
     width: 100%;
     min-height: 100vh;
     background-color: var(--color-background);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .24 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-attachment: fixed;
+    background-image:
+      radial-gradient(140% 110% at 50% 35%, transparent 58%, rgba(132, 100, 44, 0.1) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .55' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .37 0 0 0 0 .22 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .24 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -161,13 +171,14 @@
 @utility font-serif-body { font-family: var(--font-serif); }
 @utility font-condensed { font-family: var(--font-caption); }
 
-/* Quiet label for column heads and meta lines (sentence case — no shouting small caps) */
+/* Functional column head: condensed small caps. Never used as a decorative label above a page title. */
 @utility kicker {
-  font-family: var(--font-body);
-  font-size: 12px;
+  font-family: var(--font-caption);
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.1em;
   line-height: 1.35;
+  text-transform: uppercase;
 }
 
 /* Double rule, the broadsheet's signature divider */
@@ -186,7 +197,7 @@
 @utility card-surface {
   background-color: var(--color-surface-container-lowest);
   border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-card);
   transition: box-shadow 220ms ease, border-color 220ms ease, transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -198,7 +209,7 @@
 @utility paper-card {
   background-color: var(--color-surface-container-lowest);
   border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-sm);
 }
 
 @utility skeleton-shimmer {
@@ -213,9 +224,52 @@
 @utility animate-slide-in-left { animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @utility animate-scale-in { animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-/* Typeset headline: each line rises out of its own mask */
-.typeset-line { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.typeset-line > span { display: inline-block; animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Typeset headline: each line rises out of its own mask while the ink settles */
+.typeset-line { display: block; overflow: hidden; padding-bottom: 0.16em; margin-bottom: -0.16em; }
+.typeset-line > span { display: inline-block; animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both, inkSettle 1.3s ease-out both; }
+
+/* ── Newspaper effects ──────────────────────────────────────── */
+/* Ink-in: a title appears like fresh ink settling on newsprint */
+.ink-in { animation: inkIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* A rule that prints in from the centre */
+.rule-print { transform-origin: center; animation: printRule 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+/* Letterpress: a square card or button that lifts off the page with a solid ink shadow */
+.letterpress { transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 180ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 200ms, background-color 200ms, color 200ms; }
+.letterpress:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--color-ink); }
+.letterpress:active { transform: none; box-shadow: 0 0 0 var(--color-ink); }
+/* Drop cap on a lead paragraph */
+.dropcap::first-letter { float: left; font-family: var(--font-headline); font-weight: 900; font-size: 3.6em; line-height: 0.76; padding: 0.08em 0.1em 0 0; color: var(--color-primary); }
+/* Rubber stamp: inked double frame with a worn texture, thumped onto the page */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 1px;
+  font-family: var(--font-caption);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-primary);
+  border: 3px double currentColor;
+  border-radius: 2px;
+  transform: rotate(var(--stamp-rot, -6deg));
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+  animation: stampIn 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 0.15s both;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.2 0 0 0 3.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E") 0 0 / 90px 90px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.2 0 0 0 3.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E") 0 0 / 90px 90px;
+}
+.stamp--green { color: var(--color-tertiary); }
+/* Telegram form: writing sits on ruled lines (content box only, so no line above the first) */
+.ruled-paper { line-height: 30px; background: linear-gradient(transparent 27px, #e6dcc8 27px, #e6dcc8 28px, transparent 28px) 0 0 / 100% 30px local content-box; }
+/* A paper clipping pinned to the page */
+.clipping { background-color: var(--color-surface-container-lowest); border: 1px solid #e0d7c4; box-shadow: 0 1px 0 #eae3d3, 0 24px 46px -30px rgba(70, 48, 12, 0.45); transform: rotate(-0.6deg); transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.clipping:hover { transform: none; }
+/* Halftone bar: dotted ink, like a printed chart */
+.halftone-bar { background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px); }
 
 /* Three-dot ink loader */
 .ink-dots { display: inline-flex; gap: 5px; align-items: center; }
@@ -232,8 +286,8 @@
   font-family: var(--font-body) !important;
   background: #fffdf8 !important;
   border: 1px solid var(--color-outline-variant) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 18px 40px -22px rgba(60, 40, 10, 0.5) !important;
+  border-radius: 2px !important;
+  box-shadow: 3px 3px 0 rgba(23, 24, 28, 0.85) !important;
   color: var(--color-on-surface) !important;
 }
 

@@ -19,20 +19,18 @@ export function AuthPanel({ variant }: { variant: 'login' | 'register' }) {
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       className="relative hidden lg:flex flex-col justify-between overflow-hidden border-r border-rule/70 bg-surface-container-low px-12 py-10"
     >
-      <div>
-        <div className="flex items-center justify-between border-b border-rule pb-3 kicker text-[12px] text-on-surface-variant">
-          <span>Vol. III — the v3 edition</span>
-          <span className="text-primary">{today}</span>
-        </div>
-        <div className="py-6 text-center border-b-[3px] border-double border-rule">
-          <a href={PORTAL_URL} aria-label="VerdictIQ home"><Logo size="xl" /></a>
-          <p className="kicker text-[12px] text-on-surface-variant mt-3">Measured · Explained · Verified</p>
-        </div>
+      {/* Centred masthead, as on the front page: dateline, nameplate, motto, one double rule */}
+      <div className="text-center">
+        <p className="font-serif-body italic text-[14.5px] text-outline">{today}</p>
+        <a href={PORTAL_URL} aria-label="VerdictIQ home" className="ink-in mt-3 inline-block"><Logo size="xl" /></a>
+        <p className="mt-4 mb-5 flex items-center justify-center gap-3 font-condensed text-[11px] font-medium uppercase tracking-[0.28em] text-on-surface-variant">
+          Measured <i className="block h-[5px] w-[5px] rotate-45 bg-gold" /> Explained <i className="block h-[5px] w-[5px] rotate-45 bg-gold" /> Verified
+        </p>
+        <div className="rule-print border-t-[3px] border-double border-rule" />
       </div>
 
       <div className="py-8">
-        <p className="kicker text-[12.5px] text-primary flex items-center gap-3">{variant === 'login' ? 'Lead story' : 'Public notice'}<span className="h-px w-10 bg-primary" /></p>
-        <h1 className="font-headline font-black text-[46px] xl:text-[54px] leading-[1.0] mt-3">
+        <h1 className="font-headline font-black text-[46px] xl:text-[54px] leading-[1.0]">
           {variant === 'login' ? (
             <>
               <span className="typeset-line"><span>Describe the facts.</span></span>
@@ -54,7 +52,7 @@ export function AuthPanel({ variant }: { variant: 'login' | 'register' }) {
       </div>
 
       <div>
-        <div className="grid grid-cols-3 border-y border-rule">
+        <div className="grid grid-cols-3 border-t border-rule">
           {POINTS.map(([n, label], i) => (
             <motion.div
               key={label}

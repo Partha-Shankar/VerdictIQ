@@ -24,12 +24,12 @@ const date = new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', m
       <a class="arrow-link back reveal-on-scroll" href="/blog"><span>←</span> Columns</a>
       <h1 class="headline h-xl reveal-on-scroll">{post.title}</h1>
       <p class="deck reveal-on-scroll">{post.description}</p>
-      <div class="byline narrow reveal-on-scroll"><span>{post.section}</span><span>{date}</span><span>{post.read}</span></div>
+      <p class="byline narrow reveal-on-scroll"><span>{post.section}</span><i></i><span>{date}</span><i></i><span>{post.read}</span></p>
     </header>
     <div class="wrap">
       <div class="narrow">
         <figure class="article-fig reveal-on-scroll">
-          <img src={post.image} alt={post.alt} loading="eager" decoding="async" />
+          <span class="halftone"><img src={post.image} alt={post.alt} loading="eager" decoding="async" /></span>
           <figcaption><span>{post.caption}</span></figcaption>
         </figure>
         <div class="prose"><slot /></div>
@@ -46,8 +46,8 @@ const date = new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', m
     <div class="columns-list reveal-stagger">
       {more.map((c) => (
         <a class="col-item" href={`/blog/${c.slug}`}>
-          <span class="label">{c.section} · {c.read}</span>
           <h3>{c.title}</h3>
+          <p class="byline"><span>{c.section}</span><i></i><span>{c.read}</span></p>
           <p>{c.description}</p>
         </a>
       ))}

@@ -1,8 +1,15 @@
 ---
 import { APP_LOGIN_URL } from '../../config/app';
+import Logo from '../icons/Logo.astro';
+
+interface Props {
+  /** The front page gets the full-size nameplate; inner pages a smaller one. */
+  variant?: 'front' | 'inner';
+}
+const { variant = 'inner' } = Astro.props;
 
 const links = [
-  { href: '/intelligence', label: 'Product' },
+  { href: '/intelligence', label: 'The product' },
   { href: '/judgments', label: 'Iconic judgments' },
   { href: '/judgments/upcoming', label: 'Judgment watch' },
   { href: '/research-lab', label: 'Method', opt: true },
@@ -14,26 +21,42 @@ const isCurrent = (href: string) => path === href || (href !== '/judgments' && p
 ---
 <a class="skip" href="#main-content">Skip to content</a>
 
-<header class="hdr" id="site-header">
-  <div class="wrap hdr__row">
-    <a class="logo hdr__logo" href="/" aria-label="VerdictIQ — home">
-      <svg aria-hidden="true"><use href="#vq-mark" /></svg><span class="logo__wm">Verdict<b>IQ</b></span>
-    </a>
-    <nav class="hdr__nav" aria-label="Main">
-      {links.map((l) => (
-        <a class:list={['hdr__link', { opt: l.opt }]} href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.label}</a>
-      ))}
-    </nav>
-    <div class="hdr__cta">
-      <a class="hdr__signin" href={APP_LOGIN_URL}>Sign in</a>
-      <a class="btn btn--primary btn--sm" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
-      <button class="hdr__burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu"><i></i></button>
-    </div>
+<!-- Centred nameplate: dateline, name, motto, then one double rule that prints in from the centre. -->
+<header class:list={['mast', { 'mast--inner': variant === 'inner' }]} id="masthead">
+  <div class="wrap">
+    <p class="mast__date" data-today>&nbsp;</p>
+    <Logo href="/" label="VerdictIQ — front page" class="mast__name" />
+    <p class="mast__motto">
+      <span class="opt">Review of Indian Precedent</span><i class="opt"></i><span>Measured</span><i></i><span>Explained</span><i></i><span>Verified</span>
+    </p>
   </div>
+  <div class="mast__rule" aria-hidden="true"></div>
 </header>
 
+<!-- Sections bar: three grid cells. The links sit in the centre; on phones (no links) the small
+     nameplate takes the centre once the masthead has scrolled away. Nothing can push or overlap. -->
+<nav class="nav" id="site-nav" aria-label="Sections">
+  <div class="wrap nav__row">
+    <div class="nav__left">
+      <button class="nav__burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu"><i></i><span>Menu</span></button>
+    </div>
+    <a class="nav__mark logo" href="/" aria-label="VerdictIQ — front page" tabindex="-1">
+      <svg aria-hidden="true"><use href="#vq-mark" /></svg><span class="logo__wm">Verdict<b>IQ</b></span>
+    </a>
+    <ul class="nav__links">
+      {links.map((l) => (
+        <li class:list={{ opt: l.opt }}><a href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.label}</a></li>
+      ))}
+    </ul>
+    <div class="nav__cta">
+      <a class="nav__signin" href={APP_LOGIN_URL}>Sign in</a>
+      <a class="btn btn--primary btn--sm" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+    </div>
+  </div>
+</nav>
+
 <div class="menu" id="site-menu" aria-label="Menu" role="dialog" aria-modal="true">
-  <a class="m-link" href="/" style="transition-delay:40ms">Home</a>
+  <a class="m-link" href="/" style="transition-delay:40ms">Front page</a>
   {links.map((l, i) => (
     <a class="m-link" href={l.href} style={`transition-delay:${80 + i * 40}ms`}>{l.label}</a>
   ))}
@@ -44,25 +67,36 @@ const isCurrent = (href: string) => path === href || (href !== '/judgments' && p
 </div>
 
 <script>
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  let stuck: IntersectionObserver | undefined;
   let menuAbort: AbortController | undefined;
 
   function initHeader() {
-    // A hairline appears under the bar only once the page has scrolled.
-    const hdr = document.getElementById('site-header');
-    const onScroll = () => hdr?.classList.toggle('is-scrolled', window.scrollY > 8);
-    onScroll();
+    const d = new Date();
+    document.querySelectorAll<HTMLElement>('[data-today]').forEach((el) => {
+      el.textContent = `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    });
+
+    // Once the masthead has scrolled away, the bar shows a small nameplate in its own column.
+    const nav = document.getElementById('site-nav');
+    const mast = document.getElementById('masthead');
+    stuck?.disconnect();
+    if (nav && mast) {
+      stuck = new IntersectionObserver(([e]) => nav.classList.toggle('is-stuck', !e.isIntersecting), { rootMargin: '-2px 0px 0px 0px' });
+      stuck.observe(mast);
+    }
 
     menuAbort?.abort();
     menuAbort = new AbortController();
     const { signal } = menuAbort;
-    window.addEventListener('scroll', onScroll, { passive: true, signal });
-
-    const burger = document.querySelector<HTMLButtonElement>('.hdr__burger');
+    const burger = document.querySelector<HTMLButtonElement>('.nav__burger');
     const menu = document.getElementById('site-menu');
     const setOpen = (open: boolean) => {
       document.body.classList.toggle('menu-open', open);
       burger?.setAttribute('aria-expanded', String(open));
       burger?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      if (open) nav?.scrollIntoView({ block: 'start' });
     };
     burger?.addEventListener('click', () => setOpen(!document.body.classList.contains('menu-open')), { signal });
     menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false), { signal }));

@@ -13,22 +13,22 @@ const fmt = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numer
   <div class="wrap">
     <a class="col-lead reveal-on-scroll" href={`/blog/${lead.slug}`}>
       <div>
-        <span class="label">{lead.section} · {lead.read}</span>
-        <h2 class="headline h-lg" style="margin:12px 0 14px">{lead.title}</h2>
+        <h2 class="headline h-lg" style="margin:0 0 14px">{lead.title}</h2>
         <p class="deck" style="font-size:20px">{lead.description}</p>
-        <span class="arrow-link" style="margin-top:18px">Read the column <span>→</span></span>
+        <p class="byline"><span>{lead.section}</span><i></i><span>{lead.read}</span></p>
+        <span class="arrow-link" style="margin-top:20px">Read the column <span>→</span></span>
       </div>
-      <img src={lead.image} alt={lead.alt} loading="eager" />
+      <span class="halftone"><img src={lead.image} alt={lead.alt} loading="eager" /></span>
     </a>
 
     <div class="columns-list reveal-stagger">
       {rest.map((c) => (
         <a class="col-item" href={`/blog/${c.slug}`}>
-          <img src={c.image} alt={c.alt} loading="lazy" />
-          <span class="label">{c.section} · {fmt(c.date)}</span>
+          <span class="halftone"><img src={c.image} alt={c.alt} loading="lazy" /></span>
           <h3>{c.title}</h3>
+          <p class="byline"><span>{c.section}</span><i></i><span>{fmt(c.date)}</span></p>
           <p>{c.description}</p>
-          <span class="arrow-link" style="margin-top:auto">Read <span>→</span></span>
+          <span class="arrow-link" style="margin-top:auto;align-self:flex-start">Read <span>→</span></span>
         </a>
       ))}
     </div>

@@ -72,7 +72,7 @@ const { limit = 8, compact = false } = Astro.props;
               const title = esc(prettyTitle(j.title));
               const ask = `${app}/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${prettyTitle(j.title)}?`)}`;
               if (compact) {
-                return `<li class="feed__item feed__item--compact" style="--i:${i}"><a href="${esc(j.url)}" target="_blank" rel="noopener"><span class="feed__meta">${esc(fmtDate(j.decisionDate))}${j.citation ? ' · ' + esc(j.citation) : ''}</span><h3>${title}</h3></a></li>`;
+                return `<li class="feed__item feed__item--compact" style="--i:${i}"><a href="${esc(j.url)}" target="_blank" rel="noopener"><h3>${title}</h3><span class="feed__meta">${esc(fmtDate(j.decisionDate))}${j.citation ? ' · ' + esc(j.citation) : ''}</span></a></li>`;
               }
               const tags = (j.provisions ?? []).slice(0, 4).map((p) => `<span class="tag tag--ink">${esc(prov(p))}</span>`).join('');
               const disp = DISPOSAL[j.disposal] ? `<span class="tag ${j.disposal === 'dismissed' ? 'tag--ink' : 'tag--blue'}">${DISPOSAL[j.disposal]}</span>` : '';

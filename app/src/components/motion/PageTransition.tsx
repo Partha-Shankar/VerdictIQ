@@ -8,10 +8,11 @@ import {
 import { AnimatePresence, motion, useIsPresent, type Variants } from 'framer-motion';
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Direction-aware page transitions.
+ * Direction-aware page transitions — turning the page of a newspaper.
  *
- *  forward  (link / push, or browser Forward): new page glides in from the right, old one drifts left
- *  back     (browser Back / navigate(-1))     : mirrored — the previous page returns from the left
+ *  forward  (link / push, or browser Forward): the old page lifts at its right edge and swings over
+ *                                               the spine; the next page settles in from the right
+ *  back     (browser Back / navigate(-1))     : mirrored — the previous page turns back in from the left
  *  replace  (redirects, e.g. /legal-draft → /drafts): soft cross-fade with a hint of depth
  *
  * Direction comes from React Router's history index (history.state.idx), so it is correct for
@@ -52,20 +53,28 @@ const EASE_IN = [0.4, 0, 1, 1] as const;
 export const pageVariants: Variants = {
   initial: (dir: NavDirection) =>
     dir === 'replace'
-      ? { opacity: 0, scale: 0.985, y: 6, filter: 'blur(4px)' }
-      : { opacity: 0, x: dir === 'back' ? -36 : 36, scale: 0.995, filter: 'blur(6px)' },
+      ? { opacity: 0, scale: 0.985, y: 6, filter: 'brightness(1)' }
+      : {
+          opacity: 0,
+          x: dir === 'back' ? -26 : 26,
+          rotateY: dir === 'back' ? -7 : 7,
+          originX: dir === 'back' ? 0 : 1,
+          filter: 'brightness(0.95)',
+        },
   enter: {
     opacity: 1,
     x: 0,
     y: 0,
     scale: 1,
-    filter: 'blur(0px)',
+    rotateY: 0,
+    filter: 'brightness(1)',
     transition: {
-      x: { type: 'spring', stiffness: 420, damping: 38, mass: 0.7 },
+      x: { type: 'spring', stiffness: 380, damping: 38, mass: 0.7 },
+      rotateY: { duration: 0.42, ease: EASE_OUT },
       scale: { duration: 0.32, ease: EASE_OUT },
       y: { duration: 0.32, ease: EASE_OUT },
-      opacity: { duration: 0.22, ease: 'easeOut' },
-      filter: { duration: 0.26, ease: 'easeOut' },
+      opacity: { duration: 0.24, ease: 'easeOut' },
+      filter: { duration: 0.36, ease: 'easeOut' },
     },
     // Leave no filter/transform behind: they would make `position: fixed` children (modals,
     // the copilot) position relative to this wrapper instead of the viewport.
@@ -76,11 +85,16 @@ export const pageVariants: Variants = {
       ? { opacity: 0, scale: 1.01, transition: { duration: 0.12, ease: EASE_IN } }
       : {
           opacity: 0,
-          x: dir === 'back' ? 36 : -36,
-          filter: 'blur(4px)',
-          transition: { duration: 0.14, ease: EASE_IN },
+          x: dir === 'back' ? 30 : -30,
+          rotateY: dir === 'back' ? 11 : -11,
+          originX: dir === 'back' ? 1 : 0,
+          filter: 'brightness(0.94)',
+          transition: { duration: 0.17, ease: EASE_IN },
         },
 };
+
+/** Adds depth to the page turn only while the page is moving; at rest the page has no transform at all. */
+const withPerspective = (_: unknown, generated: string) => (generated ? `perspective(1600px) ${generated}` : 'none');
 
 /**
  * The page being shown. While it is leaving, it keeps rendering the route and location it was
@@ -122,6 +136,7 @@ export function AnimatedOutlet({ onSwap, fallback = null, className }: AnimatedO
         initial="initial"
         animate="enter"
         exit="exit"
+        transformTemplate={withPerspective}
         className={className}
       >
         <Suspense fallback={fallback}>
@@ -156,8 +171,7 @@ export function RouteProgressBar() {
             key={run}
             className="h-full origin-left rounded-r-full"
             style={{
-              background: 'linear-gradient(90deg, var(--color-primary), var(--color-secondary, #6a38d4), var(--color-primary))',
-              boxShadow: '0 0 8px color-mix(in srgb, var(--color-primary) 60%, transparent)',
+              background: 'linear-gradient(90deg, var(--color-primary), var(--color-gold))',
             }}
             initial={{ scaleX: 0, opacity: 1 }}
             animate={{ scaleX: 1, opacity: [1, 1, 0], transition: { scaleX: { duration: 0.45, ease: EASE_OUT }, opacity: { duration: 0.7, times: [0, 0.7, 1] } } }}

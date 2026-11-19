@@ -1,6 +1,6 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { OPEN_COMMAND_EVENT } from '@/components/command/CommandPalette';
 import { Logo } from '@/components/shared/Logo';
 import { cn } from '@/lib/utils/cn';
@@ -9,80 +9,86 @@ interface TopNavProps {
   sidebarCollapsed: boolean;
 }
 
-const SECTIONS: [RegExp, string, string][] = [
-  [/^\/dashboard/, 'The desk', 'Dashboard'],
-  [/^\/research\/new/, 'The desk', 'New research'],
-  [/^\/research\//, 'Matters', 'Research matter'],
-  [/^\/history/, 'The desk', 'Matters'],
-  [/^\/bookmarks/, 'The desk', 'Bookmarks'],
-  [/^\/chat/, 'Counsel', 'JurisConsult'],
-  [/^\/verify/, 'Instruments', 'Citation Verifier'],
-  [/^\/tools\/bns-converter/, 'Instruments', 'BNS converter'],
-  [/^\/statutes/, 'Instruments', 'Statutes'],
-  [/^\/drafts/, 'Instruments', 'Legal drafts'],
-  [/^\/analytics/, 'System', 'Telemetry'],
-  [/^\/profile/, 'Account', 'Profile'],
-  [/^\/settings/, 'Account', 'Settings'],
-  [/^\/help/, 'Account', 'Help'],
+const TITLES: [RegExp, string][] = [
+  [/^\/dashboard/, 'Dashboard'],
+  [/^\/research\/new/, 'New research'],
+  [/^\/research\//, 'Research matter'],
+  [/^\/history/, 'Matters'],
+  [/^\/bookmarks/, 'Bookmarks'],
+  [/^\/chat/, 'JurisConsult'],
+  [/^\/verify/, 'Citation Verifier'],
+  [/^\/tools\/bns-converter/, 'BNS converter'],
+  [/^\/statutes/, 'Statutes'],
+  [/^\/drafts/, 'Legal drafts'],
+  [/^\/analytics/, 'Telemetry'],
+  [/^\/profile/, 'Profile'],
+  [/^\/settings/, 'Settings'],
+  [/^\/help/, 'Help'],
 ];
 
 const today = () =>
   new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
+/** Height of the masthead (mobile / desktop), for pages that size themselves to the viewport. */
+export const MASTHEAD_H = { base: 60, md: 92 } as const;
+
+/**
+ * The masthead, as on a newspaper's front page: the VerdictIQ nameplate centred across the full
+ * width with its motto beneath, an "ear" either side (section and dateline left, search right),
+ * and one double rule under it all.
+ */
 export function TopNav({ sidebarCollapsed: _ }: TopNavProps) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const match = SECTIONS.find(([re]) => re.test(pathname));
-  const page = match ? match[2] : '';
+  const page = TITLES.find(([re]) => re.test(pathname))?.[1] ?? '';
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <header className="relative flex items-center justify-between gap-4 px-4 md:px-7 h-[60px] shrink-0 border-b border-outline-variant bg-background/85 backdrop-blur-md">
-      <div className="flex items-center gap-3 min-w-0">
-        <span className="md:hidden"><Logo size="sm" collapsed /></span>
-        <nav aria-label="Breadcrumb" className="min-w-0">
-          <ol className="flex items-center gap-1.5 min-w-0">
-            <li className="min-w-0">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={page}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18 }}
-                  className="block truncate font-headline text-[17px] font-extrabold text-on-surface"
-                >
-                  {page}
-                </motion.span>
-              </AnimatePresence>
-            </li>
-          </ol>
+    <header className="relative shrink-0 bg-background/95 backdrop-blur-md">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 md:px-8 h-[57px] md:h-[89px]">
+        {/* Left ear: the section you are in, and today's date */}
+        <nav aria-label="Current section" className="hidden md:block min-w-0">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={page}
+              initial={{ opacity: 0, y: 5, filter: 'blur(3px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+              exit={{ opacity: 0, y: -5, filter: 'blur(2px)' }}
+              transition={{ duration: 0.22 }}
+              className="truncate font-headline italic font-black text-[19px] leading-tight text-on-surface"
+            >
+              {page}
+            </motion.p>
+          </AnimatePresence>
+          <p className="mt-1 truncate font-serif-body italic text-[13.5px] text-outline">{today()}</p>
         </nav>
-      </div>
 
-      <div className="flex items-center gap-2">
-        <span className="kicker text-[12px] text-outline hidden xl:block mr-2">{today()}</span>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_EVENT))}
-          className={cn(
-            'press flex items-center gap-2 h-9 rounded-md border border-outline-variant bg-surface-container-lowest pl-3 pr-2',
-            'text-[13px] text-on-surface-variant hover:border-outline hover:text-on-surface transition-colors',
-          )}
-          aria-label="Search or ask (Ctrl K)"
-        >
-          <Search size={14} />
-          <span className="hidden sm:inline pr-6">Search or ask…</span>
-          <kbd className="hidden sm:inline kicker text-[11.5px] text-outline border border-outline-variant rounded px-1.5 py-0.5">{isMac ? '⌘' : 'Ctrl'} K</kbd>
-        </button>
-        <button
-          onClick={() => navigate('/research/new')}
-          className="press hidden sm:flex items-center gap-1.5 h-9 px-3.5 rounded-md text-[13px] font-semibold text-primary border border-primary/25 bg-primary/[0.06] hover:bg-primary/10 transition-colors"
-          aria-label="Start new research"
-        >
-          <Plus size={14} /> New research
-        </button>
+        {/* Nameplate */}
+        <Link to="/dashboard" aria-label="VerdictIQ — dashboard" className="col-start-2 flex flex-col items-center outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Logo size="md" className="ink-in md:text-[30px] lg:text-[34px]" />
+          <span className="hidden md:flex mt-2 items-center gap-2.5 font-condensed text-[10.5px] font-medium uppercase tracking-[0.3em] text-on-surface-variant whitespace-nowrap">
+            Measured <i className="block h-[5px] w-[5px] rotate-45 bg-gold" /> Explained <i className="block h-[5px] w-[5px] rotate-45 bg-gold" /> Verified
+          </span>
+        </Link>
+
+        {/* Right ear: search or ask */}
+        <div className="col-start-3 flex items-center justify-end min-w-0">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_EVENT))}
+            className={cn(
+              'press flex items-center gap-2 h-9 rounded-sm border border-outline-variant bg-surface-container-lowest pl-3 pr-2',
+              'text-[13px] text-on-surface-variant hover:border-ink hover:text-on-surface transition-colors',
+            )}
+            aria-label="Search or ask (Ctrl K)"
+          >
+            <Search size={14} />
+            <span className="hidden lg:inline pr-4 font-serif-body italic text-[14px]">Search or ask…</span>
+            <kbd className="hidden sm:inline kicker text-[10.5px] text-outline border border-outline-variant px-1.5 py-0.5">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
+        </div>
       </div>
+      {/* One double rule, printed in from the centre */}
+      <div aria-hidden="true" className="rule-print border-t-[3px] border-double border-rule" />
     </header>
   );
 }

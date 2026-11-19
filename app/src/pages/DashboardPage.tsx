@@ -16,8 +16,8 @@ const container: Variants = { hidden: {}, visible: { transition: { staggerChildr
 const item: Variants = { hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } } };
 
 const SAMPLES = [
-  'In-laws named in a 498A FIR after a matrimonial dispute; not yet arrested; anticipatory bail?',
-  'Cheque for ₹4,50,000 returned for insufficient funds; notice served; drawer says it was a security cheque.',
+  ['Anticipatory bail · 498A', 'In-laws named in a 498A FIR after a matrimonial dispute; not yet arrested; anticipatory bail?'],
+  ['Cheque bounce · s.138', 'Cheque for ₹4,50,000 returned for insufficient funds; notice served; drawer says it was a security cheque.'],
 ];
 
 const TOOLS = [
@@ -27,12 +27,24 @@ const TOOLS = [
   { to: '/statutes', icon: BookOpen, title: 'Find a statute', blurb: 'Full text of the old and new codes.' },
 ];
 
-const CARD = 'rounded-2xl bg-surface-container-lowest ring-1 ring-black/[0.06] shadow-[0_1px_2px_rgba(40,28,8,0.04)]';
+/** A newspaper column head: Playfair title, optional link, heavy rule underneath. */
+function ColumnHead({ title, to, link }: { title: string; to?: string; link?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-2">
+      <h2 className="font-headline font-extrabold text-[22px] leading-tight">{title}</h2>
+      {to && link && (
+        <Link to={to} className="group inline-flex items-center gap-1.5 font-condensed text-[12px] font-semibold uppercase tracking-[0.1em] text-primary">
+          {link} <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 function StatusMark({ s }: { s: ResearchSession }) {
-  if (s.status === 'complete') return <span className="inline-flex items-center gap-1 text-[11.5px] text-tertiary"><CheckCircle2 size={12} /> {s.judgmentCount} precedent{s.judgmentCount === 1 ? '' : 's'}</span>;
-  if (s.status === 'error') return <span className="inline-flex items-center gap-1 text-[11.5px] text-danger"><CircleAlert size={12} /> Needs a retry</span>;
-  return <span className="inline-flex items-center gap-1 text-[11.5px] text-primary"><Loader2 size={12} className="animate-spin" /> Researching</span>;
+  if (s.status === 'complete') return <span className="inline-flex items-center gap-1 text-[12px] text-tertiary"><CheckCircle2 size={12} /> {s.judgmentCount} precedent{s.judgmentCount === 1 ? '' : 's'}</span>;
+  if (s.status === 'error') return <span className="inline-flex items-center gap-1 text-[12px] text-danger"><CircleAlert size={12} /> Needs a retry</span>;
+  return <span className="inline-flex items-center gap-1 text-[12px] text-primary"><Loader2 size={12} className="animate-spin" /> Researching</span>;
 }
 
 export function DashboardPage() {
@@ -55,18 +67,23 @@ export function DashboardPage() {
 
   return (
     <motion.div variants={container} initial="hidden" animate="visible" className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
+      {/* Lead: greeting headline, dateline below it */}
       <motion.header variants={item}>
-        <h1 className="font-headline font-black text-[32px] md:text-[42px] leading-[1.05]">
+        <h1 className="font-headline font-black text-[34px] md:text-[46px] leading-[1.02]">
           <span className="typeset-line"><span>{greeting}, {user?.firstName || 'counsel'}.</span></span>
         </h1>
+        <p className="mt-2 font-serif-body italic text-[16px] text-on-surface-variant">
+          Your research desk
+          {stats && <> · {stats.totalSessions} matter{stats.totalSessions === 1 ? '' : 's'} on file</>}
+        </p>
       </motion.header>
 
-      {/* Research box + archive note */}
-      <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 mt-7">
+      {/* Research form | note of the day, divided by a column rule */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-8 lg:gap-0 mt-7 [&>*]:min-w-0">
         <motion.form
           variants={item}
           onSubmit={startResearch}
-          className={cn(CARD, 'overflow-hidden transition-shadow focus-within:ring-2 focus-within:ring-primary/70 focus-within:shadow-[0_0_0_4px_rgba(0,56,168,0.08)]')}
+          className="lg:mr-8 self-start rounded-sm border-[1.5px] border-ink bg-surface-container-lowest transition-shadow focus-within:shadow-[4px_4px_0_var(--color-primary)]"
         >
           <textarea
             value={facts}
@@ -74,124 +91,127 @@ export function DashboardPage() {
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) startResearch(); }}
             rows={4}
             placeholder="Describe the matter as you would to a senior — who, what happened, which sections, what relief you need…"
-            className="block w-full resize-none bg-transparent px-5 pt-5 pb-2 font-serif-body text-[18px] leading-relaxed outline-none"
+            className="ruled-paper block w-full resize-none bg-transparent px-5 pt-4 pb-1 font-serif-body text-[18px] outline-none placeholder:italic"
             aria-label="Case facts"
           />
-          <div className="flex flex-wrap gap-1.5 px-5 pb-4">
-            {SAMPLES.map((s) => (
-              <button key={s} type="button" onClick={() => setFacts(s)} className="press rounded-full bg-surface-container px-3 py-1 text-[12.5px] text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors truncate max-w-full">
-                {s.slice(0, 46)}…
+          <div className="flex flex-wrap gap-1.5 px-5 pt-2 pb-4">
+            {SAMPLES.map(([label, text]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setFacts(text)}
+                className="rounded-sm border border-dashed border-outline-variant px-2.5 py-1.5 font-condensed text-[11.5px] font-semibold uppercase tracking-[0.08em] text-on-surface-variant transition-colors hover:border-solid hover:border-primary hover:bg-primary/[0.06] hover:text-primary"
+              >
+                {label}
               </button>
             ))}
           </div>
-          <div className="flex items-center justify-between gap-3 bg-surface-container-low/70 px-5 py-3">
-            <span className="text-[12.5px] text-outline">Ctrl + Enter to start</span>
-            <button type="submit" className="press inline-flex items-center gap-2 rounded-lg bg-primary px-4 h-10 text-[13.5px] font-semibold text-white shadow-[0_8px_18px_-10px_rgba(0,56,168,0.8)] hover:bg-primary-hover">
+          <div className="flex items-center justify-between gap-3 border-t border-dashed border-outline-variant px-5 py-3">
+            <span className="font-serif-body italic text-[14px] text-outline">Ctrl + Enter to start</span>
+            <button type="submit" className="letterpress inline-flex items-center gap-2 rounded-sm bg-primary px-4 h-10 font-condensed text-[12.5px] font-semibold uppercase tracking-[0.12em] text-white hover:bg-primary-hover">
               Find precedents <ArrowRight size={15} />
             </button>
           </div>
         </motion.form>
 
-        <motion.aside variants={item} className={cn(CARD, 'px-6 py-5')}>
-          <p className="font-headline font-black text-[34px] leading-none text-gold-ink">{note.year}</p>
-          <h2 className="font-serif-body italic font-bold text-[19px] leading-snug mt-2">{note.name}</h2>
-          <p className="text-[12px] text-outline mt-1">{note.citation}</p>
-          <p className="font-serif-body text-[15.5px] leading-relaxed text-on-surface-variant mt-3">{note.held}</p>
-          <Link to={`/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${note.name}, and how is it applied today?`)}`} className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary hover:gap-2.5 transition-all">
-            Ask JurisConsult about it <ArrowRight size={14} />
-          </Link>
+        <motion.aside variants={item} className="lg:border-l lg:border-outline-variant lg:pl-8">
+          <div className="clipping relative px-6 pt-6 pb-5">
+            <svg className="absolute -top-4 right-7 h-12 w-5" viewBox="0 0 22 54" fill="none" stroke="#8D8677" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M7 14V44a5 5 0 0 0 10 0V8a7 7 0 0 0-14 0v34" /></svg>
+            <p className="font-headline font-black text-[38px] leading-none text-gold-ink">{note.year}</p>
+            <h2 className="font-headline italic font-bold text-[20px] leading-snug mt-2">{note.name}</h2>
+            <p className="kicker text-[11px] text-outline mt-1.5">{note.citation}</p>
+            <p className="font-serif-body text-[15.5px] leading-relaxed text-on-surface-variant mt-3 border-t border-outline-variant pt-3">
+              <span className="kicker text-[11px] text-primary mr-2">Held</span>{note.held}
+            </p>
+            <Link to={`/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${note.name}, and how is it applied today?`)}`} className="group mt-4 inline-flex items-center gap-1.5 font-condensed text-[12px] font-semibold uppercase tracking-[0.1em] text-primary">
+              Ask JurisConsult about it <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+            </Link>
+          </div>
         </motion.aside>
       </div>
 
-      {/* Tools */}
-      <motion.section variants={item} className="mt-10">
-        <h2 className="font-headline font-extrabold text-[20px] mb-3">Tools</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Tools: index cards that lift like letterpress */}
+      <motion.section variants={item} className="mt-12">
+        <ColumnHead title="Tools" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
           {TOOLS.map(({ to, icon: Icon, title, blurb }) => (
             <Link
               key={to}
               to={to}
               onMouseEnter={() => prefetchRoute(to)}
-              className={cn(CARD, 'press group flex flex-col p-4 md:p-5 hover:-translate-y-1 hover:ring-primary/30 hover:shadow-[0_18px_36px_-22px_rgba(0,56,168,0.55)] transition-all duration-300')}
+              className="letterpress group flex flex-col rounded-sm border border-rule/70 bg-surface-container-lowest p-4 md:p-5 hover:border-ink"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/[0.08] text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                <Icon size={19} strokeWidth={1.8} />
-              </span>
-              <p className="font-headline font-extrabold text-[17px] mt-3 leading-snug">{title}</p>
-              <p className="text-[13.5px] leading-snug text-on-surface-variant mt-1 flex-1">{blurb}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary">
-                Open <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+              <Icon size={22} strokeWidth={1.5} className="text-on-surface transition-colors group-hover:text-primary" />
+              <p className="font-headline font-extrabold text-[18px] mt-3 leading-snug">{title}</p>
+              <p className="font-serif-body text-[14.5px] leading-snug text-on-surface-variant mt-1 flex-1">{blurb}</p>
+              <span className="mt-3 inline-flex items-center gap-1 font-condensed text-[12px] font-semibold uppercase tracking-[0.1em] text-primary">
+                Open <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
               </span>
             </Link>
           ))}
         </div>
       </motion.section>
 
-      {/* Numbers */}
-      <motion.section variants={item} className={cn(CARD, 'mt-5 grid grid-cols-2 md:grid-cols-4 gap-y-5 px-6 py-5')}>
+      {/* Numbers, divided by column rules */}
+      <motion.section variants={item} className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-y-5 bg-surface-container-low py-5 md:divide-x md:divide-outline-variant">
         {[
           ['Matters researched', stats?.totalSessions],
           ['Precedents found', stats?.totalJudgmentsRetrieved],
           ['Bookmarks', stats?.totalBookmarks],
           ['Sessions left', left],
         ].map(([label, value]) => (
-          <div key={String(label)}>
-            {isLoading ? <div className="h-9 w-16 skeleton-shimmer" /> : <p className="font-headline font-black text-[32px] leading-none">{value ?? '—'}</p>}
-            <p className="text-[13px] text-outline mt-1.5">{label}</p>
+          <div key={String(label)} className="px-6">
+            {isLoading ? <div className="h-9 w-16 skeleton-shimmer" /> : <p className="font-headline font-black text-[34px] leading-none">{value ?? '—'}</p>}
+            <p className="kicker text-[10.5px] text-outline mt-2">{label}</p>
           </div>
         ))}
       </motion.section>
 
-      {/* Recent matters + bookmarks */}
-      <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 mt-10">
-        <motion.section variants={item} className={cn(CARD, 'p-3 md:p-4')}>
-          <div className="flex items-baseline justify-between px-2 pt-1 pb-2">
-            <h2 className="font-headline font-extrabold text-[20px]">Recent matters</h2>
-            <Link to="/history" className="text-[13px] font-semibold text-primary hover:underline">All matters →</Link>
-          </div>
+      {/* Recent matters | bookmarks, divided by a column rule */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-10 lg:gap-0 mt-12 [&>*]:min-w-0">
+        <motion.section variants={item} className="lg:pr-8">
+          <ColumnHead title="Recent matters" to="/history" link="All matters" />
           {isLoading ? (
-            <div className="space-y-2 p-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 skeleton-shimmer rounded-lg" />)}</div>
+            <div className="space-y-2 pt-3">{[0, 1, 2].map((i) => <div key={i} className="h-14 skeleton-shimmer" />)}</div>
           ) : data?.recentSessions?.length ? (
-            <ul>
+            <ol>
               {data.recentSessions.slice(0, 6).map((s, i) => (
-                <motion.li key={s.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }}>
+                <motion.li key={s.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="border-b border-outline-variant last:border-b-0">
                   <Link
                     to={`/research/${s.id}`}
                     onMouseEnter={() => prefetchResearch(s.id)}
-                    className="group flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-container-low transition-colors"
+                    className="group flex items-center gap-4 py-3.5 transition-colors"
                   >
+                    <span className="w-8 shrink-0 font-headline font-black text-[24px] leading-none text-gold-ink/60 transition-colors group-hover:text-gold-ink">{String(i + 1).padStart(2, '0')}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-serif-body font-semibold text-[16px] text-on-surface group-hover:text-primary transition-colors">{s.title || 'Untitled matter'}</span>
-                      <span className="flex items-center gap-3 mt-0.5"><StatusMark s={s} /><span className="text-[11.5px] text-outline">{formatRelativeDate(s.createdAt)}</span></span>
+                      <span className="block truncate font-serif-body font-semibold text-[16.5px] text-on-surface transition-colors group-hover:text-primary">{s.title || 'Untitled matter'}</span>
+                      <span className="flex items-center gap-3 mt-0.5"><StatusMark s={s} /><span className="text-[12px] text-outline">{formatRelativeDate(s.createdAt)}</span></span>
                     </span>
-                    <ArrowRight size={16} className="text-outline-variant group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                    <ArrowRight size={16} className="text-outline-variant transition-all group-hover:translate-x-1 group-hover:text-primary" />
                   </Link>
                 </motion.li>
               ))}
-            </ul>
+            </ol>
           ) : (
-            <p className="px-3 py-8 text-center font-serif-body italic text-[16px] text-on-surface-variant">No matters yet. Describe your facts above to start the first one.</p>
+            <p className="py-8 text-center font-serif-body italic text-[16px] text-on-surface-variant">No matters yet. Describe your facts above to start the first one.</p>
           )}
         </motion.section>
 
-        <motion.section variants={item} className={cn(CARD, 'p-3 md:p-4')}>
-          <div className="flex items-baseline justify-between px-2 pt-1 pb-2">
-            <h2 className="font-headline font-extrabold text-[20px]">Bookmarked</h2>
-            <Link to="/bookmarks" className="text-[13px] font-semibold text-primary hover:underline">All →</Link>
-          </div>
+        <motion.section variants={item} className="lg:border-l lg:border-outline-variant lg:pl-8">
+          <ColumnHead title="Bookmarked" to="/bookmarks" link="All" />
           {data?.pinnedJudgments?.length ? (
             <ul>
               {data.pinnedJudgments.slice(0, 5).map((j) => (
-                <li key={j.id}>
-                  <a href={j.indianKanoonUrl} target="_blank" rel="noreferrer noopener" className="group block rounded-xl px-3 py-2.5 hover:bg-surface-container-low transition-colors">
-                    <span className="block font-serif-body italic font-semibold text-[15px] leading-snug group-hover:text-primary transition-colors">{formatCaseTitle(j.title)}</span>
-                    <span className="text-[11.5px] text-outline">{[j.court, j.decisionDate?.slice(0, 4)].filter(Boolean).join(' · ')}</span>
+                <li key={j.id} className="border-b border-outline-variant last:border-b-0">
+                  <a href={j.indianKanoonUrl} target="_blank" rel="noreferrer noopener" className="group block py-3">
+                    <span className="block font-headline italic font-bold text-[16px] leading-snug transition-colors group-hover:text-primary">{formatCaseTitle(j.title)}</span>
+                    <span className="kicker text-[10.5px] text-outline">{[j.court, j.decisionDate?.slice(0, 4)].filter(Boolean).join(' · ')}</span>
                   </a>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="px-3 py-8 text-center">
+            <div className={cn('py-8 text-center')}>
               <Bookmark size={20} className="mx-auto text-outline-variant" />
               <p className="font-serif-body italic text-[15px] text-on-surface-variant mt-2">Judgments you bookmark from a matter appear here.</p>
             </div>

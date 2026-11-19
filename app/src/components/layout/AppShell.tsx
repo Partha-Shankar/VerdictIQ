@@ -15,7 +15,7 @@ const FloatingCopilot = lazy(() =>
 );
 
 /**
- * Authenticated layout:  [Sidebar 248px | 68px collapsed]  [TopNav 60px + page]
+ * Authenticated layout:  [Masthead, full width]  over  [Sidebar 248px | 68px collapsed]  [page]
  * Mobile (<768px): no sidebar, bottom navigation instead.
  */
 const PAGE_TITLES: [RegExp, string][] = [
@@ -98,21 +98,23 @@ export function AppShell() {
   return (
     <MotionConfig reducedMotion="user">
       <RouteProgressBar />
-      <div className="flex h-screen overflow-hidden">
-        <aside
-          className={cn(
-            'hidden md:flex flex-shrink-0 flex-col h-full bg-sidebar border-r border-sidebar-border',
-            'transition-[width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]',
-            sidebarCollapsed ? 'w-[68px]' : 'w-[248px]',
-          )}
-          aria-label="Main navigation"
-        >
-          <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((p) => !p)} />
-        </aside>
+      {/* Like a front page: the masthead spans the full width; the index (sidebar) and the page sit beneath it. */}
+      <div className="flex h-screen flex-col overflow-hidden">
+        <TopNav sidebarCollapsed={sidebarCollapsed} />
 
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <TopNav sidebarCollapsed={sidebarCollapsed} />
-          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
+        <div className="flex flex-1 min-h-0">
+          <aside
+            className={cn(
+              'hidden md:flex flex-shrink-0 flex-col h-full bg-sidebar border-r border-sidebar-border',
+              'transition-[width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]',
+              sidebarCollapsed ? 'w-[68px]' : 'w-[248px]',
+            )}
+            aria-label="Main navigation"
+          >
+            <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((p) => !p)} />
+          </aside>
+
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">
             <AnimatedOutlet onSwap={handleSwap} fallback={<ContentFallback />} />
           </main>
         </div>

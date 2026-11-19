@@ -104,20 +104,21 @@ function PipelineTracker({ status, createdAt }: { status: ResearchStatus; create
   );
 }
 
-const BRIEF_CARD = 'rounded-xl bg-surface-container-lowest ring-1 ring-black/[0.06] px-4 py-3.5';
-const BRIEF_LABEL = 'text-[12.5px] font-semibold text-on-surface-variant mb-1.5';
+// The brief reads as three newspaper columns divided by column rules.
+const BRIEF_COL = 'py-3 md:py-1 md:px-6 md:first:pl-0 md:last:pr-0';
+const BRIEF_LABEL = 'kicker text-[11px] text-outline mb-2';
 
 function Brief({ session }: { session: ResearchSession }) {
   const [open, setOpen] = useState(false);
   const a = session.aiAnalysis;
   const provisions = [...(a?.relevantSections ?? []), ...(a?.relevantActs ?? [])];
   return (
-    <section className="grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
-      <div className={BRIEF_CARD}>
+    <section className="grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] border-t border-rule pt-4 divide-y divide-outline-variant md:divide-y-0 md:divide-x">
+      <div className={BRIEF_COL}>
         <p className={BRIEF_LABEL}>Facts</p>
         {session.caseFacts ? (
           <>
-            <p className={cn('font-serif-body text-[15px] leading-relaxed text-on-surface', !open && 'line-clamp-3')}>{session.caseFacts}</p>
+            <p className={cn('font-serif-body text-[15.5px] leading-relaxed text-on-surface', !open && 'line-clamp-3')}>{session.caseFacts}</p>
             {session.caseFacts.length > 220 && (
               <button onClick={() => setOpen(!open)} className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary">
                 {open ? 'Show less' : 'Read all'} <ChevronDown size={13} className={cn('transition-transform', open && 'rotate-180')} />
@@ -133,7 +134,7 @@ function Brief({ session }: { session: ResearchSession }) {
           </a>
         )}
       </div>
-      <div className={BRIEF_CARD}>
+      <div className={BRIEF_COL}>
         <p className={BRIEF_LABEL}>Issues</p>
         {a?.legalIssues?.length ? (
           <ol className="space-y-1">
@@ -148,11 +149,11 @@ function Brief({ session }: { session: ResearchSession }) {
           <p className="text-[13.5px] text-outline">{session.status === 'complete' || session.status === 'error' ? 'None extracted.' : 'Being read…'}</p>
         )}
       </div>
-      <div className={BRIEF_CARD}>
+      <div className={BRIEF_COL}>
         <p className={BRIEF_LABEL}>Law in play</p>
         <div className="flex flex-wrap gap-1.5">
           {provisions.length ? provisions.slice(0, 8).map((p) => (
-            <Link key={p} to={`/statutes?q=${encodeURIComponent(p)}`} className="rounded-full bg-surface-container px-2.5 py-0.5 text-[12px] text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">{p}</Link>
+            <Link key={p} to={`/statutes?q=${encodeURIComponent(p)}`} className="rounded-sm border border-outline-variant bg-surface-container-lowest px-2 py-0.5 text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors">{p}</Link>
           )) : <span className="text-[13.5px] text-outline">—</span>}
         </div>
         {a?.caseType && <p className="mt-2 text-[12.5px] text-on-surface-variant">Type: <span className="font-semibold text-on-surface">{a.caseType}</span></p>}
@@ -254,17 +255,21 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
       className="paper-card"
     >
-      <header className="px-6 pt-5 pb-4 border-b border-outline-variant">
+      <header className="px-6 pt-5 pb-4 border-b-2 border-ink">
         <div className="flex items-start justify-between gap-4">
-          <h2 className="font-headline font-extrabold italic text-[24px] leading-tight">{formatCaseTitle(j.title)}</h2>
-          <span className={cn('font-headline font-black text-[30px] leading-none shrink-0', scoreTone(j.similarityScore))} title="Composite similarity (0–100)">{Math.round(j.similarityScore)}</span>
+          <h2 className="ink-in font-headline font-extrabold italic text-[26px] leading-tight">{formatCaseTitle(j.title)}</h2>
+          <span className="shrink-0 text-right">
+            <span className={cn('block font-headline font-black text-[32px] leading-none', scoreTone(j.similarityScore))} title="Composite similarity (0–100)">{Math.round(j.similarityScore)}</span>
+            <span className="kicker text-[10px] text-outline">of 100</span>
+          </span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-on-surface-variant">
-          <span className="text-outline">{rank} of {total} · {j.source === 'case_index' ? 'VerdictIQ index' : 'Indian Kanoon'}</span>
+        {/* Dateline, below the headline */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-serif-body italic text-[14.5px] text-on-surface-variant">
           <span>{j.court}</span>
-          {j.decisionDate && <span>{formatDate(j.decisionDate)}</span>}
+          {j.decisionDate && <span>· {formatDate(j.decisionDate)}</span>}
+          <span className="not-italic kicker text-[10.5px] text-outline">{rank} of {total} · {j.source === 'case_index' ? 'VerdictIQ index' : 'Indian Kanoon'}</span>
           {j.citation && (
-            <button onClick={copyCitation} className="inline-flex items-center gap-1.5 font-mono text-[12px] text-on-surface hover:text-primary" title="Copy citation">
+            <button onClick={copyCitation} className="not-italic inline-flex items-center gap-1.5 font-mono text-[12px] text-on-surface hover:text-primary" title="Copy citation">
               {j.citation} <Copy size={12} />
             </button>
           )}
@@ -280,7 +285,7 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
         {j.aiSummary && (
           <section>
             <p className="kicker text-[12px] text-primary mb-1.5">What the Court decided</p>
-            <p className="font-serif-body text-[16.5px] leading-[1.7] text-on-surface">{j.aiSummary}</p>
+            <p className="dropcap font-serif-body text-[16.5px] leading-[1.7] text-on-surface">{j.aiSummary}</p>
           </section>
         )}
 
@@ -297,7 +302,7 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
             <div className="space-y-3">
               {shown.map((p) => (
                 <blockquote key={p.id ?? p.paragraphNumber} className="border-l-2 border-outline-variant pl-4">
-                  {p.relevanceNote && <p className="kicker text-[11.5px] text-outline mb-1">{p.relevanceNote}</p>}
+                  {p.relevanceNote && <p className="font-serif-body italic text-[13.5px] text-outline mb-1">{p.relevanceNote}</p>}
                   <p className="font-serif-body text-[15px] leading-relaxed text-on-surface/90 whitespace-pre-line">{p.text}</p>
                 </blockquote>
               ))}
@@ -323,7 +328,7 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
       <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-outline-variant bg-surface-container-lowest/95 backdrop-blur px-6 py-3">
         <button
           onClick={() => navigate(`/chat?sessionId=${sessionId}&precedentId=${j.id}`)}
-          className="press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-primary text-white text-[13px] font-semibold hover:bg-primary-hover"
+          className="letterpress inline-flex items-center gap-1.5 h-9 px-3.5 rounded-sm bg-primary text-white text-[13px] font-semibold hover:bg-primary-hover"
         >
           <Sparkles size={14} /> Ask JurisConsult about it
         </button>
@@ -431,8 +436,7 @@ export function ResearchDetailPage() {
   if (error || !session) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center">
-        <p className="kicker text-[12.5px] text-gold-ink">Not found</p>
-        <h1 className="font-headline font-black text-[32px] mt-2">This matter isn’t on the desk.</h1>
+        <h1 className="ink-in font-headline font-black text-[32px]">This matter isn’t on the desk.</h1>
         <p className="font-serif-body italic text-[16px] text-on-surface-variant mt-2">It may have been deleted, or it belongs to another account.</p>
         <Link to="/history" className="press mt-6 inline-flex items-center gap-2 h-10 px-4 rounded-md bg-primary text-white text-[13px] font-semibold"><ArrowLeft size={14} /> All matters</Link>
       </div>
@@ -450,17 +454,17 @@ export function ResearchDetailPage() {
             <Link to="/history" className="inline-flex items-center gap-1.5 hover:text-primary"><ArrowLeft size={13} /> All matters</Link>
             <span className="text-outline">· {formatRelativeDate(session.createdAt)}</span>
           </div>
-          <h1 className="font-headline font-black text-[24px] md:text-[30px] leading-[1.1] mt-2 line-clamp-2">{session.title}</h1>
+          <h1 className="ink-in font-headline font-black text-[26px] md:text-[34px] leading-[1.08] mt-2 line-clamp-2">{session.title}</h1>
         </div>
         {complete && (
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => navigate(`/chat?sessionId=${session.id}`)} className="press inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-rule/50 bg-surface-container-lowest text-[13px] font-semibold hover:bg-surface-container">
+            <button onClick={() => navigate(`/chat?sessionId=${session.id}`)} className="letterpress inline-flex items-center gap-1.5 h-10 px-3.5 rounded-sm border border-rule/70 bg-surface-container-lowest text-[13px] font-semibold">
               <Sparkles size={14} className="text-primary" /> Ask about this matter
             </button>
-            <button onClick={() => navigate(`/drafts?sessionId=${session.id}`)} className="press inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-rule/50 bg-surface-container-lowest text-[13px] font-semibold hover:bg-surface-container">
+            <button onClick={() => navigate(`/drafts?sessionId=${session.id}`)} className="letterpress inline-flex items-center gap-1.5 h-10 px-3.5 rounded-sm border border-rule/70 bg-surface-container-lowest text-[13px] font-semibold">
               <FileDown size={14} className="text-gold-ink" /> Draft
             </button>
-            <button onClick={() => setIsMemoOpen(true)} className="press inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-primary text-white text-[13px] font-semibold hover:bg-primary-hover shadow-[0_8px_18px_-10px_rgba(0,56,168,0.8)]">
+            <button onClick={() => setIsMemoOpen(true)} className="letterpress inline-flex items-center gap-1.5 h-10 px-4 rounded-sm bg-primary text-white text-[13px] font-semibold hover:bg-primary-hover">
               <FileText size={14} /> Written submissions
             </button>
           </div>
@@ -525,7 +529,7 @@ export function ResearchDetailPage() {
                     <p className="kicker text-[12px] text-outline">Ranked by relevance and measured similarity</p>
                     <p className="kicker text-[11.5px] text-outline hidden lg:block">↑ ↓ to move</p>
                   </div>
-                  <div className="paper-card overflow-hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto">
+                  <div className="paper-card overflow-hidden lg:max-h-[calc(100dvh-252px)] lg:overflow-y-auto">
                     {judgments.map((j, i) => (
                       <DocketRow key={j.id} j={j} rank={i + 1} active={i === selectedIdx} onSelect={() => select(i)} />
                     ))}

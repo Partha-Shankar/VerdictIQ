@@ -57,16 +57,19 @@ export function AgentEvidence({
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.05 }}
-                className="group flex items-center gap-2.5 border-b border-outline-variant py-1.5"
+                className="group flex items-center gap-2.5 border-b border-outline-variant py-2"
               >
-                <BadgeCheck size={14} className="text-tertiary shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="font-serif-body italic font-semibold text-on-surface">{formatCaseTitle(c.title)}</span>
                   <span className="text-[12px] text-outline ml-1.5">
                     {[c.court, c.date?.slice(0, 4)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                <span className="kicker text-[11.5px] text-outline hidden sm:inline">{c.read ? 'read' : 'found'}</span>
+                <span className="kicker text-[10.5px] text-outline hidden sm:inline">{c.read ? 'read' : 'found'}</span>
+                {/* Rubber stamp: this authority was retrieved by the agent's own tools */}
+                <span className="stamp stamp--green shrink-0" style={{ ['--stamp-rot' as string]: i % 2 ? '-3deg' : '-6deg', animationDelay: `${0.25 + i * 0.08}s` }} title="Retrieved by VerdictIQ's own tools">
+                  Verified
+                </span>
                 {onAskAbout && !compact && (
                   <button onClick={() => onAskAbout(c.title)} className="text-[12px] text-primary opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                     Ask about it

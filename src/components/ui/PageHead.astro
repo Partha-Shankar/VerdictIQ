@@ -13,7 +13,7 @@ const hasAside = Astro.slots.has('aside');
   <div class="wrap">
     <div class={hasAside ? 'page-head__grid' : ''}>
       <div>
-        <h1 class="headline h-xl reveal-on-scroll" set:html={title} />
+        <h1 class="headline h-xl ink-in" set:html={title} />
         {deck && <p class="deck reveal-on-scroll">{deck}</p>}
         <slot />
       </div>

@@ -39,24 +39,29 @@ const parts = [
   faqItems={faq}
 >
   <div class="wrap">
-    <!-- Hero -->
-    <section class="hero">
-      <div class="hero__copy">
-        <h1 class="headline hero__title typeset" aria-label="Describe the facts. Find the precedent. Check every citation.">
+    <!-- Lead story | sidebar -->
+    <section class="lead">
+      <article class="lead__story">
+        <h1 class="headline lead__title typeset" aria-label="Describe the facts. Find the precedent. Check every citation.">
           <span class="ln" aria-hidden="true"><span>Describe the facts.</span></span>
           <span class="ln" aria-hidden="true"><span>Find the <em>precedent.</em></span></span>
           <span class="ln" aria-hidden="true"><span>Check every citation.</span></span>
         </h1>
-        <p class="deck reveal-on-scroll">Write your matter in plain English. VerdictIQ finds the judgments that match, shows why — and never cites a case it did not find.</p>
+        <p class="deck reveal-on-scroll">Write your matter in plain English. VerdictIQ finds the Supreme Court judgments that match, shows you why — and never cites a case it did not find.</p>
+        <p class="byline reveal-on-scroll"><span>By the VerdictIQ desk</span><i></i><span>10,190 judgments</span><i></i><span>Free to use</span></p>
         <div class="reveal-on-scroll"><FactsForm /></div>
-      </div>
+        <div class="lead__body dropcap reveal-on-scroll">
+          <p>Every advocate knows the question that arrives with a new brief: <i>has the Supreme Court decided something like this before?</i> Keyword search answers a different one — which judgments happen to use the same words.</p>
+          <p>VerdictIQ reads each judgment by its parts and compares yours with them: your facts with its facts, your issues with its ratio. Every precedent arrives with measured scores and the passages behind them. If a case cannot be verified, it says so.</p>
+        </div>
+      </article>
 
-      <aside class="hero__fig reveal-on-scroll" aria-label="Example result">
-        <div class="clip">
+      <aside class="lead__side">
+        <figure class="clip reveal-on-scroll" aria-label="Example result">
           <svg class="clip__pin" viewBox="0 0 22 54" fill="none" stroke="#8D8677" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 14V44a5 5 0 0 0 10 0V8a7 7 0 0 0-14 0v34" /></svg>
           <p class="matter">“In-laws named in a 498A FIR after a matrimonial dispute. Not yet arrested. Can they seek anticipatory bail?”</p>
           <div class="case">
-            <div class="case__score">92</div>
+            <span class="case__score">92</span>
             <div>
               <h4>Sushila Aggarwal v. State (NCT of Delhi)</h4>
               <div class="cit">(2020) 5 SCC 1 · Constitution Bench</div>
@@ -64,7 +69,7 @@ const parts = [
             </div>
           </div>
           <div class="case">
-            <div class="case__score">88</div>
+            <span class="case__score">88</span>
             <div>
               <h4>Arnesh Kumar v. State of Bihar</h4>
               <div class="cit">(2014) 8 SCC 273</div>
@@ -78,11 +83,24 @@ const parts = [
             <div><span>Stage</span><i style="--d:.4s;--w:.7"></i></div>
             <div><span>Relief</span><i style="--d:.5s;--w:.85"></i></div>
           </div>
-          <p class="cap">Illustration. Run a real matter for measured scores.</p>
-        </div>
+          <span class="stamp" aria-hidden="true">Verified</span>
+          <figcaption class="cap">Illustration. Run your own matter for measured scores.</figcaption>
+        </figure>
+
+        <section class="reveal-on-scroll" aria-label="Fresh from the Court">
+          <div class="col-head">
+            <h2>Fresh from <em>the Court</em></h2>
+            <a class="arrow-link" href="/judgments/upcoming">Watch <span>→</span></a>
+          </div>
+          <LatestFeed limit={4} compact />
+        </section>
       </aside>
     </section>
+  </div>
 
+  <div class="fold" aria-hidden="true"></div>
+
+  <div class="wrap">
     <!-- Numbers -->
     <section class="numbers reveal-stagger" aria-label="By the numbers">
       <div><strong>10,190</strong><span>Supreme Court judgments</span></div>
@@ -95,56 +113,48 @@ const parts = [
 
     <!-- Tools -->
     <section class="section">
-      <div class="sec-intro reveal-on-scroll">
-        <h2 class="headline h-lg">Six tools. <em>One rule.</em></h2>
-        <p class="lede">Everything comes with the source it rests on.</p>
-      </div>
+      <header class="sec-head reveal-on-scroll">
+        <h2>Six tools. <em>One rule.</em></h2>
+        <div class="orn" aria-hidden="true"><i></i></div>
+        <p>Everything comes with the source it rests on.</p>
+      </header>
       <div class="feats reveal-stagger">
         {tools.map((t) => (
           <a class="feat" href={t.href}>
             <span class="feat__icon"><svg viewBox="0 0 44 44" aria-hidden="true" set:html={t.icon} /></span>
             <h3 set:html={t.title} />
             <p>{t.text}</p>
-            <span class="feat__more">Learn more <span>→</span></span>
+            <span class="feat__more">Read more <span>→</span></span>
           </a>
         ))}
       </div>
     </section>
 
-    <!-- How it reads -->
-    <section class="section reads">
-      <div class="sec-intro reveal-on-scroll">
-        <h2 class="headline h-lg">Every judgment, <em>taken apart.</em></h2>
-        <p class="lede">A judgment is not one block of text. VerdictIQ reads it the way a lawyer does — part by part.</p>
-      </div>
-      <div class="parts reveal-stagger">
-        {parts.map(([name, text, tone]) => (
-          <div class={`part part--${tone}`}><span class="part__name">{name}</span><p>{text}</p></div>
-        ))}
-      </div>
-      <a class="arrow-link reveal-on-scroll" href="/research-lab" style="margin-top:22px">Read the method <span>→</span></a>
-    </section>
-
-    <!-- Archive + fresh -->
-    <section class="section duo">
-      <div class="panel reveal-on-scroll">
-        <div class="panel__head">
-          <h2 class="headline h-md">Judgments that <em>changed India</em></h2>
+    <!-- Archive | how it reads -->
+    <section class="split" style="padding-bottom:8px">
+      <div class="reveal-on-scroll">
+        <div class="col-head">
+          <h2>Judgments that <em>changed India</em></h2>
           <a class="arrow-link" href="/judgments">All {ICONIC.length} <span>→</span></a>
         </div>
         {featured.map((c) => (
           <a class="teaser" href={`/judgments#${c.slug}`}>
             <span class="yr">{c.year}</span>
-            <span><h4>{c.name}</h4><p>{c.held}</p></span>
+            <span><h4>{c.name}</h4><p><b>Held</b>{c.held}</p></span>
           </a>
         ))}
       </div>
-      <div class="panel reveal-on-scroll">
-        <div class="panel__head">
-          <h2 class="headline h-md">Fresh from <em>the Court</em></h2>
-          <a class="arrow-link" href="/judgments/upcoming">Judgment watch <span>→</span></a>
+      <div class="reveal-on-scroll">
+        <div class="col-head">
+          <h2>Every judgment, <em>taken apart</em></h2>
+          <a class="arrow-link" href="/research-lab">Method <span>→</span></a>
         </div>
-        <LatestFeed limit={4} compact />
+        <p class="dropcap" style="margin-top:16px;font-size:17.5px;line-height:1.6">A judgment is not one block of text. VerdictIQ reads it the way a lawyer does — part by part — so your facts are weighed against the Court’s facts, and your questions against what it actually held.</p>
+        <div class="parts">
+          {parts.map(([name, text, tone]) => (
+            <div class={`part part--${tone}`}><span class="part__name">{name}</span><p>{text}</p></div>
+          ))}
+        </div>
       </div>
     </section>
 
@@ -153,27 +163,28 @@ const parts = [
       <blockquote>A legal tool must never invent. When we cannot verify something, we say so.</blockquote>
     </section>
 
-    <!-- FAQ -->
-    <section class="section">
-      <div class="sec-intro reveal-on-scroll">
-        <h2 class="headline h-lg">Questions, <em>answered.</em></h2>
-      </div>
-      <div class="faq reveal-stagger">
+    <!-- The readers' desk -->
+    <section style="padding-bottom:56px">
+      <header class="sec-head reveal-on-scroll">
+        <h2>The readers’ <em>desk</em></h2>
+        <div class="orn" aria-hidden="true"><i></i></div>
+      </header>
+      <div class="desk reveal-stagger">
         {faq.map((f) => (
-          <details class="faq__item"><summary>{f.question}</summary><p>{f.answer}</p></details>
+          <div class="qa"><h4>{f.question}</h4><p>{f.answer}</p></div>
         ))}
       </div>
     </section>
 
-    <!-- CTA -->
-    <section class="cta reveal-on-scroll" aria-label="Try VerdictIQ">
+    <!-- Public notice -->
+    <section class="notice reveal-on-scroll" aria-label="Try VerdictIQ">
       <div>
-        <h2 class="headline h-lg">Try it on your own matter.</h2>
-        <p>Use the shared demo account — <code class="inline">demo@verdictiq.app</code>, password on the sign-in page — or create your own. Keep real client details out of the shared one.</p>
+        <h2 class="headline h-lg">The demo account <em>is open.</em></h2>
+        <p>Sign in with <code class="inline">demo@verdictiq.app</code> — the password is printed on the sign-in page. It is shared, so keep real client details out of it, or create your own free account.</p>
       </div>
-      <div class="cta__acts">
-        <a class="btn btn--light" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
-        <a class="btn btn--ghost-light" href={APP_REGISTER_URL}>Create a free account</a>
+      <div>
+        <a class="btn btn--primary btn--block" href={APP_LOGIN_URL}>Open the app <span class="arr">→</span></a>
+        <a class="btn btn--block" href={APP_REGISTER_URL}>Create a free account <span class="arr">→</span></a>
       </div>
     </section>
   </div>
