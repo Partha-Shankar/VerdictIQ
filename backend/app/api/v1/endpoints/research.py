@@ -32,6 +32,7 @@ from app.schemas.session import (
 from app.services.storage import get_pdf_parser_service, get_storage_service
 from app.services.storage.pdf_parser import PdfParserService
 from app.services.storage.r2_storage import StorageService
+from app.services.demo_account import is_demo_user, research_allowance
 from app.services import research_pipeline
 
 logger = get_logger(__name__)
@@ -50,9 +51,13 @@ async def create_text_research(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Create a research session using raw case facts text input."""
-    limit = settings.plan_credits(current_user.plan)
+    limit = research_allowance(current_user)
     if current_user.credits_used >= limit:
-        msg = f"Research session limit reached: this account may create {limit} sessions."
+        msg = (
+            f"The shared demo account has used today's {limit} research sessions. Please try again tomorrow, or create your own free account."
+            if is_demo_user(current_user)
+            else f"Research session limit reached: this account may create {limit} sessions."
+        )
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail=msg,
@@ -90,9 +95,13 @@ async def create_pdf_research(
     storage_service: StorageService = Depends(get_storage_service),
 ) -> dict[str, str]:
     """Create a research session by uploading a PDF petition file."""
-    limit = settings.plan_credits(current_user.plan)
+    limit = research_allowance(current_user)
     if current_user.credits_used >= limit:
-        msg = f"Research session limit reached: this account may create {limit} sessions."
+        msg = (
+            f"The shared demo account has used today's {limit} research sessions. Please try again tomorrow, or create your own free account."
+            if is_demo_user(current_user)
+            else f"Research session limit reached: this account may create {limit} sessions."
+        )
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail=msg,

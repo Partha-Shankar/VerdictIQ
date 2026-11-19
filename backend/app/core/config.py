@@ -201,6 +201,12 @@ class Settings(BaseSettings):
     plan_max_credits: int = 800
     plan_enterprise_credits: int = 9999
 
+    # ── Shared public demo account (credentials are shown on the sign-in page) ── #
+    demo_account_enabled: bool = True
+    demo_account_email: str = "demo@verdictiq.app"
+    demo_account_password: str = "VerdictIQ-Demo-2026"
+    demo_daily_research_limit: int = 30
+
     # ── Computed properties ───────────────────────────────── #
     @property
     def is_development(self) -> bool:

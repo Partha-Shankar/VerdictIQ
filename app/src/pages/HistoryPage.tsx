@@ -8,6 +8,7 @@ import { formatRelativeDate, formatDateGroup } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import type { ResearchSession } from '@/types';
 import type { HistoryGroup } from '@/types';
+import { prefetchResearch } from '@/router/routeModules';
 
 function HistorySkeleton() {
   return (
@@ -38,6 +39,8 @@ function SessionRow({ session, onClick }: { session: ResearchSession; onClick: (
       whileHover={{ x: 2 }}
       transition={{ duration: 0.1 }}
       onClick={onClick}
+      onMouseEnter={() => prefetchResearch(session.id)}
+      onFocus={() => prefetchResearch(session.id)}
       className="w-full card-surface card-surface-hover p-4 rounded-xl flex items-center gap-4 text-left group"
     >
       <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">

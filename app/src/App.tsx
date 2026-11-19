@@ -1,14 +1,24 @@
 import { BrowserRouter } from 'react-router-dom';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/lib/auth/authContext';
-import { queryClient } from '@/lib/query/queryClient';
+import { CACHE_BUSTER, CACHE_MAX_AGE_MS, queryClient, queryPersister, shouldPersistQuery } from '@/lib/query/queryClient';
+import { useServiceWorkerUpdates } from '@/lib/pwa/useServiceWorkerUpdates';
 import { AppRouter } from '@/router';
 
 export function App() {
+  useServiceWorkerUpdates();
   return (
     <BrowserRouter>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: CACHE_MAX_AGE_MS,
+          buster: CACHE_BUSTER,
+          dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+        }}
+      >
         <AuthProvider>
           <AppRouter />
           <Toaster
@@ -24,7 +34,7 @@ export function App() {
             }}
           />
         </AuthProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </BrowserRouter>
   );
 }

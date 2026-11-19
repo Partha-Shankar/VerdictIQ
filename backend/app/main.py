@@ -93,6 +93,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as exc:
         logger.warning("Could not reconcile interrupted sessions", error=str(exc))
 
+    # Public demo account used by "Use demo account" on the sign-in page.
+    try:
+        from app.services.demo_account import ensure_demo_account
+
+        await ensure_demo_account()
+    except Exception as exc:
+        logger.warning("Could not ensure the demo account", error=str(exc))
+
     yield  # Application runs here
 
     logger.info("VerdictIQ backend shutting down")

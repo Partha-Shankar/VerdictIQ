@@ -17,6 +17,7 @@ from app.models.session import ResearchSession
 from app.models.user import User
 from app.services.legal_intel_service import legal_intel_service
 from app.services.statutes.statute_service import StatuteService
+from app.core.http_cache import public_cache
 
 router = APIRouter(prefix="/chat", tags=["JurisConsult AI"])
 
@@ -104,6 +105,7 @@ async def get_statute_provision(
 
 @router.get(
     "/starters",
+    dependencies=[Depends(public_cache(max_age=86400))],
     summary="Get curated legal prompt starters for JurisConsult AI",
 )
 async def get_chat_prompt_starters() -> dict[str, Any]:

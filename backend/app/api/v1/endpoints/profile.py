@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +15,7 @@ from app.api.v1.deps import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import PracticeArea, User
+from app.services.demo_account import is_demo_user, research_allowance
 from app.schemas.auth import UserSchema
 
 router = APIRouter(prefix="/profile", tags=["Profile"])
@@ -53,6 +54,11 @@ async def update_profile(
     db: AsyncSession = Depends(get_db),
 ) -> UserSchema:
     """Update profile information for current advocate."""
+    if is_demo_user(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The shared demo account's profile can't be changed. Create your own free account to personalise it.",
+        )
     if payload.firstName is not None:
         current_user.first_name = payload.firstName
     if payload.lastName is not None:
@@ -84,7 +90,7 @@ async def get_credits_usage(
     One research session uses one credit. Nothing resets `credits_used`
     automatically, so `creditsResetAt` is null unless a reset date is stored.
     """
-    limit = settings.plan_credits(current_user.plan)
+    limit = research_allowance(current_user)
     remaining = max(0, limit - current_user.credits_used)
 
     return {

@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth/useAuth';
 import { formatRelativeDate, formatSimilarityScore, PLAN_LABELS, PLAN_COLORS } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import type { ResearchSession } from '@/types';
+import { prefetchResearch } from '@/router/routeModules';
 
 // ── Skeleton components ───────────────────────────────────── //
 function StatCardSkeleton() {
@@ -73,6 +74,8 @@ function RecentSessionCard({ session, onClick }: { session: ResearchSession; onC
       whileHover={{ y: -1 }}
       transition={{ duration: 0.15 }}
       onClick={onClick}
+      onMouseEnter={() => prefetchResearch(session.id)}
+      onFocus={() => prefetchResearch(session.id)}
       className="card-surface card-surface-hover p-4 rounded-xl text-left w-full group"
     >
       <div className="flex items-start justify-between gap-2 mb-2">

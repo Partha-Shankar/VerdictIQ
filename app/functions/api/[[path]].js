@@ -26,7 +26,7 @@ function isWakeResponse(res) {
   return !type.includes('application/json');
 }
 
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, waitUntil }) {
   const backend = (env.BACKEND_URL || '').replace(/\/$/, '');
   if (!backend) {
     return new Response(JSON.stringify({ message: 'BACKEND_URL is not configured for this deployment' }), {
@@ -45,6 +45,16 @@ export async function onRequest({ request, env }) {
   const clientIp = request.headers.get('cf-connecting-ip');
   if (clientIp) headers.set('x-forwarded-for', clientIp);
 
+  // Edge cache for reference data the API itself marks `public` (statutes, mappings, starters):
+  // identical for every user, so a hit is served from the nearest Cloudflare location without
+  // touching (or waking) the backend. Nothing else is ever cached here.
+  const edgeCache = typeof caches !== 'undefined' ? caches.default : undefined;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  if (request.method === 'GET' && edgeCache) {
+    const hit = await edgeCache.match(cacheKey).catch(() => undefined);
+    if (hit) return hit;
+  }
+
   // Buffer the body once so a request can be replayed while the backend wakes up.
   const hasBody = !['GET', 'HEAD'].includes(request.method);
   const body = hasBody ? await request.arrayBuffer() : undefined;
@@ -54,8 +64,21 @@ export async function onRequest({ request, env }) {
   for (;;) {
     const res = await fetch(target, { method: request.method, headers, body, redirect: 'manual' });
     // Streams (SSE progress, PDF downloads) and every app response pass straight through.
-    if (!isWakeResponse(res) || Date.now() - started + delay > WAKE_BUDGET_MS) return res;
+    if (!isWakeResponse(res) || Date.now() - started + delay > WAKE_BUDGET_MS) {
+      if (request.method === 'GET' && edgeCache && isPublicCacheable(res)) {
+        const copy = res.clone();
+        const store = edgeCache.put(cacheKey, copy).catch(() => undefined);
+        if (waitUntil) waitUntil(store);
+      }
+      return res;
+    }
     await sleep(delay);
     delay = Math.min(delay * 1.6, 8000);
   }
+}
+
+function isPublicCacheable(res) {
+  if (res.status !== 200 || res.headers.has('set-cookie')) return false;
+  const cc = (res.headers.get('cache-control') || '').toLowerCase();
+  return /\bpublic\b/.test(cc) && /s-maxage=\d+/.test(cc) && !/no-store|private/.test(cc);
 }

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.deps import get_current_user
-from app.core.config import settings
+from app.services.demo_account import research_allowance
 from app.db.session import get_db
 from app.models.bookmark import Bookmark
 from app.models.session import ResearchSession
@@ -67,7 +67,7 @@ async def get_dashboard_summary(
     recent_sessions = res_recent.scalars().all()
 
     # The allowance research creation actually enforces (not reset monthly).
-    monthly_limit = settings.plan_credits(current_user.plan)
+    monthly_limit = research_allowance(current_user)
 
     recent_sessions_data = [s.to_dict() for s in recent_sessions]
 

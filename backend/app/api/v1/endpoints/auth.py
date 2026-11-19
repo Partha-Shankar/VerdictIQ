@@ -29,6 +29,7 @@ from app.core.security import (
 )
 from app.db.session import get_db
 from app.models.user import User
+from app.services.demo_account import is_demo_user
 from app.schemas.auth import (
     AuthResponse,
     ChangePasswordRequest,
@@ -57,6 +58,7 @@ def _build_user_schema(user: User) -> UserSchema:
         avatarUrl=user.avatar_url,
         createdAt=user.created_at.isoformat(),
         emailVerified=user.email_verified,
+        isDemo=is_demo_user(user),
     )
 
 
@@ -214,6 +216,11 @@ async def change_password(
     Refresh tokens are stateless JWTs, so other signed-in browsers stay signed in
     until their refresh token expires.
     """
+    if is_demo_user(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The shared demo account's password can't be changed.",
+        )
     # 400, not 401: a 401 would make the frontend try a token refresh and retry.
     if not verify_password(body.currentPassword, current_user.password_hash):
         raise HTTPException(

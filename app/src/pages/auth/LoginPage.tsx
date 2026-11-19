@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Scale, Shield, Zap, BookOpen } from 'lucide-react';
+import { Eye, EyeOff, Scale, Shield, Zap, BookOpen, Sparkles, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/useAuth';
 import { loginSchema, type LoginFormValues } from '@/lib/utils/schemas';
@@ -14,6 +14,7 @@ import { useReturnTo } from '@/components/auth/GuestOnly';
 import { PORTAL_URL } from '@/lib/portal';
 import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
 import { isServerWakingError, SERVER_WAKING_MESSAGE } from '@/lib/utils/apiError';
+import { DEMO_ACCOUNT } from '@/lib/demo';
 
 const features = [
   { icon: Zap,      text: 'AI research in minutes, not hours' },
@@ -36,10 +37,22 @@ export function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
+    setValue,
+    setFocus,
+    clearErrors,
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
   });
   const slowSubmit = useSlowFlag(isSubmitting);
+  const [demoFilled, setDemoFilled] = useState(false);
+
+  const fillDemoAccount = () => {
+    clearErrors();
+    setValue('email', DEMO_ACCOUNT.email, { shouldValidate: true, shouldDirty: true });
+    setValue('password', DEMO_ACCOUNT.password, { shouldValidate: true, shouldDirty: true });
+    setDemoFilled(true);
+    setFocus('password');
+  };
 
   const onSubmit = async (values: LoginFormValues) => {
     try {
@@ -240,6 +253,46 @@ export function LoginPage() {
               </p>
             )}
           </form>
+
+          {DEMO_ACCOUNT.enabled && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-6 rounded-2xl border border-primary/20 bg-primary/[0.04] p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-on-surface">
+                    <Sparkles size={14} className="text-primary" /> Try the demo account
+                  </p>
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                    <dt className="text-on-surface-variant">Email</dt>
+                    <dd className="font-mono text-on-surface truncate select-all">{DEMO_ACCOUNT.email}</dd>
+                    <dt className="text-on-surface-variant">Password</dt>
+                    <dd className="font-mono text-on-surface select-all">{DEMO_ACCOUNT.password}</dd>
+                  </dl>
+                </div>
+                <motion.button
+                  type="button"
+                  onClick={fillDemoAccount}
+                  whileTap={{ scale: 0.96 }}
+                  className={cn(
+                    'shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors',
+                    demoFilled
+                      ? 'bg-success/10 text-success border border-success/30'
+                      : 'bg-surface border border-primary/30 text-primary hover:bg-primary/10'
+                  )}
+                >
+                  {demoFilled ? <><Check size={13} /> Filled</> : 'Use demo account'}
+                </motion.button>
+              </div>
+              <p className="mt-2.5 text-[11px] leading-relaxed text-on-surface-variant">
+                Shared by every visitor: don’t enter real client information. {DEMO_ACCOUNT.dailyResearchLimit} research
+                sessions a day; its password and profile can’t be changed.
+              </p>
+            </motion.div>
+          )}
 
           <p className="mt-6 text-center text-sm text-on-surface-variant">
             New to VerdictIQ?{' '}

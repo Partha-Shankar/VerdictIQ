@@ -17,6 +17,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { prefetchRoute } from '@/router/routeModules';
 import { Logo } from '@/components/shared/Logo';
 import { useAuth } from '@/lib/auth/useAuth';
 import { useQuery } from '@tanstack/react-query';
@@ -97,6 +98,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         <div className="px-3 mb-4">
           <NavLink
             to="/research/new"
+            onMouseEnter={() => prefetchRoute('/research/new')}
             className="flex items-center justify-center gap-2 w-full h-9 rounded-xl
               bg-primary text-white text-sm font-semibold
               hover:bg-primary-hover active:scale-[0.97]
@@ -127,19 +129,24 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <NavLink
             key={to}
             to={to}
+            onMouseEnter={() => prefetchRoute(to)}
+            onFocus={() => prefetchRoute(to)}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
+                'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
                 'transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 collapsed ? 'justify-center px-2' : '',
                 isActive
-                  ? 'bg-primary/10 text-primary font-semibold'
+                  ? 'text-primary font-semibold'
                   : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
               )
             }
             aria-label={collapsed ? label : undefined}
           >
-            <Icon size={18} className="flex-shrink-0" />
+            {({ isActive }) => (
+              <>
+                {isActive && <ActiveNavHighlight />}
+                <Icon size={18} className="relative flex-shrink-0" />
             <AnimatePresence>
               {!collapsed && (
                 <motion.span
@@ -147,12 +154,14 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                   animate={{ opacity: 1, width: 'auto' }}
                   exit={{ opacity: 0, width: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="overflow-hidden whitespace-nowrap"
+                  className="relative overflow-hidden whitespace-nowrap"
                 >
                   {label}
                 </motion.span>
               )}
             </AnimatePresence>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -195,20 +204,27 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <NavLink
             key={to}
             to={to}
+            onMouseEnter={() => prefetchRoute(to)}
+            onFocus={() => prefetchRoute(to)}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
+                'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
                 'transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 collapsed ? 'justify-center px-2' : '',
                 isActive
-                  ? 'bg-primary/10 text-primary font-semibold'
+                  ? 'text-primary font-semibold'
                   : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
               )
             }
             aria-label={collapsed ? label : undefined}
           >
-            <Icon size={18} className="flex-shrink-0" />
-            {!collapsed && <span>{label}</span>}
+            {({ isActive }) => (
+              <>
+                {isActive && <ActiveNavHighlight />}
+                <Icon size={18} className="relative flex-shrink-0" />
+                {!collapsed && <span className="relative">{label}</span>}
+              </>
+            )}
           </NavLink>
         ))}
 
@@ -231,5 +247,17 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         </div>
       </nav>
     </div>
+  );
+}
+
+/** The active-page highlight. One shared layoutId, so it glides from item to item on navigation. */
+function ActiveNavHighlight() {
+  return (
+    <motion.span
+      layoutId="sidebar-active-highlight"
+      className="absolute inset-0 rounded-xl bg-primary/10 ring-1 ring-primary/15"
+      transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
+      aria-hidden="true"
+    />
   );
 }

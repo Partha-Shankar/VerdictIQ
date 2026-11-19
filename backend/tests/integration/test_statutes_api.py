@@ -157,3 +157,13 @@ async def test_search_puts_exact_reference_first(
     assert response.status_code == 200
     first = response.json()["results"][0]
     assert (first["act_id"], first["number"]) == (act_id, number)
+
+
+@pytest.mark.asyncio
+async def test_statute_reads_are_publicly_cacheable_but_errors_are_not(client: AsyncClient, db_session: AsyncSession) -> None:
+    await seed_statutes(db_session)
+    ok = await client.get("/api/statutes/constitution/21")
+    assert "public" in ok.headers.get("cache-control", "")
+    missing = await client.get("/api/statutes/constitution/9999")
+    assert missing.status_code == 404
+    assert "public" not in missing.headers.get("cache-control", "")

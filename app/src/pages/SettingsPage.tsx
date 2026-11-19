@@ -55,8 +55,17 @@ function Field({ label, error, children, htmlFor }: { label: string; error?: str
   );
 }
 
+function DemoReadOnlyNote({ what }: { what: string }) {
+  return (
+    <div className="mx-5 mt-4 rounded-xl border border-primary/20 bg-primary/[0.05] px-3.5 py-2.5 text-xs text-on-surface-variant">
+      You’re using the shared demo account, so its {what} can’t be changed. Create your own free account to personalise VerdictIQ.
+    </div>
+  );
+}
+
 function AccountPanel() {
   const { user, updateUser } = useAuth();
+  const readOnly = !!user?.isDemo;
   const {
     register,
     handleSubmit,
@@ -100,7 +109,8 @@ function AccountPanel() {
         <h2 className="text-sm font-semibold text-on-surface">Account</h2>
         <p className="text-xs text-on-surface-variant mt-0.5">Your name and practice details appear on generated drafts and memos.</p>
       </div>
-      <div className="p-5 space-y-4">
+      {readOnly && <DemoReadOnlyNote what="profile" />}
+      <fieldset disabled={readOnly} className="p-5 space-y-4 disabled:opacity-70">
         <Field label="Email address" htmlFor="email">
           <input id="email" value={user?.email ?? ''} disabled className={fieldClass} />
         </Field>
@@ -122,19 +132,19 @@ function AccountPanel() {
             ))}
           </select>
         </Field>
-      </div>
+      </fieldset>
       <div className="px-5 py-4 border-t border-outline-variant flex items-center justify-end gap-3">
         <button
           type="button"
           onClick={() => reset()}
-          disabled={!isDirty || isSubmitting}
+          disabled={readOnly || !isDirty || isSubmitting}
           className="px-4 py-2 rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container disabled:opacity-40"
         >
           Discard changes
         </button>
         <button
           type="submit"
-          disabled={!isDirty || isSubmitting}
+          disabled={readOnly || !isDirty || isSubmitting}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover disabled:opacity-40"
         >
           {isSubmitting && <Loader2 size={14} className="animate-spin" />}
@@ -146,7 +156,8 @@ function AccountPanel() {
 }
 
 function SecurityPanel() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const readOnly = !!user?.isDemo;
   const {
     register,
     handleSubmit,
@@ -171,7 +182,8 @@ function SecurityPanel() {
           <h2 className="text-sm font-semibold text-on-surface">Change password</h2>
           <p className="text-xs text-on-surface-variant mt-0.5">At least 8 characters, with an uppercase letter and a number.</p>
         </div>
-        <div className="p-5 space-y-4">
+        {readOnly && <DemoReadOnlyNote what="password" />}
+        <fieldset disabled={readOnly} className="p-5 space-y-4 disabled:opacity-70">
           <Field label="Current password" htmlFor="currentPassword" error={errors.currentPassword?.message}>
             <input id="currentPassword" type="password" autoComplete="current-password" {...register('currentPassword')} className={fieldClass} />
           </Field>
@@ -181,11 +193,11 @@ function SecurityPanel() {
           <Field label="Confirm new password" htmlFor="confirmPassword" error={errors.confirmPassword?.message}>
             <input id="confirmPassword" type="password" autoComplete="new-password" {...register('confirmPassword')} className={fieldClass} />
           </Field>
-        </div>
+        </fieldset>
         <div className="px-5 py-4 border-t border-outline-variant flex justify-end">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={readOnly || isSubmitting}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover disabled:opacity-40"
           >
             {isSubmitting && <Loader2 size={14} className="animate-spin" />}

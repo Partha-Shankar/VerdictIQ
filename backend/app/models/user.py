@@ -98,7 +98,14 @@ class User(UUIDMixin, TimestampMixin, Base):
             "creditsResetAt": self.credits_reset_at,
             "createdAt": self.created_at.isoformat() if self.created_at else "",
             "emailVerified": self.email_verified,
+            "isDemo": _is_demo_email(self.email),
         }
 
     def __repr__(self) -> str:
         return f"<User id={self.id} email={self.email}>"
+
+
+def _is_demo_email(email: str | None) -> bool:
+    from app.services.demo_account import is_demo_email
+
+    return is_demo_email(email)

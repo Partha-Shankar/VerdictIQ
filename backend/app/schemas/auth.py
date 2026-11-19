@@ -47,6 +47,7 @@ class UserSchema(BaseModel):
     avatarUrl: str | None
     createdAt: str          # ISO 8601 string
     emailVerified: bool
+    isDemo: bool = False    # the shared public demo account (read-only profile/password)
 
     model_config = {"from_attributes": True}
 

@@ -14,6 +14,8 @@ export interface User {
   avatarUrl: string | null;
   createdAt: string;
   emailVerified: boolean;
+  /** The shared public demo account (profile and password are read-only). */
+  isDemo?: boolean;
 }
 
 export type PracticeArea =

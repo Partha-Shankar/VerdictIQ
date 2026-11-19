@@ -11,6 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.http_cache import public_cache
 from app.db.session import get_db
 from app.schemas.statute import MapSectionEndpointResponse, StatuteSearchResponse, StatutoryProvisionItem
 from app.services.statutes.statute_service import StatuteService
@@ -20,6 +21,7 @@ router = APIRouter(prefix="/statutes", tags=["Statutes"])
 
 @router.get(
     "/search",
+    dependencies=[Depends(public_cache())],
     response_model=StatuteSearchResponse,
     status_code=status.HTTP_200_OK,
     summary="Search provisions by heading or text",
@@ -36,6 +38,7 @@ async def search_statutes(
 
 @router.get(
     "/map",
+    dependencies=[Depends(public_cache())],
     status_code=status.HTTP_200_OK,
     summary="Map a section across the 2023 criminal codes (IPC↔BNS, CrPC↔BNSS, IEA↔BSA)",
 )
@@ -53,6 +56,7 @@ async def map_section(
 
 @router.get(
     "/{act}/{number}",
+    dependencies=[Depends(public_cache())],
     response_model=StatutoryProvisionItem,
     status_code=status.HTTP_200_OK,
     summary="Get a provision by act alias and number (offline)",
