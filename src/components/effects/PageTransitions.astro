@@ -1,0 +1,41 @@
+---
+/**
+ * Navigation polish for Astro's ClientRouter (view transitions), rendered once by Layout.astro.
+ *
+ * Progress bar: a slim bar at the top of the window that appears only when a navigation takes
+ * longer than SHOW_DELAY_MS. Prefetched pages (astro.config.mjs → prefetch) swap before it shows.
+ *
+ * The direction-aware page animations are CSS: see "Page transitions" in src/styles/global.css.
+ */
+---
+
+<div id="vq-nav-progress" transition:persist="vq-nav-progress" aria-hidden="true"></div>
+
+<script>
+  const SHOW_DELAY_MS = 150;
+  let showTimer: number | undefined;
+  let hideTimer: number | undefined;
+
+  const progressBar = () => document.getElementById('vq-nav-progress');
+
+  function startProgress() {
+    window.clearTimeout(showTimer);
+    window.clearTimeout(hideTimer);
+    const bar = progressBar();
+    if (!bar) return;
+    bar.removeAttribute('data-state');
+    showTimer = window.setTimeout(() => bar.setAttribute('data-state', 'loading'), SHOW_DELAY_MS);
+  }
+
+  function finishProgress() {
+    window.clearTimeout(showTimer);
+    const bar = progressBar();
+    if (!bar || bar.getAttribute('data-state') !== 'loading') return;
+    bar.setAttribute('data-state', 'done');
+    hideTimer = window.setTimeout(() => bar.removeAttribute('data-state'), 600);
+  }
+
+  document.addEventListener('astro:before-preparation', startProgress);
+  document.addEventListener('astro:after-preparation', finishProgress);
+  document.addEventListener('astro:page-load', finishProgress);
+</script>

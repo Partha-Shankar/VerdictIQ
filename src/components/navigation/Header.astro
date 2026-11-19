@@ -151,7 +151,16 @@ const currentPath = Astro.url.pathname;
 </header>
 
 <script>
+  // Listeners of the previous page's header; aborted on every re-init so they never pile up.
+  let listeners: AbortController | undefined;
+  let closeMenu: (() => void) | undefined;
+
   function initHeader() {
+    listeners?.abort();
+    listeners = new AbortController();
+    const { signal } = listeners;
+    closeMenu = undefined;
+
     const toggle = document.getElementById('mobile-menu-toggle') as HTMLButtonElement;
     const menu = document.getElementById('mobile-menu') as HTMLElement;
     const hamburger = document.getElementById('hamburger-icon') as SVGElement;
@@ -162,40 +171,41 @@ const currentPath = Astro.url.pathname;
 
     let isOpen = false;
 
+    const setOpen = (open: boolean) => {
+      isOpen = open;
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.classList.toggle('hidden', !open);
+      hamburger.classList.toggle('hidden', open);
+      closeIcon.classList.toggle('hidden', !open);
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+    closeMenu = () => {
+      if (isOpen) setOpen(false);
+    };
+
     // Handle toggle
-    toggle.addEventListener('click', () => {
-      isOpen = !isOpen;
-      toggle.setAttribute('aria-expanded', String(isOpen));
-      menu.classList.toggle('hidden', !isOpen);
-      hamburger.classList.toggle('hidden', isOpen);
-      closeIcon.classList.toggle('hidden', !isOpen);
-      document.body.style.overflow = isOpen ? 'hidden' : '';
-    });
+    toggle.addEventListener('click', () => setOpen(!isOpen), { signal });
 
     // Close on outside click
-    document.addEventListener('click', (e) => {
-      if (isOpen && !header.contains(e.target as Node)) {
-        isOpen = false;
-        toggle.setAttribute('aria-expanded', 'false');
-        menu.classList.add('hidden');
-        hamburger.classList.remove('hidden');
-        closeIcon.classList.add('hidden');
-        document.body.style.overflow = '';
-      }
-    });
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (isOpen && !header.contains(e.target as Node)) setOpen(false);
+      },
+      { signal }
+    );
 
     // Close on escape key
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        isOpen = false;
-        toggle.setAttribute('aria-expanded', 'false');
-        menu.classList.add('hidden');
-        hamburger.classList.remove('hidden');
-        closeIcon.classList.add('hidden');
-        document.body.style.overflow = '';
-        toggle.focus();
-      }
-    });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && isOpen) {
+          setOpen(false);
+          toggle.focus();
+        }
+      },
+      { signal }
+    );
 
     // Scroll depth effect
     const inner = document.getElementById('header-inner');
@@ -209,11 +219,19 @@ const currentPath = Astro.url.pathname;
         inner.classList.add('bg-white/70', 'border-white/40');
       }
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true, signal });
     handleScroll();
   }
 
-  // Run on initial load and after view transitions
+  // Close the mobile menu as soon as a navigation starts, so the page transition captures a
+  // closed header (and the menu is not left open over the next page).
+  document.addEventListener('astro:before-preparation', () => closeMenu?.());
+
+  // Run now (the header works before window load) and after every page swap. after-swap runs
+  // before the incoming page is captured for the transition, so the header already has the
+  // right scrolled/unscrolled look when Back restores a scroll position. Re-running is safe:
+  // the previous listeners are removed first.
   initHeader();
+  document.addEventListener('astro:after-swap', initHeader);
   document.addEventListener('astro:page-load', initHeader);
 </script>

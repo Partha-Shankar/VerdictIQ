@@ -99,6 +99,13 @@
     font-family: var(--font-body);
   }
 
+  /* Smooth scrolling only for user-initiated in-page jumps. While Astro swaps pages
+     (html[data-astro-transition] is set) scrolling must be instant, otherwise Back/Forward
+     would visibly glide from the top to the restored position instead of landing on it. */
+  html:focus-within:not([data-astro-transition]) {
+    scroll-behavior: smooth;
+  }
+
   body {
     width: 100%;
     min-height: 100vh;
@@ -185,35 +192,124 @@
   transform: translateY(0) !important;
 }
 
-/* Premium Astro View Transitions */
-::view-transition-old(root) {
-  animation: 200ms cubic-bezier(0.16, 1, 0.3, 1) both vt-fade-out;
+/* Set for one frame when Back/Forward restores a page: content that was already on screen
+   is shown as it was left instead of fading up again (see the reveal script in Layout.astro). */
+.reveal-on-scroll.reveal-instant,
+.reveal-stagger > .reveal-instant {
+  transition: none !important;
 }
 
-::view-transition-new(root) {
-  animation: 280ms cubic-bezier(0.16, 1, 0.3, 1) both vt-fade-in;
+/* ─── Page transitions (Astro ClientRouter + View Transitions API) ───────────────────────
+   Forward: the old page drifts left, recedes and softens; the new one glides in from the right
+   and sharpens. Back: mirrored. Astro sets html[data-astro-transition="forward" | "back"] for the
+   duration of each navigation. The header bar and the navigation progress bar carry their own
+   view-transition names, so they stay fixed while the page content moves underneath them.
+   Browsers without the View Transitions API simply swap pages instantly. */
+:root {
+  --vt-shift: clamp(20px, 4vw, 56px);
+  --vt-exit-duration: 210ms;
+  --vt-enter-duration: 340ms;
+  --vt-enter-delay: 30ms;
+  --vt-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --vt-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes vt-fade-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
+/* Named on the inner bar (the element that has the backdrop blur), not on <header>: a
+   view-transition-name makes its element a backdrop root for its descendants, which would
+   switch the glass blur off if it were set on an ancestor of the blurred bar. */
+#header-inner {
+  view-transition-name: site-header;
+}
+
+/* What shows through while the outgoing and incoming pages cross-fade. */
+::view-transition {
+  background-color: var(--color-background);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: var(--vt-exit-duration) var(--vt-ease-exit) both vt-page-exit-forward;
   }
+
+  ::view-transition-new(root) {
+    animation: var(--vt-enter-duration) var(--vt-ease-enter) var(--vt-enter-delay) both vt-page-enter-forward;
+  }
+
+  html[data-astro-transition="back"]::view-transition-old(root) {
+    animation-name: vt-page-exit-back;
+  }
+
+  html[data-astro-transition="back"]::view-transition-new(root) {
+    animation-name: vt-page-enter-back;
+  }
+
+  /* The header only changes its active link: a short cross-fade, no movement. */
+  ::view-transition-group(site-header),
+  ::view-transition-group(vq-nav-progress) {
+    animation-duration: 200ms;
+  }
+}
+
+@keyframes vt-page-exit-forward {
   to {
     opacity: 0;
-    transform: scale(0.995);
+    transform: translate3d(calc(var(--vt-shift) * -1), 0, 0) scale(0.985);
+    filter: blur(4px);
   }
 }
 
-@keyframes vt-fade-in {
+@keyframes vt-page-enter-forward {
   from {
     opacity: 0;
-    transform: scale(1.005);
+    transform: translate3d(var(--vt-shift), 0, 0) scale(1.01);
+    filter: blur(6px);
   }
+}
+
+@keyframes vt-page-exit-back {
   to {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
+    transform: translate3d(var(--vt-shift), 0, 0) scale(0.985);
+    filter: blur(4px);
   }
+}
+
+@keyframes vt-page-enter-back {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--vt-shift) * -1), 0, 0) scale(1.01);
+    filter: blur(6px);
+  }
+}
+
+/* Slim navigation progress bar (src/components/effects/PageTransitions.astro). Hidden unless a
+   navigation takes longer than ~150 ms; it then trickles towards 90 % and completes on arrival. */
+#vq-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--color-primary-container), var(--color-secondary-container) 65%, var(--color-tertiary-fixed-dim));
+  box-shadow: 0 0 10px rgba(0, 102, 255, 0.45);
+  view-transition-name: vq-nav-progress;
+}
+
+#vq-nav-progress[data-state="loading"] {
+  opacity: 1;
+  transform: scaleX(0.9);
+  transition: transform 6s cubic-bezier(0.08, 0.82, 0.17, 1), opacity 120ms linear;
+}
+
+#vq-nav-progress[data-state="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease 140ms;
 }
 
 /* Interactive Card Elevation & Micro-interactions */
@@ -239,8 +335,10 @@
     transition-delay: 0s !important;
     transform: none !important;
   }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  /* Page navigations become an instant swap: no movement, blur or cross-fade. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
   }
 }
