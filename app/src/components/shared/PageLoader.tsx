@@ -56,7 +56,7 @@ export function PageLoader() {
         </p>
         {slow && (
           <p role="status" className="max-w-xs text-center text-xs text-on-surface-variant">
-            Waking up the server — VerdictIQ runs on free hosting that sleeps when idle. This can take up to a minute.
+            Waking up the server — VerdictIQ runs on free hosting that sleeps when idle. This can take a few minutes.
           </p>
         )}
       </motion.div>

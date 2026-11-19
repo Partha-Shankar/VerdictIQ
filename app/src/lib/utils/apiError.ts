@@ -21,3 +21,20 @@ export function describeApiError(err: unknown, fallback = 'Something went wrong.
   }
   return fallback;
 }
+
+/**
+ * True when the request failed because the free-tier API host is asleep or still starting:
+ * no response / client timeout, or a 502/503/504 that is not one of our JSON API errors
+ * (our API's own 502/503 — e.g. AI_UNAVAILABLE — are JSON and mean something else).
+ */
+export function isServerWakingError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  if (!err.response) return true; // network error or timeout (ECONNABORTED)
+  const { status, headers } = err.response;
+  if (![502, 503, 504].includes(status)) return false;
+  const type = String(headers?.['content-type'] ?? '');
+  return !type.includes('application/json');
+}
+
+export const SERVER_WAKING_MESSAGE =
+  'The VerdictIQ server is still waking up — it runs on free hosting that sleeps when idle and can take a few minutes to start. Please try again in a moment.';

@@ -13,6 +13,7 @@ import { Logo } from '@/components/shared/Logo';
 import { useReturnTo } from '@/components/auth/GuestOnly';
 import { PORTAL_URL } from '@/lib/portal';
 import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
+import { isServerWakingError, SERVER_WAKING_MESSAGE } from '@/lib/utils/apiError';
 
 const features = [
   { icon: Zap,      text: 'AI research in minutes, not hours' },
@@ -50,7 +51,7 @@ export function LoginPage() {
       toast.success('Welcome back!');
       navigate(from, { replace: true });
     } catch (err) {
-      const msg = extractApiError(err);
+      const msg = isServerWakingError(err) ? SERVER_WAKING_MESSAGE : extractApiError(err);
       setError('root', { message: msg });
     }
   };
@@ -235,7 +236,7 @@ export function LoginPage() {
             </button>
             {slowSubmit && (
               <p role="status" className="text-xs text-center text-on-surface-variant">
-                The server is waking up after being idle (VerdictIQ runs on free hosting). This can take up to a minute — please keep this page open.
+                The server is waking up after being idle (VerdictIQ runs on free hosting). This can take a few minutes — please keep this page open.
               </p>
             )}
           </form>

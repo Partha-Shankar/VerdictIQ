@@ -28,7 +28,7 @@ export const apiClient = axios.create({
 // instead of letting the real request hit the 8 s timeout. Nothing is ever replayed, so a
 // submission can't be sent twice.
 const IDLE_BEFORE_WAKE_MS = 10 * 60_000;
-const WAKE_TIMEOUT_MS = 90_000;
+const WAKE_TIMEOUT_MS = 60_000; // per ping
 let lastResponseAt = Date.now(); // app start: the auth bootstrap (60–90 s timeout) wakes the server
 let waking: Promise<void> | null = null;
 
@@ -38,17 +38,23 @@ function ensureAwake(): Promise<void> {
     const notice = setTimeout(() => {
       toast.loading('Waking up the server…', {
         id: 'vq-wake',
-        description: 'VerdictIQ runs on free hosting that sleeps when idle. This can take up to a minute.',
+        description: 'VerdictIQ runs on free hosting that sleeps when idle. This can take a few minutes.',
       });
     }, 3000);
-    waking = axios
-      .get(`${API_BASE_URL}/health`, { timeout: WAKE_TIMEOUT_MS })
-      .then(() => {
-        lastResponseAt = Date.now();
-      })
-      .catch(() => {
-        /* the real request will report the problem */
-      })
+    waking = (async () => {
+      // Provisioning a sleeping instance can take a few minutes: keep pinging until it answers.
+      const deadline = Date.now() + 5 * 60_000;
+      while (Date.now() < deadline) {
+        try {
+          await axios.get(`${API_BASE_URL}/health`, { timeout: WAKE_TIMEOUT_MS });
+          lastResponseAt = Date.now();
+          return;
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+      }
+      /* still down: the real request will report the problem */
+    })()
       .finally(() => {
         clearTimeout(notice);
         toast.dismiss('vq-wake');

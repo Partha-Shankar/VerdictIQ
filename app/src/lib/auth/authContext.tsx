@@ -3,6 +3,7 @@ import { authApi } from '@/lib/api/auth.api';
 import { tokenStore } from '@/lib/api/client';
 import { queryClient } from '@/lib/query/queryClient';
 import { clearSessionState } from '@/lib/hooks/useSessionState';
+import { isServerWakingError } from '@/lib/utils/apiError';
 import type { LoginPayload, RegisterPayload, User } from '@/types';
 
 interface AuthContextValue {
@@ -27,16 +28,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true); // true until initial auth check done
 
   // ── Bootstrap: restore the session from the HTTP-only refresh cookie ── //
-  // No short timeout: a free-tier backend can take ~30-50 s to wake up, and giving up early
-  // would log a valid user out on every page refresh. A 401 means "no session".
+  // No short timeout: a free-tier backend can take minutes to wake up, and giving up early
+  // would log a valid user out. A 401 means "no session".
   useEffect(() => {
     let cancelled = false;
     const bootstrap = async () => {
+      // A sleeping free-tier host can take a few minutes to start. Keep trying while the failure
+      // is "server not up yet"; only a real answer (e.g. 401 = no session) ends the wait.
+      const deadline = Date.now() + 5 * 60_000;
+      let delay = 3000;
       try {
-        const { accessToken } = await authApi.refresh();
-        tokenStore.set(accessToken);
-        const me = await authApi.me();
-        if (!cancelled) setUser(me);
+        for (;;) {
+          try {
+            const { accessToken } = await authApi.refresh();
+            tokenStore.set(accessToken);
+            const me = await authApi.me();
+            if (!cancelled) setUser(me);
+            return;
+          } catch (err) {
+            if (cancelled) return;
+            if (!isServerWakingError(err) || Date.now() + delay > deadline) throw err;
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            delay = Math.min(delay * 1.5, 15_000);
+          }
+        }
       } catch {
         tokenStore.clear();
         if (!cancelled) setUser(null);

@@ -14,6 +14,7 @@ import { useReturnTo } from '@/components/auth/GuestOnly';
 import { Logo } from '@/components/shared/Logo';
 import { PORTAL_URL } from '@/lib/portal';
 import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
+import { isServerWakingError, SERVER_WAKING_MESSAGE } from '@/lib/utils/apiError';
 
 const highlights = [
   'Access all Supreme Court + High Court judgments',
@@ -53,7 +54,7 @@ export function RegisterPage() {
       toast.success('Account created! Welcome to LawAssist.ai.');
       navigate(returnTo, { replace: true });
     } catch (err) {
-      const msg = extractApiError(err);
+      const msg = isServerWakingError(err) ? SERVER_WAKING_MESSAGE : extractApiError(err);
       setError('root', { message: msg });
     }
   };
@@ -317,7 +318,7 @@ export function RegisterPage() {
             </button>
             {slowSubmit && (
               <p role="status" className="text-xs text-center text-on-surface-variant">
-                The server is waking up after being idle (VerdictIQ runs on free hosting). This can take up to a minute — please keep this page open.
+                The server is waking up after being idle (VerdictIQ runs on free hosting). This can take a few minutes — please keep this page open.
               </p>
             )}
           </form>
