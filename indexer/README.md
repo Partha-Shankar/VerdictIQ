@@ -1,6 +1,6 @@
 # VerdictIQ Offline Supreme Court Corpus Indexer (`v3/indexer`)
 
-Offline ingestion, rhetorical-role segmentation, canonical statutory provision normalization, hybrid dense (`BAAI/bge-m3`) + sparse (`Qdrant/bm25`) embedding, and Qdrant collection builder for the Dattam Labs AWS Open Data `indian-supreme-court-judgments` corpus (CC-BY-4.0).
+Offline ingestion, rhetorical-role segmentation, canonical statutory provision normalization, hybrid dense (`BAAI/bge-small-en-v1.5`, 384-d via fastembed/ONNX) + sparse (`Qdrant/bm25`) embedding, and Qdrant collection builder for the Dattam Labs AWS Open Data `indian-supreme-court-judgments` corpus (CC-BY-4.0).
 
 ## 1. Environment Setup (Python 3.10 via `uv`)
 
@@ -21,7 +21,7 @@ If `OpenNyAI` (which pins `spacy==3.2.4` and older `torch`) is installed in the 
 
 Built strictly per `docs/parallel/README.md` §2.3:
 - **Collection name**: `sc_judgments_v1`
-- **Dense named vector (`dense`)**: 1024-d, Cosine distance, `BAAI/bge-m3` normalized embeddings, `int8` scalar quantization (`quantile=0.99`, `always_ram=True`), original vectors on disk.
+- **Dense named vector (`dense`)**: 384-d, Cosine distance, `BAAI/bge-small-en-v1.5` normalized embeddings (fastembed/ONNX; the backend embeds queries with the same model), `int8` scalar quantization (`quantile=0.99`, `always_ram=True`), original vectors on disk.
 - **Sparse named vector (`bm25`)**: `Qdrant/bm25` via `fastembed` with IDF modifier enabled.
 - **Point ID**: `uuid5(NAMESPACE_URL, f"{case_id}|{chunk_type}|{chunk_index}")`
 - **Payload schema**:
@@ -55,3 +55,39 @@ Runs hybrid dense + BM25 sparse search fused via Reciprocal Rank Fusion (RRF) us
 cd indexer
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## 6. Full Corpus Upload from `cases.parquet` (resumable, C-10)
+
+The `run` command embeds everything in memory and upserts only at the end. For the full corpus, first
+build `indexer/output/cases.parquet` with `run`, then upload it in checkpointed batches:
+
+```powershell
+cd indexer
+# Each invocation processes up to 1200 cases and resumes from output/upsert_checkpoint.json
+.\.venv\Scripts\python.exe -m verdictiq_indexer upsert-parquet --qdrant cloud --max-cases 1200
+# Re-run until the printed summary says "complete": true; it prints the Qdrant point count each time.
+```
+
+- Rows are de-duplicated by `case_id` (the row whose decision year matches the id's year prefix wins).
+- Chunks are rebuilt exactly as `run` builds them: `segment_judgment(full_text)` -> `chunk_sections(max 4 per case, FACTS/RATIO first)` -> `build_chunk_payload`.
+- Each batch (~256 texts, whole cases only) is embedded with `HybridEmbedder` (SQLite embed cache), upserted with `wait=True` (retries on 429/5xx/timeouts), then the checkpoint is written atomically.
+- Options: `--start-case N` (position in the de-duplicated case list), `--max-cases N`, `--batch-size`, `--no-resume`, `--qdrant local|memory|cloud`.
+- Point ids are deterministic, so any range can be re-run safely.
+
+Check the collection against the parquet build (missing / stale / extra points):
+
+```powershell
+.\.venv\Scripts\python.exe -m verdictiq_indexer audit-collection --qdrant cloud
+# --delete-stale removes only points whose case_id is in the parquet but whose id the current build does not produce
+```
+
+## 7. Retrieval Evaluation (C-12)
+
+```powershell
+# from the repository root
+indexer\.venv\Scripts\python.exe indexer/eval/hand_check.py
+```
+
+Runs 31 fact-pattern queries in BM25-only, dense-only and hybrid (RRF) modes against the live collection,
+scores them with a provision-ID relevance proxy, checks landmark coverage, and writes
+`indexer/eval/results/hand_check_results.json` + `hand_check_tables.md`. See `docs/EVALUATION.md`.
