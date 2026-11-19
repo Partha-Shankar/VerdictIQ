@@ -12,10 +12,10 @@ const breadcrumbItems = [
 const experiments = [
   {
     title: 'Our own Supreme Court case index (hybrid retrieval)',
-    status: 'In Progress',
+    status: 'Completed',
     category: 'Search',
     desc: 'Supreme Court judgments from the open AWS/eCourts dataset are split into typed passages (facts, ratio), embedded with BAAI/bge-small-en-v1.5 and stored in Qdrant alongside BM25 sparse vectors. Queries run dense and keyword search together and fuse the rankings (reciprocal rank fusion), so a search for "delay in possession of flat" still finds judgments that say "non-delivery".',
-    metric: 'Indexing 10,187 judgments (1985–2025) as ~40,700 passages — upload in progress'
+    metric: '10,190 judgments (1985–2025) indexed as 40,691 passages'
   },
   {
     title: 'Measured 5-dimension similarity instead of generated scores',
@@ -47,10 +47,10 @@ const experiments = [
   },
   {
     title: 'Retrieval evaluation: keyword vs dense vs hybrid',
-    status: 'In Progress',
+    status: 'Completed',
     category: 'Evaluation',
-    desc: 'We compare BM25-only, dense-only and hybrid retrieval on held-out queries built from the corpus, reporting Recall@k and MRR. Numbers are published in the project documentation (docs/EVALUATION.md) exactly as measured.',
-    metric: 'Results reported in docs/EVALUATION.md'
+    desc: '31 hand-written fact patterns across 17 areas of practice, run in BM25-only, dense-only and hybrid modes. Relevance is a proxy (the judgment applies the statutory provision the query is about), not a lawyer's judgement, and no mode wins on every metric — the full method and limits are in docs/EVALUATION.md.',
+    metric: 'Hybrid: Precision@5 0.877, MRR@10 0.919 (proxy labels)'
   }
 ];
 ---
