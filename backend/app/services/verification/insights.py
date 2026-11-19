@@ -21,10 +21,58 @@ from app.services.legal_intel_service import _loads, _norm, precedent_text, sess
 logger = get_logger(__name__)
 
 
+_VERSUS = re.compile(r"\s(?:v\.|vs\.?|versus)\s", re.I)
+# Words allowed inside a party name even though they are lower-case ("State of Bihar", "Jain and Another").
+_NAME_CONNECTORS = {"of", "and", "&", "the", "for", "de", "da", "del", "bin", "alias", "@"}
+# Lead-in words the extractor sometimes glues to the front of a case name ("In Hema Mishra v. …").
+_LEAD_IN = {"in", "see", "also", "cited", "case", "cases", "law", "laws", "judgment", "judgments", "ref", "reference", "relied", "on", "upon", "per", "vide", "cf."}
+
+
 def _clean_cited(raw: str) -> str:
-    """Normalise a raw 'precedents_cited' string to a readable authority label."""
+    """Normalise a raw 'precedents_cited' string to a readable authority label.
+
+    The extractor sometimes keeps the sentence the name sat in ("Apex Court in the case of P. Chidambaram v. …",
+    "Court in Balchand Jain v. …"). Keep only the party names around "v." plus the citation that follows, so the same
+    authority cited by two precedents is recognised as one.
+    """
     s = re.sub(r"\s+", " ", raw or "").strip(" .,;:")
-    return s[:160]
+    s = re.sub(r"\b(of|in)([A-Z]\.)", r"\1 \2", s)  # "ofP. Chidambaram" → "of P. Chidambaram"
+    m = _VERSUS.search(s)
+    if m:
+        words = s[: m.start()].split(" ")
+        keep: list[str] = []
+        for w in reversed(words):
+            bare = w.strip("(),;:")
+            if not bare:
+                break
+            if bare[0].isupper() or bare.lower() in _NAME_CONNECTORS or re.fullmatch(r"[A-Z]\.?", bare):
+                keep.append(w)
+                continue
+            break
+        keep.reverse()
+        while keep and (keep[0].lower().strip(".,") in _LEAD_IN or keep[0].lower() in _NAME_CONNECTORS):
+            keep.pop(0)
+        if keep:
+            s = " ".join(keep) + s[m.start():]
+    return s.strip(" .,;:")[:160]
+
+
+_REPORTERS = (
+    (re.compile(r"\((\d{4})\)\s*(\d+)\s*SCC\s*(\d+)", re.I), "scc"),
+    (re.compile(r"\[(\d{4})\]\s*(\d+)\s*S\.?\s?C\.?\s?R\.?\s*(\d+)", re.I), "scr"),
+    (re.compile(r"AIR\s*(\d{4})\s*SC\s*(\d+)", re.I), "air"),
+)
+
+
+def _authority_key(label: str) -> tuple[str, str]:
+    """(key, name_key) for an authority. A reporter citation, when present, identifies the case even when the
+    party names are spelt differently ("Gur Baksh Singh" / "Gurbaksh Singh Sibbia", both (1980) 2 SCC 565)."""
+    name_key = _norm(re.split(r"[\[(]", label)[0])[:80]
+    for rx, tag in _REPORTERS:
+        m = rx.search(label)
+        if m:
+            return f"{tag} {' '.join(m.groups())}", name_key
+    return name_key, name_key
 
 
 async def citation_network(session: ResearchSession) -> dict[str, Any]:
@@ -35,10 +83,14 @@ async def citation_network(session: ResearchSession) -> dict[str, Any]:
     edges: list[dict[str, Any]] = []
     authority_counter: Counter[str] = Counter()
     authority_label: dict[str, str] = {}
+    authority_name: dict[str, str] = {}
     unavailable = False
 
+    with_data = 0
     for j in judgments:
-        nodes.append({"id": j.id, "label": j.title, "kind": "retrieved", "court": j.court, "date": j.decision_date})
+        node = {"id": j.id, "label": j.title, "kind": "retrieved", "court": j.court, "date": j.decision_date,
+                "citation": j.citation, "hasCitationData": False}
+        nodes.append(node)
         cited: list[str] = []
         if j.kanoon_id.startswith("sc:") and not unavailable:
             try:
@@ -46,19 +98,25 @@ async def citation_network(session: ResearchSession) -> dict[str, Any]:
                 cited = [_clean_cited(c) for c in (meta or {}).get("precedents_cited") or [] if c]
             except CaseIndexUnavailable:
                 unavailable = True
+        if cited:
+            node["hasCitationData"] = True
+            with_data += 1
+        seen_keys: set[str] = set()
         for c in dict.fromkeys(cited):
-            key = _norm(re.split(r"[\[(]", c)[0])[:80]
-            if not key:
+            key, name_key = _authority_key(c)
+            if not key or key in seen_keys:
                 continue
+            seen_keys.add(key)
             authority_counter[key] += 1
             authority_label.setdefault(key, c)
+            authority_name.setdefault(key, name_key)
             edges.append({"from": j.id, "to": f"auth:{key}"})
 
     # also link retrieved judgments that cite each other
     by_title = {_norm(re.split(r"\bversus\b|\bvs?\b", j.title, flags=re.I)[0])[:40]: j.id for j in judgments}
     for key, count in authority_counter.items():
         node_id = f"auth:{key}"
-        target = next((jid for t, jid in by_title.items() if t and t in key), None)
+        target = next((jid for t, jid in by_title.items() if t and t in authority_name.get(key, key)), None)
         if target:
             for e in edges:
                 if e["to"] == node_id:
@@ -74,6 +132,7 @@ async def citation_network(session: ResearchSession) -> dict[str, Any]:
         "nodes": nodes,
         "edges": edges,
         "commonAuthorities": common,
+        "coverage": {"withCitationData": with_data, "total": len(judgments)},
         "note": (
             "Edges come from the authorities each retrieved Supreme Court judgment cites (extracted from its text). "
             "Kanoon-sourced judgments have no citation data here."
@@ -162,12 +221,17 @@ async def compare_judgments(session: ResearchSession, judgment_ids: list[str]) -
         return {"error": "Select 2 or 3 judgments from this matter to compare."}
     cases_block = []
     columns = []
+    # The same measured scores (0–100) the Similarity tab shows, so the two views always agree.
+    from app.services.legal_intel_service import legal_intel_service
+
+    matrix = {r["judgmentId"]: r for r in legal_intel_service.compute_similarity_matrix(session)["matrix"]}
     for j in chosen:
         pt = precedent_text(j)
-        sim = _loads(getattr(j, "similarity_json", None), {}) or {}
+        row = matrix.get(j.id, {})
         columns.append({
             "id": j.id, "title": j.title, "court": j.court, "date": j.decision_date, "citation": j.citation,
-            "source": getattr(j, "source", "kanoon"), "scores": sim.get("scores"), "composite": j.similarity_score,
+            "source": getattr(j, "source", "kanoon"), "scores": row.get("scores"), "composite": row.get("compositeScore", j.similarity_score),
+            "method": (row.get("evidence") or {}).get("method"), "sharedProvisions": (row.get("evidence") or {}).get("sharedProvisions", []),
             "summary": j.ai_summary, "keyPassages": _loads(j.important_paragraphs_json, [])[:3],
         })
         cases_block.append(json.dumps({"id": j.id, "title": j.title, "text": (pt.body + " " + pt.holding)[:1600]}, ensure_ascii=False))

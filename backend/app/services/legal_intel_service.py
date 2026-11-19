@@ -43,11 +43,13 @@ def precedent_text(j: Judgment) -> PrecedentText:
     paras = _loads(j.important_paragraphs_json, [])
     para_text = " ".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in paras)
     issues = " ".join(str(x) for x in _loads(j.legal_issues_json, []))
+    # The judgment's own text only. "why_it_matches" is written by the model about the user's
+    # facts, so including it would make every precedent look similar to them.
     return PrecedentText(
         id=j.id,
         title=j.title or "",
         body=f"{j.ai_summary or ''} {para_text}".strip(),
-        holding=f"{j.why_it_matches or ''} {j.ai_summary or ''} {issues}".strip(),
+        holding=f"{para_text} {j.ai_summary or ''} {issues}".strip(),
         court=j.court or "",
     )
 
@@ -323,9 +325,15 @@ Rules: never invent a case, citation, date or section number. If no retrieved pr
         issues, sections = session_issue_context(session)
         results = score_precedents(session.case_facts or "", issues, sections, [precedent_text(j) for j in judgments])
         # Prefer the scores measured by the pipeline (embedding-based for index cases) when stored.
+        # Prefer the scores the pipeline measured by meaning (index passages). Word-overlap scores are
+        # recomputed here from the judgment's own stored text, so older runs get the corrected measure too.
         for idx, j in enumerate(judgments):
             stored = _loads(getattr(j, "similarity_json", None), None)
-            if isinstance(stored, dict) and isinstance(stored.get("scores"), dict):
+            if (
+                isinstance(stored, dict)
+                and isinstance(stored.get("scores"), dict)
+                and (stored.get("evidence") or {}).get("method") == "embedding-v1"
+            ):
                 from app.services.scoring.similarity import SimilarityResult
 
                 results[idx] = SimilarityResult(scores=stored["scores"], composite=float(stored.get("composite", 0.0)), evidence=stored.get("evidence") or {})
@@ -352,9 +360,9 @@ Rules: never invent a case, citation, date or section number. If no retrieved pr
             "matrix": rows,
             "totalJudgments": len(rows),
             "method": "mixed" if len({r["evidence"].get("method") for r in rows}) > 1 else (rows[0]["evidence"].get("method") if rows else "none"),
-            "methodNote": "Factual and ratio scores use embedding similarity between your facts/issues and each judgment's "
-            "FACTS/RATIO passages (VerdictIQ index); Kanoon-sourced judgments use lexical overlap. Statutory = shared provisions; "
-            "procedural/relief = stage and remedy cues. 'n/a' means the dimension could not be measured.",
+            "methodNote": "Facts and ratio: meaning-based similarity between your facts/issues and the judgment's own FACTS/RATIO "
+            "passages (VerdictIQ index), or word overlap with the judgment's stored text (Indian Kanoon results). Statute: share of "
+            "your provisions the judgment deals with. Stage and relief: same procedural stage / same remedy. '—' = not measurable.",
         }
 
     @staticmethod

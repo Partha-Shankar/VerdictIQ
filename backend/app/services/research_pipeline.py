@@ -323,7 +323,9 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
                     id=c.key,
                     title=c.title,
                     body=f"{summ.get('aiSummary', '')} " + " ".join(pp["text"] for pp in c.paragraphs if pp.get("role") in body_roles),
-                    holding=f"{summ.get('whyItMatches', '')} " + " ".join(pp["text"] for pp in c.paragraphs if pp.get("role") in hold_roles),
+                    # Never score against "whyItMatches": the model wrote it *about the user's facts*, so it
+                    # echoes them and would inflate the overlap. Score only the judgment's own text.
+                    holding=" ".join(pp["text"] for pp in c.paragraphs if pp.get("role") in hold_roles) or str(summ.get("aiSummary", "")),
                     court=c.court,
                 )
                 for c, summ in zip(candidates, summaries, strict=True)

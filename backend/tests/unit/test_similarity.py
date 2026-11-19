@@ -32,3 +32,19 @@ def test_unmeasurable_dimensions_are_none_not_invented() -> None:
     (r,) = score_precedents(FACTS, "", [], [PrecedentText(id="x", title="Some case", body="general discussion", holding="")])
     assert r.scores["statutory"] is None  # precedent text cites no provisions → cannot measure
     assert 0.0 <= r.composite <= 100.0
+
+
+def test_scored_text_never_includes_the_models_why_it_matches() -> None:
+    """'why_it_matches' paraphrases the user's facts; scoring against it would inflate similarity."""
+    from types import SimpleNamespace
+
+    from app.services.legal_intel_service import precedent_text
+
+    j = SimpleNamespace(
+        id="j1", title="A v. B", court="Supreme Court of India",
+        ai_summary="The Court considered a commercial lease.", why_it_matches="ECHO OF THE USER FACTS",
+        important_paragraphs_json='[{"text": "The lease was terminated."}]', legal_issues_json='["termination"]',
+    )
+    pt = precedent_text(j)  # type: ignore[arg-type]
+    assert "ECHO OF THE USER FACTS" not in pt.body
+    assert "ECHO OF THE USER FACTS" not in pt.holding

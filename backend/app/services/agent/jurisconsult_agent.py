@@ -37,8 +37,19 @@ How you work:
 def _named_cases(answer: str) -> list[str]:
     from app.services.legal_intel_service import extract_case_names
 
-    names = [n for n in re.findall(r"\*\*(.+?)\*\*", answer or "") if re.search(r"\bv(?:s)?\.?\s", n, re.IGNORECASE)]
-    names += extract_case_names(answer, limit=20)
+    names: list[str] = []
+    # Bold segments often hold a case name, but may be a whole heading around it
+    # ("**Holding in *Arnesh Kumar v. State of Bihar***"): take the case name inside, not the heading.
+    for seg in re.findall(r"\*\*(.+?)\*\*", answer or ""):
+        seg = seg.replace("*", "").strip()
+        if not re.search(r"\bv(?:s)?\.?\s", seg, re.IGNORECASE):
+            continue
+        inner = extract_case_names(seg, limit=3)
+        if inner:
+            names += inner
+        elif len(seg.split()) <= 12:
+            names.append(seg)
+    names += extract_case_names((answer or "").replace("*", ""), limit=20)
     seen: list[str] = []
     for n in names:
         n = re.split(r"[\[(]", n)[0].strip(" .,*")

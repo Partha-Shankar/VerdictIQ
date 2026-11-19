@@ -49,3 +49,13 @@ def test_case_name_stops_at_sentence_but_not_at_abbreviations() -> None:
     names = extract_case_names("We rely on Nathu Singh v. State of Uttar Pradesh. Reliance is also placed on Sushila Aggarwal & Ors. v. State of Delhi.")
     assert "Nathu Singh v. State of Uttar Pradesh" in names
     assert any(n.startswith("Sushila Aggarwal") and "State of Delhi" in n for n in names)
+
+
+def test_bold_heading_around_a_case_name_yields_only_the_case_name() -> None:
+    """A bold heading that wraps an italic case name must not be treated as the case name itself."""
+    from app.services.agent.jurisconsult_agent import _named_cases
+
+    answer = "**Supreme Court’s holding in *Arnesh Kumar v. State of Bihar* (Supreme Court of India, 2 July 2014)**\n\n- Section 41 applies."
+    names = _named_cases(answer)
+    assert "Arnesh Kumar v. State of Bihar" in names
+    assert not any(n.lower().startswith("supreme court") for n in names)

@@ -173,6 +173,73 @@ class CaseIndexService:
                 hit.passages.append(CasePassage(chunk_type=kind, text=str(p.get("text", "")), dense_cosine=vec))
         return list(cases.values())
 
+    async def latest_cases(self, limit: int = 8) -> list[dict[str, Any]]:
+        """The most recent judgments in the index (by decision date), one entry per case."""
+        if not self.is_configured():
+            raise CaseIndexUnavailable("Case index (Qdrant) is not configured")
+        try:
+            return await asyncio.to_thread(self._latest_sync, limit)
+        except CaseIndexUnavailable:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Latest-cases scroll failed", error=str(exc)[:300])
+            raise CaseIndexUnavailable(str(exc)[:200]) from exc
+
+    def _latest_sync(self, limit: int) -> list[dict[str, Any]]:
+        from qdrant_client import models
+
+        client = _client()
+        roles = models.FieldCondition(key="chunk_type", match=models.MatchAny(any=["headnote", "ratio", "facts"]))
+        try:  # newest years first (needs the integer payload index on `year`)
+            points, _ = client.scroll(
+                collection_name=settings.case_index_collection,
+                scroll_filter=models.Filter(must=[roles]),
+                order_by=models.OrderBy(key="year", direction=models.Direction.DESC),
+                limit=limit * 16,
+                with_payload=True,
+                with_vectors=False,
+            )
+        except Exception:  # noqa: BLE001 — older servers: filter on the latest years instead
+            from datetime import date
+
+            recent = models.FieldCondition(key="year", range=models.Range(gte=date.today().year - 2))
+            points, _ = client.scroll(
+                collection_name=settings.case_index_collection,
+                scroll_filter=models.Filter(must=[roles, recent]),
+                limit=limit * 40,
+                with_payload=True,
+                with_vectors=False,
+            )
+        prefer = {"headnote": 0, "ratio": 1, "facts": 2}
+        cases: dict[str, dict[str, Any]] = {}
+        for point in points:
+            p = point.payload or {}
+            cid = str(p.get("case_id", ""))
+            if not cid:
+                continue
+            kind = str(p.get("chunk_type", ""))
+            text = " ".join(str(p.get("text", "")).split())
+            entry = cases.get(cid)
+            if entry is None:
+                title = str(p.get("title", ""))
+                cases[cid] = entry = {
+                    "caseId": cid,
+                    "title": title,
+                    "court": str(p.get("court", "") or "Supreme Court of India"),
+                    "decisionDate": str(p.get("decision_date", "")),
+                    "year": p.get("year"),
+                    "citation": str(p.get("citation", "")),
+                    "disposal": str(p.get("disposal", "unknown")),
+                    "provisions": list(p.get("provisions") or [])[:6],
+                    "snippet": text[:260],
+                    "snippetRole": kind,
+                    "url": "https://indiankanoon.org/search/?formInput=" + quote_plus(f'"{title}"'),
+                }
+            elif prefer.get(kind, 9) < prefer.get(entry["snippetRole"], 9):
+                entry["snippet"], entry["snippetRole"] = text[:260], kind
+        ordered = sorted(cases.values(), key=lambda c: c["decisionDate"], reverse=True)
+        return ordered[:limit]
+
     async def fetch_case_passages(self, case_id: str) -> list[CasePassage]:
         """All stored passages of one case (for reading / grounding)."""
         if not self.is_configured():
