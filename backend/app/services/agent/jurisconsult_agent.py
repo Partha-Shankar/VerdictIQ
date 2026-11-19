@@ -62,8 +62,10 @@ _TOOL_MARKUP = re.compile(r"<tool_call>.*?(</tool_call>|$)|<function=.*?(</funct
 
 
 def _clean_answer(text: str) -> str:
-    """Remove pseudo tool-call markup some models print instead of calling tools."""
-    return _TOOL_MARKUP.sub("", text or "").strip()
+    """Remove pseudo tool-call markup some models print instead of calling tools, and normalise the
+    narrow/no-break spaces some models put inside case names (they leak into the unverified list)."""
+    text = re.sub(r"[   ]", " ", text or "")
+    return _TOOL_MARKUP.sub("", text).strip()
 
 
 async def _loop(ai: Any, runner: ToolRunner, messages: list[ChatMessage], steps: int) -> tuple[str, Any]:

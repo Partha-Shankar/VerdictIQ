@@ -161,15 +161,34 @@ class ToolRunner:
                                     "citation": h.citation, "holding_snippet": (ratio.text[:240] if ratio else "")})
             except CaseIndexUnavailable:
                 notes.append("VerdictIQ index unavailable")
+
+        # A named case ("Arnesh Kumar v. State of Bihar") that the index didn't return: Kanoon's full-text
+        # search would list judgments *citing* it, so look the case itself up by title first.
+        from types import SimpleNamespace
+
+        from app.services.legal_intel_service import _title_match, extract_case_names
+        from app.services.verification.citation_verifier import _kanoon_title_query
+
+        kanoon_queries: list[str] = []
+        for name in extract_case_names(query, limit=2):
+            if _title_match(name, [SimpleNamespace(title=r["title"]) for r in results]) is None:  # type: ignore[list-item]
+                kanoon_queries.append(_kanoon_title_query(name))
         if len(results) < 5:
+            kanoon_queries.append(query)
+        seen = {r["id"] for r in results}
+        for kq in kanoon_queries:
             try:
-                for h in (await self.kanoon.search(query=query, pagenum=0))[:4]:
+                for h in (await self.kanoon.search(query=kq, pagenum=0))[:4]:
+                    if h.kanoon_id in seen:
+                        continue
+                    seen.add(h.kanoon_id)
                     self.evidence.add(SourceRef(title=h.title, court=h.court, date=h.decision_date, url=h.doc_url, kanoon_id=h.kanoon_id))
                     results.append({"id": h.kanoon_id, "title": h.title, "court": h.court, "date": h.decision_date, "snippet": h.headline[:220]})
             except Exception as exc:  # noqa: BLE001
                 notes.append(f"Indian Kanoon unavailable ({type(exc).__name__})")
                 if not results:
                     raise
+                break
         return {"summary": f"{len(results)} results for '{query}'" + (f" ({'; '.join(notes)})" if notes else ""), "results": results}
 
     async def _t_read_judgment(self, kanoon_id: str, focus: str = "", **_: Any) -> dict[str, Any]:

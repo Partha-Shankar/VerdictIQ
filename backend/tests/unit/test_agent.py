@@ -113,3 +113,24 @@ async def test_greeting_needs_no_tools(monkeypatch, kanoon, db_session) -> None:
     assert out["trace"] == [] and out["citations"] == [] and out["answer"].startswith("Hello")
     # duplicated current message in history is dropped
     assert sum(1 for m in llm.requests[0].messages if m.role == "user") == 1
+
+
+@pytest.mark.asyncio
+async def test_named_case_is_looked_up_by_title(monkeypatch, db_session) -> None:
+    """A case named in the query must be searched by title on Kanoon, not only by full text
+    (full-text search returns the judgments that cite it)."""
+    from app.services.agent.tools import Evidence, ToolRunner
+
+    queries: list[str] = []
+
+    class RecordingKanoon(FakeKanoon):
+        async def search(self, query: str, pagenum: int = 0):  # type: ignore[override]
+            queries.append(query)
+            return await super().search(query, pagenum)
+
+    monkeypatch.setattr("app.services.search.kanoon_service.IndianKanoonService", RecordingKanoon)
+    runner = ToolRunner(db_session, None, Evidence(), "q")
+    out = json.loads(await runner.run("search_case_law", {"query": "Arnesh Kumar v. State of Bihar arrest guidelines"}))
+    assert queries[0] == "title: Arnesh Kumar State of Bihar"
+    ids = [r["id"] for r in out["results"]]
+    assert ids.count("111") == 1  # de-duplicated across the title and full-text searches
