@@ -68,3 +68,12 @@
   - the matter's Find cases tab, where *Arnesh Kumar* was added and then shown in the matter with "added by you" and similarity 54.4;
   - the Statutes page with the India Code finder and the NyayKosh DPDP panel.
   - There is no horizontal overflow at 390 px.
+
+## Post-deploy fix: Render out-of-memory on keyword and party searches
+- **Symptom:** in production, keyword and party searches returned Render's 502 after about 70 s. Citation, case-number and judge searches were fine.
+- **Cause:** Find cases runs the catalogue and the case index in parallel threads. Both lazily built the same fastembed model through `lru_cache`, which is not thread-safe on first use, and then ran ONNX at the same time. Measured locally: one model load plus an embedding pass adds about 157 MB; two in parallel add about 300 MB. That is more than the 512 MB instance can hold.
+- **Fix** (`case_index_service.py`):
+  - each model is built once, under a lock;
+  - only one ONNX pass runs at a time;
+  - `query_vectors()` embeds a query once and caches it, so the catalogue and the index share the same vectors.
+- New test: `tests/unit/test_case_index_concurrency.py`. A local cold search peaks at 384 MB for the whole app.

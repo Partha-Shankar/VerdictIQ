@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import asyncio
 import math
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -63,8 +65,27 @@ class CaseHit:
         return "https://indiankanoon.org/search/?formInput=" + quote_plus(f'"{self.title}"')
 
 
-@lru_cache(maxsize=1)
+# Render's free instance has 512 MB. Two searches starting together (e.g. Find cases runs the catalogue and the
+# case index in parallel threads) must not build two copies of a model or run two ONNX passes at once.
+_MODEL_LOCK = threading.Lock()
+_EMBED_LOCK = threading.RLock()
+_QUERY_LOCK = threading.Lock()
+_QUERY_CACHE: OrderedDict[str, tuple[list[int], list[float], list[float] | None]] = OrderedDict()
+_QUERY_CACHE_SIZE = 256
+
+
 def _dense_model() -> Any | None:
+    with _MODEL_LOCK:
+        return _build_dense_model()
+
+
+def _sparse_model() -> Any:
+    with _MODEL_LOCK:
+        return _build_sparse_model()
+
+
+@lru_cache(maxsize=1)
+def _build_dense_model() -> Any | None:
     if not settings.case_index_dense:
         logger.info("Dense case-index embeddings disabled (CASE_INDEX_DENSE=false); using BM25 only")
         return None
@@ -78,7 +99,7 @@ def _dense_model() -> Any | None:
 
 
 @lru_cache(maxsize=1)
-def _sparse_model() -> Any:
+def _build_sparse_model() -> Any:
     from fastembed import SparseTextEmbedding
 
     return SparseTextEmbedding(model_name=SPARSE_MODEL, cache_dir=settings.fastembed_cache_dir)
@@ -89,6 +110,14 @@ def _client() -> Any:
     from qdrant_client import QdrantClient
 
     return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None, timeout=20)
+
+
+def _query_cached(text: str) -> tuple[list[int], list[float], list[float] | None] | None:
+    with _QUERY_LOCK:
+        hit = _QUERY_CACHE.get(text)
+        if hit is not None:
+            _QUERY_CACHE.move_to_end(text)
+        return hit
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
@@ -107,8 +136,27 @@ class CaseIndexService:
         if model is None:
             return None
         # Small batches keep ONNX scratch memory low (~+60 MB vs ~+115 MB at the default batch size),
-        # which matters on Render's 512 MB free instance.
-        return [list(map(float, v)) for v in model.embed(texts, batch_size=4)]
+        # which matters on Render's 512 MB free instance; one pass at a time for the same reason.
+        with _EMBED_LOCK:
+            return [list(map(float, v)) for v in model.embed(texts, batch_size=4)]
+
+    def query_vectors(self, text: str) -> tuple[list[int], list[float], list[float] | None]:
+        """BM25 (indices, values) and dense vector for a search query, computed once and cached."""
+        hit = _query_cached(text)
+        if hit is not None:
+            return hit
+        with _EMBED_LOCK:
+            hit = _query_cached(text)  # a parallel search may have just embedded the same query
+            if hit is not None:
+                return hit
+            sparse = next(iter(_sparse_model().query_embed(text)))
+            dense = self.embed_dense([text])
+            out = (list(map(int, sparse.indices)), list(map(float, sparse.values)), dense[0] if dense else None)
+        with _QUERY_LOCK:
+            _QUERY_CACHE[text] = out
+            while len(_QUERY_CACHE) > _QUERY_CACHE_SIZE:
+                _QUERY_CACHE.popitem(last=False)
+        return out
 
     async def search(self, query: str, limit_cases: int = 12, year_from: int | None = None) -> list[CaseHit]:
         if not self.is_configured():
@@ -125,9 +173,9 @@ class CaseIndexService:
         from qdrant_client import models
 
         client = _client()
-        sparse = next(iter(_sparse_model().query_embed(query)))
-        sparse_vec = models.SparseVector(indices=list(map(int, sparse.indices)), values=list(map(float, sparse.values)))
-        dense = self.embed_dense([query])
+        indices, values, dense_vec = self.query_vectors(query)
+        sparse_vec = models.SparseVector(indices=indices, values=values)
+        dense = [dense_vec] if dense_vec is not None else None
         flt = (
             models.Filter(must=[models.FieldCondition(key="year", range=models.Range(gte=year_from))])
             if year_from else None

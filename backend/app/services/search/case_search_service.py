@@ -248,21 +248,14 @@ def catalogue_hybrid(text: str, year_from: int | None, year_to: int | None, limi
     """Words and meaning over title · case numbers · headnote (dense bge-small + BM25, fused by RRF)."""
     from qdrant_client import models
 
-    from app.services.search.case_index_service import _sparse_model, case_index_service
+    from app.services.search.case_index_service import case_index_service
 
     flt = models.Filter(must=_year_conditions(year_from, year_to)) if (year_from or year_to) else None
-    sparse = next(iter(_sparse_model().query_embed(text)))
-    prefetch = [
-        models.Prefetch(
-            query=models.SparseVector(indices=list(map(int, sparse.indices)), values=list(map(float, sparse.values))),
-            using="bm25",
-            limit=40,
-            filter=flt,
-        )
-    ]
-    dense = case_index_service.embed_dense([text])
-    if dense:
-        prefetch.append(models.Prefetch(query=dense[0], using="dense", limit=40, filter=flt))
+    # Shared with the case-index search running in parallel: the query is embedded once.
+    indices, values, dense = case_index_service.query_vectors(text)
+    prefetch = [models.Prefetch(query=models.SparseVector(indices=indices, values=values), using="bm25", limit=40, filter=flt)]
+    if dense is not None:
+        prefetch.append(models.Prefetch(query=dense, using="dense", limit=40, filter=flt))
     res = _qdrant().query_points(
         settings.case_catalogue_collection,
         prefetch=prefetch,
