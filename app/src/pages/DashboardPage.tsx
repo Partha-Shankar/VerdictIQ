@@ -11,6 +11,8 @@ import { prefetchResearch, prefetchRoute } from '@/router/routeModules';
 import { noteOfTheDay } from '@/lib/iconic';
 import { cn } from '@/lib/utils/cn';
 import type { ResearchSession } from '@/types';
+import { Reveal, Stagger, StaggerItem } from '@/components/motion/Reveal';
+import { CountUp } from '@/components/motion/CountUp';
 
 const container: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.06 } } };
 const item: Variants = { hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } } };
@@ -131,15 +133,15 @@ export function DashboardPage() {
       </div>
 
       {/* Tools: index cards that lift like letterpress */}
-      <motion.section variants={item} className="mt-12">
+      <Reveal as="section" className="mt-12">
         <ColumnHead title="Tools" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+        <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4" gap={0.06}>
           {TOOLS.map(({ to, icon: Icon, title, blurb }) => (
+            <StaggerItem key={to} className="flex">
             <Link
-              key={to}
               to={to}
               onMouseEnter={() => prefetchRoute(to)}
-              className="letterpress group flex flex-col rounded-sm border border-rule/70 bg-surface-container-lowest p-4 md:p-5 hover:border-ink"
+              className="letterpress group flex flex-1 flex-col rounded-sm border border-rule/70 bg-surface-container-lowest p-4 md:p-5 hover:border-ink"
             >
               <Icon size={22} strokeWidth={1.5} className="text-on-surface transition-colors group-hover:text-primary" />
               <p className="font-headline font-extrabold text-[18px] mt-3 leading-snug">{title}</p>
@@ -148,12 +150,13 @@ export function DashboardPage() {
                 Open <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
               </span>
             </Link>
+            </StaggerItem>
           ))}
-        </div>
-      </motion.section>
+        </Stagger>
+      </Reveal>
 
       {/* Numbers, divided by column rules */}
-      <motion.section variants={item} className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-y-5 bg-surface-container-low py-5 md:divide-x md:divide-outline-variant">
+      <Reveal as="section" className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-y-5 bg-surface-container-low py-5 md:divide-x md:divide-outline-variant">
         {[
           ['Matters researched', stats?.totalSessions],
           ['Precedents found', stats?.totalJudgmentsRetrieved],
@@ -161,26 +164,26 @@ export function DashboardPage() {
           ['Sessions left', left],
         ].map(([label, value]) => (
           <div key={String(label)} className="px-6">
-            {isLoading ? <div className="h-9 w-16 skeleton-shimmer" /> : <p className="font-headline font-black text-[34px] leading-none">{value ?? '—'}</p>}
+            {isLoading ? <div className="h-9 w-16 skeleton-shimmer" /> : <p className="font-headline font-black text-[34px] leading-none">{typeof value === 'number' ? <CountUp value={value} /> : '—'}</p>}
             <p className="kicker text-[10.5px] text-outline mt-2">{label}</p>
           </div>
         ))}
-      </motion.section>
+      </Reveal>
 
       {/* Recent matters | bookmarks, divided by a column rule */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-10 lg:gap-0 mt-12 [&>*]:min-w-0">
-        <motion.section variants={item} className="lg:pr-8">
+        <Reveal as="section" className="lg:pr-8">
           <ColumnHead title="Recent matters" to="/history" link="All matters" />
           {isLoading ? (
             <div className="space-y-2 pt-3">{[0, 1, 2].map((i) => <div key={i} className="h-14 skeleton-shimmer" />)}</div>
           ) : data?.recentSessions?.length ? (
-            <ol>
+            <Stagger as="ol" gap={0.05} delay={0.1}>
               {data.recentSessions.slice(0, 6).map((s, i) => (
-                <motion.li key={s.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="border-b border-outline-variant last:border-b-0">
+                <StaggerItem as="li" key={s.id} className="border-b border-outline-variant last:border-b-0">
                   <Link
                     to={`/research/${s.id}`}
                     onMouseEnter={() => prefetchResearch(s.id)}
-                    className="group flex items-center gap-4 py-3.5 transition-colors"
+                    className="row-nudge group flex items-center gap-4 py-3.5"
                   >
                     <span className="w-8 shrink-0 font-headline font-black text-[24px] leading-none text-gold-ink/60 transition-colors group-hover:text-gold-ink">{String(i + 1).padStart(2, '0')}</span>
                     <span className="min-w-0 flex-1">
@@ -189,34 +192,34 @@ export function DashboardPage() {
                     </span>
                     <ArrowRight size={16} className="text-outline-variant transition-all group-hover:translate-x-1 group-hover:text-primary" />
                   </Link>
-                </motion.li>
+                </StaggerItem>
               ))}
-            </ol>
+            </Stagger>
           ) : (
             <p className="py-8 text-center font-serif-body italic text-[16px] text-on-surface-variant">No matters yet. Describe your facts above to start the first one.</p>
           )}
-        </motion.section>
+        </Reveal>
 
-        <motion.section variants={item} className="lg:border-l lg:border-outline-variant lg:pl-8">
+        <Reveal as="section" delay={0.08} className="lg:border-l lg:border-outline-variant lg:pl-8">
           <ColumnHead title="Bookmarked" to="/bookmarks" link="All" />
           {data?.pinnedJudgments?.length ? (
-            <ul>
+            <Stagger as="ul" gap={0.05} delay={0.15}>
               {data.pinnedJudgments.slice(0, 5).map((j) => (
-                <li key={j.id} className="border-b border-outline-variant last:border-b-0">
-                  <a href={j.indianKanoonUrl} target="_blank" rel="noreferrer noopener" className="group block py-3">
+                <StaggerItem as="li" key={j.id} className="border-b border-outline-variant last:border-b-0">
+                  <a href={j.indianKanoonUrl} target="_blank" rel="noreferrer noopener" className="row-nudge group block py-3">
                     <span className="block font-headline italic font-bold text-[16px] leading-snug transition-colors group-hover:text-primary">{formatCaseTitle(j.title)}</span>
                     <span className="kicker text-[10.5px] text-outline">{[j.court, j.decisionDate?.slice(0, 4)].filter(Boolean).join(' · ')}</span>
                   </a>
-                </li>
+                </StaggerItem>
               ))}
-            </ul>
+            </Stagger>
           ) : (
             <div className={cn('py-8 text-center')}>
               <Bookmark size={20} className="mx-auto text-outline-variant" />
               <p className="font-serif-body italic text-[15px] text-on-surface-variant mt-2">Judgments you bookmark from a matter appear here.</p>
             </div>
           )}
-        </motion.section>
+        </Reveal>
       </div>
     </motion.div>
   );

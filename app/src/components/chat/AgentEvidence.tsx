@@ -4,6 +4,7 @@ import { AlertTriangle, BadgeCheck, BookOpen, ChevronDown, ExternalLink, FileSea
 import type { AgentCitation, AgentTraceStep } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
 import { formatCaseTitle } from '@/lib/utils/format';
+import { enter } from '@/lib/motion';
 
 export const TOOL_LABELS: Record<string, string> = {
   search_case_law: 'Searched the case law',
@@ -56,7 +57,7 @@ export function AgentEvidence({
                 key={c.title}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + i * 0.05 }}
+                transition={enter(0.1 + i * 0.05)}
                 className="group flex items-center gap-2.5 border-b border-outline-variant py-2"
               >
                 <span className="min-w-0 flex-1">
@@ -123,7 +124,7 @@ export function AgentEvidence({
                       key={i}
                       initial={{ opacity: 0, x: -4 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.04 }}
+                      transition={enter(i * 0.04)}
                       className="relative pl-5 py-1.5 text-[13px]"
                     >
                       <span className={cn('absolute -left-[9px] top-2 w-[17px] h-[17px] rounded-full border flex items-center justify-center bg-surface-container-lowest', failed ? 'border-warning text-warning' : 'border-outline-variant text-primary')}>

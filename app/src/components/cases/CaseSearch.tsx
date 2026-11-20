@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight, Hash, Loader2, Scale, Search } from 'lucide-react';
 import { casesApi, type CaseResult, type CaseSearchParams } from '@/lib/api/cases.api';
@@ -8,6 +8,7 @@ import { describeApiError } from '@/lib/utils/apiError';
 import { formatCaseTitle } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { CaseReader, SOURCE_LABEL, matchLabel } from './CaseReader';
+import { enter } from '@/lib/motion';
 
 const EXAMPLES = [
   'anticipatory bail 498A in-laws',
@@ -50,6 +51,13 @@ export function CaseSearch({ sessionId, suggestions = [], syncUrl = false, onAdd
   const [params, setParams] = useState<CaseSearchParams | null>(null);
   const [selected, setSelected] = useState<CaseResult | null>(null);
   const readerRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
+  // Supreme Court records are free and edge-cached: fetch one under the pointer so it opens instantly.
+  // (Indian Kanoon documents cost money per fetch, so they load only when opened.)
+  const warm = (r: CaseResult) => {
+    const key = r.catalogueKey && (r.source === 'sc_catalogue' || r.source === 'case_index') ? r.catalogueKey : '';
+    if (key) void queryClient.prefetchQuery({ queryKey: ['cases', 'sc', key], queryFn: () => casesApi.scCase(key), staleTime: Infinity });
+  };
 
   const courts = useQuery({ queryKey: ['cases', 'courts'], queryFn: casesApi.courts, staleTime: Infinity });
   const search = useQuery({
@@ -206,9 +214,11 @@ export function CaseSearch({ sessionId, suggestions = [], syncUrl = false, onAdd
                 const active = selected?.id === r.id;
                 const hasHindi = r.languages.some((l) => l.code === 'HIN') || r.links.translations?.some((t) => t.code === 'HIN');
                 return (
-                  <motion.li key={r.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 10) * 0.03 }}>
+                  <motion.li key={r.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={enter(Math.min(i, 10) * 0.03)}>
                     <button
                       onClick={() => choose(r)}
+                      onMouseEnter={() => warm(r)}
+                      onFocus={() => warm(r)}
                       aria-current={active ? 'true' : undefined}
                       className={cn('relative w-full text-left px-4 py-3.5 transition-colors', active ? 'bg-surface-container-lowest' : 'hover:bg-surface-container-low')}
                     >

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Mail, BookOpen, Keyboard } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { enter } from '@/lib/motion';
 
 const faqItems = [
   {
@@ -86,7 +87,7 @@ export function HelpPage() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
+        transition={enter(0.05)}
         className="card-surface rounded-2xl p-6 mb-6"
       >
         <h2 className="text-sm font-semibold text-on-surface mb-4 flex items-center gap-2">
@@ -102,7 +103,7 @@ export function HelpPage() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
+        transition={enter(0.1)}
         className="card-surface rounded-2xl p-6 mb-6"
       >
         <h2 className="text-sm font-semibold text-on-surface mb-4 flex items-center gap-2">
@@ -132,7 +133,7 @@ export function HelpPage() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
+        transition={enter(0.15)}
         className="card-surface rounded-2xl p-6 flex items-center gap-4"
       >
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">

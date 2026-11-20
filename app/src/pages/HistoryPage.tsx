@@ -145,9 +145,9 @@ export function HistoryPage() {
           {groups.map(({ label, sessions }) => (
             <motion.div
               key={label}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
+              initial={{ opacity: 0, y: 12, filter: 'blur(3px)' }}
+              whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+              viewport={{ once: true, margin: '0px 0px -6% 0px' }}
             >
               <p className={cn(
                 'text-xs font-semibold uppercase tracking-widest mb-3',

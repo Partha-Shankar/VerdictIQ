@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { Logo } from '@/components/shared/Logo';
 import { PORTAL_URL } from '@/lib/portal';
+import { enter } from '@/lib/motion';
 
 const POINTS: [string, string][] = [
   ['10,190', 'Supreme Court judgments, searched by meaning'],
@@ -58,7 +59,7 @@ export function AuthPanel({ variant }: { variant: 'login' | 'register' }) {
               key={label}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 + i * 0.08 }}
+              transition={enter(0.4 + i * 0.08)}
               className={i > 0 ? 'border-l border-outline-variant pl-4 py-4' : 'py-4 pr-4'}
             >
               <p className="font-headline font-black text-[30px] leading-none">{n}</p>

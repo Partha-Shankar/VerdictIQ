@@ -4,6 +4,7 @@ import { BadgeCheck, FileUp, Loader2, XCircle, AlertTriangle, ExternalLink } fro
 import { toolsApi, type VerifyResponse } from '@/lib/api/tools.api';
 import { describeApiError } from '@/lib/utils/apiError';
 import { cn } from '@/lib/utils/cn';
+import { CountUp } from '@/components/motion/CountUp';
 import { PageHeader } from '@/components/shared/PageHeader';
 
 const SAMPLE = `The applicant relies on Arnesh Kumar v. State of Bihar (2014) 8 SCC 273 and Sushila Aggarwal v. State (NCT of Delhi) (2020) 5 SCC 1.
@@ -13,7 +14,7 @@ The application is filed under Section 438 CrPC read with Section 498A IPC and S
 function Stat({ label, value, tone }: { label: string; value: number; tone: 'ok' | 'bad' | 'neutral' }) {
   return (
     <div className={cn('rounded-xl border px-4 py-3', tone === 'bad' && value > 0 ? 'border-red-500/30 bg-red-500/5' : 'border-outline-variant')}>
-      <p className="text-2xl font-bold text-on-surface">{value}</p>
+      <p className="text-2xl font-bold text-on-surface"><CountUp value={value} duration={0.7} /></p>
       <p className="text-[11px] text-on-surface-variant">{label}</p>
     </div>
   );
@@ -65,9 +66,9 @@ export function VerifyPage() {
       </div>
 
       {result && (
-        <div className="space-y-5">
+        <div className="space-y-5 rise-children">
           {result.fileName && <p className="text-xs text-on-surface-variant">File: {result.fileName}</p>}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 rise-children">
             <Stat label="cases checked" value={result.summary.casesChecked} tone="neutral" />
             <Stat label="cases verified" value={result.summary.casesVerified} tone="ok" />
             <Stat label="cases NOT found" value={result.summary.casesNotFound} tone="bad" />

@@ -7,6 +7,7 @@ import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { queryKeys } from '@/lib/query/queryClient';
 import { formatDate, formatSimilarityScore, getSimilarityColor } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { enter } from '@/lib/motion';
 
 function BookmarkSkeleton() {
   return (
@@ -105,9 +106,10 @@ export function BookmarksPage() {
             return (
               <motion.div
                 key={bookmark.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04, duration: 0.3 }}
+                initial={{ opacity: 0, y: 12, filter: 'blur(3px)' }}
+                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+                viewport={{ once: true, margin: '0px 0px -6% 0px' }}
+                transition={enter(Math.min(i, 6) * 0.045)}
                 className="card-surface card-surface-hover rounded-xl p-4 space-y-3 group"
               >
                 {/* Title + score */}

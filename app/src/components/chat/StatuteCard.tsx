@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import type { StatutoryProvisionItem } from '@/lib/api/chat.api';
 import { cn } from '@/lib/utils/cn';
+import { enter } from '@/lib/motion';
 
 /** A provision quoted from VerdictIQ's statute database, with its old ↔ new code correspondence. */
 export function StatuteCard({ prov, index = 0 }: { prov: StatutoryProvisionItem; index?: number }) {
@@ -15,7 +16,7 @@ export function StatuteCard({ prov, index = 0 }: { prov: StatutoryProvisionItem;
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.15 + index * 0.06 }}
+      transition={enter(0.15 + index * 0.06)}
       className="paper-card border-t-[3px] border-t-rule/90 px-4 py-3.5"
     >
       <div className="flex items-start justify-between gap-3">

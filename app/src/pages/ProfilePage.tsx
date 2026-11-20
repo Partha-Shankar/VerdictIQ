@@ -1,51 +1,50 @@
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { User, Building2, Scale } from 'lucide-react';
+import { Activity, ArrowRight, HelpCircle, LogOut, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { profileApi } from '@/lib/api/profile.api';
 import { queryKeys } from '@/lib/query/queryClient';
 import { updateProfileSchema, type UpdateProfileFormValues } from '@/lib/utils/schemas';
-import { PRACTICE_AREA_LABELS, PLAN_LABELS, PLAN_COLORS } from '@/lib/utils/format';
+import { PRACTICE_AREA_LABELS, PLAN_LABELS } from '@/lib/utils/format';
+import { describeApiError } from '@/lib/utils/apiError';
+import { useAuth } from '@/lib/auth/useAuth';
+import { prefetchRoute } from '@/router/routeModules';
+import { Reveal, Stagger, StaggerItem } from '@/components/motion/Reveal';
+import { CountUp } from '@/components/motion/CountUp';
+import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils/cn';
+
+const DESK = [
+  { to: '/settings', icon: Settings, title: 'Settings', blurb: 'Password, sessions and preferences.' },
+  { to: '/analytics', icon: Activity, title: 'Telemetry', blurb: 'API calls, latency and usage.' },
+  { to: '/help', icon: HelpCircle, title: 'Help', blurb: 'Questions answered and keyboard shortcuts.' },
+];
+
+/** Newspaper column head: title with a heavy rule beneath. */
+function ColumnHead({ title }: { title: string }) {
+  return <h2 className="border-b-2 border-ink pb-2 font-headline font-extrabold text-[22px] leading-tight">{title}</h2>;
+}
 
 function ProfileSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="card-surface p-6 rounded-2xl space-y-4">
-        <div className="flex items-center gap-4">
-          <div className="skeleton-shimmer w-16 h-16 rounded-2xl" />
-          <div className="space-y-2">
-            <div className="skeleton-shimmer h-4 w-40 rounded" />
-            <div className="skeleton-shimmer h-3 w-32 rounded" />
-          </div>
-        </div>
-      </div>
-      <div className="card-surface p-6 rounded-2xl space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="space-y-1.5">
-            <div className="skeleton-shimmer h-3 w-24 rounded" />
-            <div className="skeleton-shimmer h-10 w-full rounded-xl" />
-          </div>
-        ))}
-      </div>
+    <div className="max-w-3xl mx-auto px-5 md:px-10 py-8 md:py-10 space-y-6" aria-busy="true">
+      <div className="h-10 w-48 skeleton-shimmer" />
+      <div className="h-24 skeleton-shimmer" />
+      <div className="h-40 skeleton-shimmer" />
     </div>
   );
 }
 
 export function ProfilePage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
-  const { data: user, isLoading } = useQuery({
-    queryKey: queryKeys.auth.me,
-    queryFn: profileApi.get,
-  });
-
-  const { data: credits } = useQuery({
-    queryKey: queryKeys.profile.credits,
-    queryFn: profileApi.getCredits,
-  });
+  const { data: user, isLoading } = useQuery({ queryKey: queryKeys.auth.me, queryFn: profileApi.get });
+  const { data: credits } = useQuery({ queryKey: queryKeys.profile.credits, queryFn: profileApi.getCredits, staleTime: 1000 * 60 * 5 });
 
   const {
     register,
@@ -54,12 +53,7 @@ export function ProfilePage() {
   } = useForm<UpdateProfileFormValues>({
     resolver: zodResolver(updateProfileSchema),
     values: user
-      ? {
-          firstName: user.firstName,
-          lastName: user.lastName,
-          organization: user.organization,
-          practiceArea: user.practiceArea,
-        }
+      ? { firstName: user.firstName, lastName: user.lastName, organization: user.organization, practiceArea: user.practiceArea }
       : undefined,
   });
 
@@ -67,131 +61,147 @@ export function ProfilePage() {
     mutationFn: profileApi.update,
     onSuccess: (updated) => {
       void queryClient.setQueryData(queryKeys.auth.me, updated);
-      toast.success('Profile updated successfully');
+      toast.success('Profile saved');
     },
-    onError: () => toast.error('Failed to update profile'),
+    onError: (e) => toast.error(describeApiError(e)),
   });
 
   const onSubmit = async (values: UpdateProfileFormValues) => {
     await updateMutation.mutateAsync(values);
   };
 
-  const inputClass = (hasError: boolean) =>
+  const signOut = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const field = (hasError: boolean) =>
     cn(
-      'w-full h-11 px-4 text-sm rounded-xl border bg-surface-container-lowest',
-      'text-on-surface placeholder:text-outline transition-all outline-none',
-      'focus:ring-2 focus:ring-primary focus:border-primary',
-      hasError
-        ? 'border-danger ring-1 ring-danger'
-        : 'border-outline-variant hover:border-outline'
+      'w-full h-11 px-3.5 rounded-sm border bg-surface-container-lowest font-serif-body text-[16px] text-on-surface outline-none transition-colors',
+      'focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,56,168,0.12)]',
+      hasError ? 'border-danger' : 'border-outline-variant hover:border-outline',
     );
 
-  if (isLoading) return <div className="p-8"><ProfileSkeleton /></div>;
+  if (isLoading) return <ProfileSkeleton />;
+
+  const left = credits ? Math.max(0, credits.total - credits.used) : null;
+  const pct = credits && left !== null && credits.total > 0 ? Math.min(100, (left / credits.total) * 100) : 0;
+  const resets = credits?.resetsAt
+    ? new Date(credits.resetsAt).toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })
+    : null;
 
   return (
-    <div className="max-w-2xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
-      <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-8 pb-5 border-b border-rule/80">
-        <h1 className="font-headline font-black text-[28px] md:text-[34px] leading-[1.08] text-on-surface">Profile</h1>
-      </motion.header>
-
-      {/* Identity card */}
+    <div className="max-w-3xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
+      {/* Identity: name as the headline, the rest as its dateline */}
       {user && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="card-surface p-6 rounded-2xl mb-6"
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-xl font-bold text-primary" style={{ fontFamily: 'var(--font-display)' }}>
-              {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>
-                {user.fullName}
-              </h2>
-              <p className="text-sm text-on-surface-variant">{user.email}</p>
-              <span className={cn('text-xs font-semibold px-2.5 py-0.5 rounded-full mt-1 inline-block', PLAN_COLORS[user.plan])}>
-                {PLAN_LABELS[user.plan]} Plan
-              </span>
-            </div>
-          </div>
-
-          {/* Usage */}
-          {credits && (
-            <div className="mt-5 pt-5 border-t border-outline-variant grid grid-cols-3 gap-4">
-              {[
-                { label: 'Sessions used', value: String(credits.used) },
-                { label: 'Sessions left', value: String(Math.max(0, credits.total - credits.used)) },
-                { label: 'Access', value: PLAN_LABELS[credits.plan] ?? credits.plan },
-              ].map(({ label, value }) => (
-                <div key={label} className="text-center">
-                  <p className="text-lg font-bold text-on-surface" style={{ fontFamily: 'var(--font-display)' }}>{value}</p>
-                  <p className="text-xs text-on-surface-variant">{label}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </motion.div>
+        <Reveal as="header" className="flex items-center gap-5 border-b-[3px] border-double border-rule pb-6">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-white font-headline font-black text-[24px]">
+            {user.firstName.charAt(0)}
+            {user.lastName.charAt(0)}
+          </span>
+          <span className="min-w-0">
+            <h1 className="ink-in truncate font-headline font-black text-[30px] md:text-[38px] leading-[1.05]">{user.fullName}</h1>
+            <p className="mt-1 truncate font-serif-body italic text-[15.5px] text-on-surface-variant">
+              {[user.email, PLAN_LABELS[user.plan]].filter(Boolean).join(' · ')}
+            </p>
+          </span>
+        </Reveal>
       )}
 
-      {/* Edit form */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="card-surface p-6 rounded-2xl"
-      >
-        <h3 className="text-sm font-semibold text-on-surface mb-5 flex items-center gap-2">
-          <User size={15} className="text-on-surface-variant" />
-          Professional Details
-        </h3>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-on-surface">First name</label>
-              <input {...register('firstName')} className={inputClass(!!errors.firstName)} />
-              {errors.firstName && <p className="text-xs text-danger">{errors.firstName.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-on-surface">Last name</label>
-              <input {...register('lastName')} className={inputClass(!!errors.lastName)} />
-              {errors.lastName && <p className="text-xs text-danger">{errors.lastName.message}</p>}
-            </div>
+      {/* Research allowance */}
+      {credits && left !== null && (
+        <Reveal as="section" delay={0.06} className="mt-9">
+          <ColumnHead title="Research allowance" />
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+            <p className="flex items-baseline gap-2">
+              <span className="font-headline font-black text-[52px] leading-none">
+                <CountUp value={left} />
+              </span>
+              <span className="font-serif-body italic text-[17px] text-on-surface-variant">of {credits.total} left</span>
+            </p>
+            {resets && <p className="text-[13px] text-outline">Resets {resets}</p>}
           </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-on-surface flex items-center gap-2">
-              <Building2 size={13} className="text-on-surface-variant" />
-              Chambers / Organization
-            </label>
-            <input {...register('organization')} className={inputClass(!!errors.organization)} />
-            {errors.organization && <p className="text-xs text-danger">{errors.organization.message}</p>}
+          <div className="mt-3 h-[4px] overflow-hidden bg-surface-container-high">
+            <motion.div
+              className="h-full origin-left bg-primary"
+              style={{ width: `${pct}%` }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ ...spring.gentle, delay: 0.25 }}
+            />
           </div>
+        </Reveal>
+      )}
 
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-on-surface flex items-center gap-2">
-              <Scale size={13} className="text-on-surface-variant" />
-              Practice Area
+      {/* Professional details */}
+      <Reveal as="section" delay={0.1} className="mt-10">
+        <ColumnHead title="Professional details" />
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block">
+              <span className="kicker text-[11px] text-outline">First name</span>
+              <input {...register('firstName')} className={cn(field(!!errors.firstName), 'mt-1.5')} />
+              {errors.firstName && <span className="mt-1 block text-[12px] text-danger">{errors.firstName.message}</span>}
             </label>
-            <select {...register('practiceArea')} className={cn(inputClass(!!errors.practiceArea), 'cursor-pointer')}>
+            <label className="block">
+              <span className="kicker text-[11px] text-outline">Last name</span>
+              <input {...register('lastName')} className={cn(field(!!errors.lastName), 'mt-1.5')} />
+              {errors.lastName && <span className="mt-1 block text-[12px] text-danger">{errors.lastName.message}</span>}
+            </label>
+          </div>
+          <label className="block">
+            <span className="kicker text-[11px] text-outline">Chambers / organisation</span>
+            <input {...register('organization')} className={cn(field(!!errors.organization), 'mt-1.5')} />
+            {errors.organization && <span className="mt-1 block text-[12px] text-danger">{errors.organization.message}</span>}
+          </label>
+          <label className="block">
+            <span className="kicker text-[11px] text-outline">Practice area</span>
+            <select {...register('practiceArea')} className={cn(field(!!errors.practiceArea), 'mt-1.5 cursor-pointer')}>
               {Object.entries(PRACTICE_AREA_LABELS).map(([v, l]) => (
-                <option key={v} value={v}>{l}</option>
+                <option key={v} value={v}>
+                  {l}
+                </option>
               ))}
             </select>
-          </div>
-
-          <div className="flex justify-end pt-2">
+          </label>
+          <div className="flex justify-end pt-1">
             <button
               type="submit"
               disabled={!isDirty || isSubmitting}
-              className="h-10 px-6 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="letterpress h-10 px-5 rounded-sm bg-primary font-condensed text-[12.5px] font-semibold uppercase tracking-[0.12em] text-white hover:bg-primary-hover disabled:opacity-45 disabled:pointer-events-none"
             >
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+              {isSubmitting ? 'Saving…' : 'Save'}
             </button>
           </div>
         </form>
-      </motion.div>
+      </Reveal>
+
+      {/* The rest of the desk: what used to sit at the foot of the sidebar */}
+      <Reveal as="section" delay={0.14} className="mt-10">
+        <ColumnHead title="Your desk" />
+        <Stagger as="ul" gap={0.05}>
+          {DESK.map(({ to, icon: Icon, title, blurb }) => (
+            <StaggerItem as="li" key={to} className="border-b border-outline-variant">
+              <Link to={to} onMouseEnter={() => prefetchRoute(to)} className="row-nudge group flex items-center gap-4 py-4">
+                <Icon size={19} strokeWidth={1.6} className="shrink-0 text-outline transition-colors group-hover:text-primary" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-serif-body font-semibold text-[16.5px] transition-colors group-hover:text-primary">{title}</span>
+                  <span className="block text-[13px] text-on-surface-variant">{blurb}</span>
+                </span>
+                <ArrowRight size={16} className="text-outline-variant transition-all group-hover:translate-x-1 group-hover:text-primary" />
+              </Link>
+            </StaggerItem>
+          ))}
+          <StaggerItem as="li">
+            <button onClick={() => void signOut()} className="row-nudge group flex w-full items-center gap-4 py-4 text-left">
+              <LogOut size={19} strokeWidth={1.6} className="shrink-0 text-outline transition-colors group-hover:text-danger" />
+              <span className="font-serif-body font-semibold text-[16.5px] transition-colors group-hover:text-danger">Sign out</span>
+            </button>
+          </StaggerItem>
+        </Stagger>
+      </Reveal>
     </div>
   );
 }
+
+export default ProfilePage;

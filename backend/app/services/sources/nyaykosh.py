@@ -50,7 +50,7 @@ async def _get(path: str) -> Any:
     if hit and time.time() - hit[0] < _TTL:
         return hit[1]
     try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
+        async with httpx.AsyncClient(timeout=4.0) as client:  # the stored copy is good; do not make people wait
             r = await client.get(BASE + path, headers={"Accept": "application/json", "User-Agent": "VerdictIQ/1.0 (legal research)"})
         if r.status_code != 200:
             raise NyayKoshUnavailable(f"NyayKosh returned {r.status_code}")

@@ -9,6 +9,7 @@ import { queryClient, queryKeys } from '@/lib/query/queryClient';
 import { prefetchRoute } from '@/router/routeModules';
 import type { DashboardData } from '@/types';
 import { cn } from '@/lib/utils/cn';
+import { enter } from '@/lib/motion';
 
 /** Open the palette from anywhere: window.dispatchEvent(new Event(OPEN_COMMAND_EVENT)). */
 export const OPEN_COMMAND_EVENT = 'vq:open-command';
@@ -74,6 +75,9 @@ export function CommandPalette() {
       setActive(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
+    // The page behind recedes a little while the palette is up (see [data-sheet] in index.css).
+    document.documentElement.toggleAttribute('data-sheet', open);
+    return () => document.documentElement.removeAttribute('data-sheet');
   }, [open]);
 
   const items = useMemo<Item[]>(() => {
@@ -163,7 +167,7 @@ export function CommandPalette() {
                       aria-selected={idx === active}
                       initial={{ opacity: 0, x: -4 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: Math.min(idx, 10) * 0.015 }}
+                      transition={enter(Math.min(idx, 10) * 0.015)}
                       onMouseMove={() => setActive(idx)}
                       onMouseEnter={() => prefetchRoute(item.to.split('?')[0])}
                       onClick={() => go(item)}

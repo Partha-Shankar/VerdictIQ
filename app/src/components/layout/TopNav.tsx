@@ -1,3 +1,4 @@
+import { useEffect, useState, type RefObject } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search } from 'lucide-react';
@@ -7,7 +8,37 @@ import { cn } from '@/lib/utils/cn';
 
 interface TopNavProps {
   sidebarCollapsed: boolean;
+  /** The page's scroll container: the masthead folds to a slim bar once the page is scrolled. */
+  scrollRef?: RefObject<HTMLElement | null>;
 }
+
+/** True once the container is scrolled past the fold point (with hysteresis, so it never flickers). */
+function useCompact(scrollRef?: RefObject<HTMLElement | null>): boolean {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = scrollRef?.current;
+    if (!el) return;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const y = el.scrollTop;
+        // The bar is 29px shorter when compact; the 44px gap between the two thresholds keeps
+        // pages that barely scroll from bouncing between states.
+        setCompact((c) => (c ? y > 12 : y > 56));
+      });
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [scrollRef]);
+  return compact;
+}
+
+const FOLD = 'duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]';
 
 const TITLES: [RegExp, string][] = [
   [/^\/dashboard/, 'Dashboard'],
@@ -38,14 +69,22 @@ export const MASTHEAD_H = { base: 60, md: 92 } as const;
  * width with its motto beneath, an "ear" either side (section and dateline left, search right),
  * and one double rule under it all.
  */
-export function TopNav({ sidebarCollapsed: _ }: TopNavProps) {
+export function TopNav({ sidebarCollapsed: _, scrollRef }: TopNavProps) {
   const { pathname } = useLocation();
+  const compact = useCompact(scrollRef);
   const page = TITLES.find(([re]) => re.test(pathname))?.[1] ?? '';
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <header className="relative shrink-0 bg-background/95 backdrop-blur-md">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 md:px-8 h-[57px] md:h-[89px]">
+    <header
+      data-compact={compact || undefined}
+      className={cn(
+        'relative z-20 shrink-0 bg-background/95 backdrop-blur-md transition-shadow',
+        FOLD,
+        compact ? 'shadow-[0_14px_32px_-26px_rgba(40,28,8,0.75)]' : 'shadow-none',
+      )}
+    >
+      <div className={cn('grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 md:px-8 h-[57px] transition-[height]', FOLD, compact ? 'md:h-[60px]' : 'md:h-[89px]')}>
         {/* Left ear: the section you are in, and today's date */}
         <nav aria-label="Current section" className="hidden md:block min-w-0">
           <AnimatePresence mode="wait" initial={false}>
@@ -60,14 +99,18 @@ export function TopNav({ sidebarCollapsed: _ }: TopNavProps) {
               {page}
             </motion.p>
           </AnimatePresence>
-          <p className="mt-1 truncate font-serif-body italic text-[13.5px] text-outline">{today()}</p>
+          <p className={cn('truncate font-serif-body italic text-[13.5px] text-outline transition-all', FOLD, compact ? 'mt-0 max-h-0 opacity-0 -translate-y-1' : 'mt-1 max-h-6 opacity-100')}>{today()}</p>
         </nav>
 
         {/* Nameplate */}
         <Link to="/dashboard" aria-label="VerdictIQ — dashboard" className="col-start-2 flex flex-col items-center outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <Logo size="md" className="ink-in md:text-[30px] lg:text-[34px]" />
-          <span className="hidden md:flex mt-2 items-center gap-2.5 font-condensed text-[10.5px] font-medium uppercase tracking-[0.3em] text-on-surface-variant whitespace-nowrap">
+          <span className={cn('block origin-center transition-transform', FOLD, compact ? 'md:scale-[0.8]' : 'scale-100')}>
+            <Logo size="md" className="ink-in md:text-[30px] lg:text-[34px]" />
+          </span>
+          <span className={cn('hidden md:flex overflow-hidden items-center transition-all', FOLD, compact ? 'mt-0 max-h-0 opacity-0 -translate-y-1' : 'mt-2 max-h-5 opacity-100')}>
+          <span className="flex items-center gap-2.5 font-condensed text-[10.5px] font-medium uppercase tracking-[0.3em] text-on-surface-variant whitespace-nowrap">
             Measured <i className="block h-[5px] w-[5px] rotate-45 bg-gold" /> Explained <i className="block h-[5px] w-[5px] rotate-45 bg-gold" /> Verified
+          </span>
           </span>
         </Link>
 

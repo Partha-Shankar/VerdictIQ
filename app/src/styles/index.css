@@ -108,6 +108,12 @@
   --radius-3xl: 4px;
   --radius-full: 9999px;
 
+  /* ── Motion: every Tailwind transition glides on Apple's curve ── */
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: 220ms;
+
   --animate-spin-slow:  spin 20s linear infinite;
   --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   --animate-shimmer:    shimmer 1.8s ease-in-out infinite;
@@ -218,7 +224,11 @@
   animation: shimmer 1.8s ease-in-out infinite;
 }
 
-@utility press { transition: transform 120ms ease; &:active { transform: translateY(1px) scale(0.985); } }
+/* Press: dips quickly under the finger, eases back slowly on release (Apple's asymmetric press) */
+@utility press {
+  transition: transform 420ms var(--ease-apple);
+  &:active { transform: scale(0.965); transition-duration: 90ms; }
+}
 
 @utility animate-fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @utility animate-slide-in-left { animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -234,9 +244,34 @@
 /* A rule that prints in from the centre */
 .rule-print { transform-origin: center; animation: printRule 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
 /* Letterpress: a square card or button that lifts off the page with a solid ink shadow */
-.letterpress { transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 180ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 200ms, background-color 200ms, color 200ms; }
+.letterpress { transition: transform 380ms var(--ease-apple), box-shadow 380ms var(--ease-apple), border-color 220ms, background-color 220ms, color 220ms; }
 .letterpress:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--color-ink); }
-.letterpress:active { transform: none; box-shadow: 0 0 0 var(--color-ink); }
+.letterpress:active { transform: translate(0, 0) scale(0.985); box-shadow: 0 0 0 var(--color-ink); transition-duration: 90ms; }
+
+/* ── Apple-smooth motion details ────────────────────────────── */
+/* Focus rings settle in rather than snap. */
+:focus-visible { transition: outline-offset 260ms var(--ease-apple); outline-offset: 3px; }
+/* A sheet (command palette) is up: the page behind recedes, like iOS. */
+#main-content { transition: transform 520ms var(--ease-apple), opacity 420ms var(--ease-apple); transform-origin: 50% 0; }
+html[data-sheet] #main-content { transform: scale(0.985) translateY(6px); opacity: 0.72; }
+/* Links with an underline that draws in from the left on hover. */
+.link-draw { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--ease-apple), color 220ms; }
+.link-draw:hover { background-size: 100% 1px; }
+/* Rows that slide a hair to the right under the pointer (lists of matters, results, acts). */
+.row-nudge { transition: transform 420ms var(--ease-apple), background-color 220ms; }
+.row-nudge:hover { transform: translateX(3px); }
+/* Children rise into place one after another (CSS only; 'backwards' fill so hovers still work after). */
+@keyframes riseIn { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.rise-children > * { animation: riseIn 0.7s var(--ease-out-expo) backwards; }
+.rise-children > :nth-child(2) { animation-delay: 50ms; }
+.rise-children > :nth-child(3) { animation-delay: 100ms; }
+.rise-children > :nth-child(4) { animation-delay: 150ms; }
+.rise-children > :nth-child(5) { animation-delay: 200ms; }
+.rise-children > :nth-child(6) { animation-delay: 250ms; }
+.rise-children > :nth-child(7) { animation-delay: 300ms; }
+.rise-children > :nth-child(n+8) { animation-delay: 350ms; }
+/* Momentum-friendly scrolling inside panels. */
+.scroll-smooth-panel { scroll-behavior: smooth; overscroll-behavior: contain; }
 /* Drop cap on a lead paragraph */
 .dropcap::first-letter { float: left; font-family: var(--font-headline); font-weight: 900; font-size: 3.6em; line-height: 0.76; padding: 0.08em 0.1em 0 0; color: var(--color-primary); }
 /* Rubber stamp: inked double frame with a worn texture, thumped onto the page */

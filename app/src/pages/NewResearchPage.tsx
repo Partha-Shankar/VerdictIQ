@@ -180,7 +180,6 @@ export function NewResearchPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[12.5px] text-outline font-serif-body italic">Hints for a sharper search — none of them is required. Use anonymised facts.</p>
               </motion.div>
             ) : (
               <motion.div key="pdf" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
@@ -214,11 +213,8 @@ export function NewResearchPage() {
             )}
           </AnimatePresence>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t-[3px] border-double border-rule pt-4">
-            <p className="text-[13px] text-on-surface-variant">
-              {left !== null ? <>Uses one research session · <strong className="text-on-surface">{left}</strong> left</> : 'Uses one research session'}
-              <span className="hidden sm:inline text-outline"> · Ctrl + Enter</span>
-            </p>
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-4 border-t-[3px] border-double border-rule pt-4">
+            {left === 0 && <p className="mr-auto text-[13px] text-warning">No research sessions left today.</p>}
             <motion.button
               whileTap={{ scale: 0.97 }}
               onClick={() => void fileMatter()}
@@ -248,7 +244,6 @@ export function NewResearchPage() {
                 </li>
               ))}
             </ol>
-            <p className="mt-2 text-[12.5px] text-outline font-serif-body italic">Usually 20–60 seconds. You can leave the page; the matter keeps going.</p>
           </div>
 
           {dash?.recentSessions && dash.recentSessions.length > 0 && (

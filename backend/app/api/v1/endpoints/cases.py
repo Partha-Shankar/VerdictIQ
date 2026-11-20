@@ -16,10 +16,12 @@ import asyncio
 import json
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.http_cache import public_cache
+from app.core.server_cache import server_cache
 from app.api.v1.deps import get_current_user
 from app.core.logging import get_logger
 from app.db.session import get_db
@@ -73,13 +75,23 @@ def _kanoon_http_error(exc: KanoonException) -> HTTPException:
     return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Indian Kanoon could not be reached just now. Please retry shortly.")
 
 
-@router.get("/courts", summary="Court filters for case search")
+# Caching:
+#  - public, user-independent data from open sources (court list, the AWS Open Data SC catalogue) is
+#    marked `public`, so the Pages proxy serves it from Cloudflare's edge without waking the backend;
+#  - anything that spends Indian Kanoon budget stays behind sign-in, is cached server-side, and is
+#    marked `private` so only the caller's own browser reuses it.
+PRIVATE_HOUR = "private, max-age=3600"
+SEARCH_TTL = 1800
+
+
+@router.get("/courts", summary="Court filters for case search", dependencies=[Depends(public_cache(max_age=86400, s_maxage=604800))])
 async def courts() -> dict[str, Any]:
     return {"courts": COURTS}
 
 
 @router.get("/search", summary="Search cases by keywords, party, judge, case number or citation")
 async def search_cases(
+    response: Response,
     q: str = Query("", max_length=500),
     court: str = Query("sc_hc", max_length=30),
     yearFrom: int | None = Query(None, ge=1947, le=2100),  # noqa: N803
@@ -90,11 +102,24 @@ async def search_cases(
 ) -> dict[str, Any]:
     if not (q.strip() or (judge or "").strip()):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Type keywords, a party name, a case number or a citation.")
-    return await case_search_service.search(q, court=court, year_from=yearFrom, year_to=yearTo, judge=(judge or "").strip() or None, page=page)
+    judge_name = (judge or "").strip() or None
+    key = json.dumps([q.strip().lower(), court, yearFrom, yearTo, (judge_name or "").lower(), page])
+    cached = await server_cache.get_async("cases:search", key)
+    if cached is None:
+        cached = await case_search_service.search(q, court=court, year_from=yearFrom, year_to=yearTo, judge=judge_name, page=page)
+        # Keep only complete answers: a source that was down or out of budget should be retried next time.
+        if all(v == "ok" for v in (cached.get("sources") or {}).values()):
+            await server_cache.set_async("cases:search", key, cached, ttl_seconds=SEARCH_TTL)
+    response.headers["Cache-Control"] = "private, max-age=600"
+    return cached
 
 
-@router.get("/sc/{key}", summary="A Supreme Court judgment from the official catalogue")
-async def sc_case(key: str, current_user: User = Depends(get_current_user)) -> dict[str, Any]:
+@router.get(
+    "/sc/{key}",
+    summary="A Supreme Court judgment from the official catalogue (AWS Open Data; public)",
+    dependencies=[Depends(public_cache(max_age=86400, s_maxage=604800))],
+)
+async def sc_case(key: str) -> dict[str, Any]:
     data = await case_search_service.sc_detail(key)
     if data is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="That judgment is not in the Supreme Court catalogue.")
@@ -102,31 +127,37 @@ async def sc_case(key: str, current_user: User = Depends(get_current_user)) -> d
 
 
 @router.get("/sc/{key}/text", summary="Full text of a catalogue judgment (via Indian Kanoon)")
-async def sc_case_text(key: str, current_user: User = Depends(get_current_user)) -> dict[str, Any]:
+async def sc_case_text(key: str, response: Response, current_user: User = Depends(get_current_user)) -> dict[str, Any]:
     try:
-        return await case_search_service.sc_full_text(key)
+        data = await case_search_service.sc_full_text(key)
+        response.headers["Cache-Control"] = PRIVATE_HOUR
+        return data
     except KanoonException as exc:
         raise _kanoon_http_error(exc) from exc
 
 
 @router.get("/kanoon/{tid}", summary="An Indian Kanoon judgment with its citations")
-async def kanoon_case(tid: str, current_user: User = Depends(get_current_user)) -> dict[str, Any]:
+async def kanoon_case(tid: str, response: Response, current_user: User = Depends(get_current_user)) -> dict[str, Any]:
     if not tid.isdigit():
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid Indian Kanoon id.")
     try:
-        return await case_search_service.kanoon_detail(tid)
+        data = await case_search_service.kanoon_detail(tid)
+        response.headers["Cache-Control"] = PRIVATE_HOUR
+        return data
     except KanoonException as exc:
         raise _kanoon_http_error(exc) from exc
 
 
 @router.get("/kanoon/{tid}/fragments", summary="Passages of a judgment matching a query")
 async def kanoon_fragments(
-    tid: str, q: str = Query(..., min_length=2, max_length=300), current_user: User = Depends(get_current_user)
+    tid: str, response: Response, q: str = Query(..., min_length=2, max_length=300), current_user: User = Depends(get_current_user)
 ) -> dict[str, Any]:
     if not tid.isdigit():
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid Indian Kanoon id.")
     try:
-        return {"fragments": await case_search_service.fragments(tid, q)}
+        data = {"fragments": await case_search_service.fragments(tid, q)}
+        response.headers["Cache-Control"] = PRIVATE_HOUR
+        return data
     except KanoonException as exc:
         raise _kanoon_http_error(exc) from exc
 

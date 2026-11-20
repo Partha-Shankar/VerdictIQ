@@ -45,7 +45,7 @@ export function BnsConverterPage() {
           <input value={quickNum} onChange={(e) => setQuickNum(e.target.value)} className="w-28 rounded-lg border border-outline-variant bg-surface px-2 py-1.5 text-sm" placeholder="e.g. 420" />
           <button onClick={() => quick.mutate()} disabled={!quickNum || quick.isPending} className="px-3 py-1.5 rounded-lg bg-primary text-white text-sm font-semibold disabled:opacity-50">Map</button>
           {quick.data && (
-            <span className="text-sm text-on-surface">
+            <span key={`${quickAct}-${quickNum}-${quick.data.to.map((t) => t.number).join()}`} className="text-sm text-on-surface animate-[riseIn_0.5s_var(--ease-out-expo)_backwards]">
               {quickAct.toUpperCase()} {quickNum} {quick.data.from?.heading ? `(${quick.data.from.heading})` : ''} →{' '}
               <strong>{quick.data.to.length ? quick.data.to.map((t) => `${t.act.toUpperCase()} ${t.number}`).join(', ') : 'no mapping found'}</strong>{' '}
               {quick.data.to.length > 0 && (quick.data.verified ? <BadgeCheck size={14} className="inline text-tertiary" /> : <span className="text-warning text-xs">(unverified)</span>)}

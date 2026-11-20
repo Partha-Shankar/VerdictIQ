@@ -20,6 +20,9 @@ import { SimilarityHeatmap } from '@/components/research/SimilarityHeatmap';
 import { SessionRAGChat } from '@/components/research/SessionRAGChat';
 import { CitationNetworkPanel, AdversePrecedentsPanel, ComparePanel } from '@/components/research/InsightsPanels';
 import { CaseSearch } from '@/components/cases/CaseSearch';
+import { CountUp } from '@/components/motion/CountUp';
+import { SlideSwitch } from '@/components/motion/SlideSwitch';
+import { EASE, spring } from '@/lib/motion';
 import { RESEARCH_STATUS_PROGRESS } from '@/types';
 import type { Judgment, ResearchSession, ResearchStatus } from '@/types';
 
@@ -33,6 +36,7 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'compare', label: 'Compare', icon: Columns3 },
   { id: 'findCases', label: 'Find cases', icon: Library },
 ];
+const TAB_ORDER = TABS.map((t) => t.id);
 
 /** Where a stored precedent came from (shown in the docket and the reader). */
 const SOURCE_LABELS: Record<string, string> = {
@@ -108,9 +112,6 @@ function PipelineTracker({ status, createdAt }: { status: ResearchStatus; create
           );
         })}
       </ol>
-      <p className="px-5 py-3 font-serif-body italic text-[14.5px] text-on-surface-variant">
-        Usually 20–60 seconds{secs > 90 ? ' — free AI tiers are busy, it is still working' : ''}. You can leave this page; the matter keeps going.
-      </p>
     </motion.section>
   );
 }
@@ -177,14 +178,14 @@ function DocketRow({ j, rank, active, onSelect }: { j: Judgment; rank: number; a
   return (
     <motion.button
       layout="position"
-      initial={{ opacity: 0, x: -8 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: Math.min(rank, 8) * 0.04 }}
+      initial={{ opacity: 0, x: -10, filter: 'blur(3px)' }}
+      animate={{ opacity: 1, x: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+      transition={{ x: spring.smooth, opacity: { duration: 0.4, ease: EASE.out }, filter: { duration: 0.4 }, delay: Math.min(rank, 8) * 0.045 }}
       onClick={onSelect}
       aria-current={active ? 'true' : undefined}
       className={cn('group relative w-full text-left flex gap-3 px-4 py-3.5 border-b border-outline-variant transition-colors', active ? 'bg-surface-container-lowest' : 'hover:bg-surface-container-low')}
     >
-      {active && <motion.span layoutId="docket-active" className="absolute left-0 top-0 bottom-0 w-[3px] bg-gold" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+      {active && <motion.span layoutId="docket-active" className="absolute left-0 top-0 bottom-0 w-[3px] bg-gold" transition={spring.snappy} />}
       <span className={cn('font-headline font-black text-[22px] leading-none w-7 pt-0.5 transition-colors', active ? 'text-gold-ink' : 'text-outline-variant group-hover:text-gold-ink')}>{String(rank).padStart(2, '0')}</span>
       <span className="min-w-0 flex-1">
         <span className={cn('block font-serif-body italic font-bold text-[15.5px] leading-snug line-clamp-2', active ? 'text-primary' : 'text-on-surface')}>{formatCaseTitle(j.title)}</span>
@@ -196,8 +197,16 @@ function DocketRow({ j, rank, active, onSelect }: { j: Judgment; rank: number; a
         </span>
       </span>
       <span className="shrink-0 w-12 text-right">
-        <span className={cn('block font-headline font-black text-[20px] leading-none', scoreTone(j.similarityScore))}>{Math.round(j.similarityScore)}</span>
-        <span className="mt-1.5 block h-[3px] bg-surface-container-high"><span className={cn('block h-full', barTone(j.similarityScore))} style={{ width: `${Math.max(4, Math.min(100, j.similarityScore))}%` }} /></span>
+        <CountUp value={Math.round(j.similarityScore)} className={cn('block font-headline font-black text-[20px] leading-none', scoreTone(j.similarityScore))} />
+        <span className="mt-1.5 block h-[3px] bg-surface-container-high overflow-hidden">
+          <motion.span
+            className={cn('block h-full origin-left', barTone(j.similarityScore))}
+            style={{ width: `${Math.max(4, Math.min(100, j.similarityScore))}%` }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ ...spring.gentle, delay: 0.15 + Math.min(rank, 8) * 0.045 }}
+          />
+        </span>
       </span>
     </motion.button>
   );
@@ -215,9 +224,9 @@ function Dimensions({ row, matrix }: { row?: SimilarityMatrixRow; matrix?: Simil
           return (
             <div key={d.key} title={`${d.label} · weight ${d.weight}%`}>
               <p className="kicker text-[11.5px] text-outline truncate">{SHORT[d.key] ?? d.label}</p>
-              <p className={cn('font-headline font-black text-[18px] leading-none mt-1', v === null ? 'text-outline-variant' : 'text-on-surface')}>{v === null ? 'n/a' : Math.round(v)}</p>
+              <p className={cn('font-headline font-black text-[18px] leading-none mt-1', v === null ? 'text-outline-variant' : 'text-on-surface')}>{v === null ? 'n/a' : <CountUp value={Math.round(v)} duration={0.8} />}</p>
               <div className="mt-1.5 h-[3px] bg-surface-container-high overflow-hidden">
-                {v !== null && <motion.div className={cn('h-full', barTone(v))} initial={{ width: 0 }} animate={{ width: `${v}%` }} transition={{ duration: 0.8, delay: 0.1 + i * 0.06, ease: [0.16, 1, 0.3, 1] }} />}
+                {v !== null && <motion.div className={cn('h-full origin-left', barTone(v))} style={{ width: `${v}%` }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ ...spring.gentle, delay: 0.1 + i * 0.06 }} />}
               </div>
             </div>
           );
@@ -260,17 +269,17 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
   return (
     <motion.article
       key={j.id}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ opacity: 0, y: 12, scale: 0.995, filter: 'blur(4px)' }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+      exit={{ opacity: 0, y: -6, filter: 'blur(2px)', transition: { duration: 0.14, ease: EASE.in } }}
+      transition={{ y: spring.smooth, scale: spring.smooth, opacity: { duration: 0.3, ease: EASE.out }, filter: { duration: 0.3 } }}
       className="paper-card"
     >
       <header className="px-6 pt-5 pb-4 border-b-2 border-ink">
         <div className="flex items-start justify-between gap-4">
           <h2 className="ink-in font-headline font-extrabold italic text-[26px] leading-tight">{formatCaseTitle(j.title)}</h2>
           <span className="shrink-0 text-right">
-            <span className={cn('block font-headline font-black text-[32px] leading-none', scoreTone(j.similarityScore))} title="Composite similarity (0–100)">{Math.round(j.similarityScore)}</span>
+            <span className={cn('block font-headline font-black text-[32px] leading-none', scoreTone(j.similarityScore))} title="Composite similarity (0–100)"><CountUp value={Math.round(j.similarityScore)} duration={0.7} /></span>
             <span className="kicker text-[10px] text-outline">of 100</span>
           </span>
         </div>
@@ -531,13 +540,14 @@ export function ResearchDetailPage() {
                     >
                       <Icon size={14} className={active ? 'text-primary' : ''} />
                       {t.label}{t.id === 'judgments' && <span className="text-outline">({judgments.length})</span>}
-                      {active && <motion.span layoutId="matter-tab" className="absolute inset-x-2 -bottom-px h-[2px] bg-gold" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+                      {active && <motion.span layoutId="matter-tab" className="absolute inset-x-2 -bottom-px h-[2px] bg-gold" transition={spring.snappy} />}
                     </button>
                   );
                 })}
               </LayoutGroup>
             </nav>
 
+            <SlideSwitch activeKey={tab} order={TAB_ORDER}>
             {tab === 'judgments' && selected && (
               <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 items-start">
                 <div className="lg:sticky lg:top-4">
@@ -575,6 +585,7 @@ export function ResearchDetailPage() {
                 }}
               />
             )}
+            </SlideSwitch>
           </>
         )}
 

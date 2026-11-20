@@ -23,6 +23,7 @@ import { Markdown } from '@/components/shared/Markdown';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { AgentEvidence, TOOL_LABELS } from '@/components/chat/AgentEvidence';
 import { StatuteCard } from '@/components/chat/StatuteCard';
+import { enter } from '@/lib/motion';
 
 interface Turn extends ChatMessage {
   detectedCases?: string[];
@@ -344,7 +345,7 @@ export function JurisConsultPage() {
                       key={c.label}
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.25 + i * 0.05 }}
+                      transition={enter(0.25 + i * 0.05)}
                       onClick={() => void send(c.q)}
                       className="press rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 text-[13px] text-on-surface hover:border-primary hover:text-primary transition-colors"
                     >
@@ -356,7 +357,7 @@ export function JurisConsultPage() {
                 {!focused && startersData?.categories?.length ? (
                   <div className="mt-10 grid sm:grid-cols-2 gap-x-8 border-t-[3px] border-double border-rule pt-2">
                     {startersData.categories.map((cat, ci) => (
-                      <motion.div key={cat.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + ci * 0.06 }} className="py-4 border-b border-outline-variant">
+                      <motion.div key={cat.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={enter(0.35 + ci * 0.06)} className="py-4 border-b border-outline-variant">
                         <p className="kicker text-[12px] text-gold-ink mb-2">{cat.label}</p>
                         <ul className="space-y-1">
                           {cat.prompts.slice(0, 3).map((p) => (
@@ -418,7 +419,7 @@ export function JurisConsultPage() {
                             </div>
                           )}
                           {m.suggestedFollowUps && m.suggestedFollowUps.length > 0 && idx === messages.length - 1 && !isLoading && (
-                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-5">
+                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={enter(0.5)} className="mt-5">
                               <p className="kicker text-[12px] text-outline mb-1.5">Ask next</p>
                               <div className="flex flex-col">
                                 {m.suggestedFollowUps.map((q) => (

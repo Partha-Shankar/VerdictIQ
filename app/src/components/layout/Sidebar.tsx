@@ -1,14 +1,12 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowRightLeft, Activity, BookOpen, Bookmark, ChevronsLeft, ChevronsRight, FileText, HelpCircle,
-  History, LayoutDashboard, Library, LogOut, Plus, Settings, ShieldCheck, Sparkles,
+  ArrowRightLeft, BookOpen, Bookmark, ChevronsLeft, ChevronsRight, FileText,
+  History, LayoutDashboard, Library, LogOut, Plus, ShieldCheck, Sparkles,
 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { prefetchRoute } from '@/router/routeModules';
 import { useAuth } from '@/lib/auth/useAuth';
-import { profileApi } from '@/lib/api/profile.api';
-import { queryKeys } from '@/lib/query/queryClient';
+import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils/cn';
 
 interface SidebarProps {
@@ -36,12 +34,6 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
   ] },
 ];
 
-const FOOT: NavItem[] = [
-  { to: '/analytics', icon: Activity, label: 'Telemetry' },
-  { to: '/settings', icon: Settings, label: 'Settings' },
-  { to: '/help', icon: HelpCircle, label: 'Help' },
-];
-
 function Item({ to, icon: Icon, label, collapsed }: NavItem & { collapsed: boolean }) {
   return (
     <NavLink
@@ -52,7 +44,7 @@ function Item({ to, icon: Icon, label, collapsed }: NavItem & { collapsed: boole
       aria-label={collapsed ? label : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex items-center gap-3 rounded-md px-3 h-9 text-[14px] outline-none transition-colors duration-150',
+          'group relative flex items-center gap-3 rounded-[12px] px-3 h-9 text-[14px] outline-none transition-colors duration-200',
           'focus-visible:ring-2 focus-visible:ring-primary',
           collapsed && 'justify-center px-0',
           isActive ? 'text-on-surface font-semibold' : 'text-on-surface-variant hover:text-on-surface hover:bg-sidebar-item-hover',
@@ -64,11 +56,11 @@ function Item({ to, icon: Icon, label, collapsed }: NavItem & { collapsed: boole
           {isActive && (
             <motion.span
               layoutId="sidebar-active"
-              className="absolute inset-0 rounded-sm bg-sidebar-item-active border border-sidebar-border"
-              transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.6 }}
+              className="absolute inset-0 rounded-[12px] bg-sidebar-item-active border border-sidebar-border shadow-[0_6px_14px_-10px_rgba(60,40,10,0.45)]"
+              transition={spring.snappy}
               aria-hidden="true"
             >
-              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-gold" />
+              <span className="absolute left-1 top-2 bottom-2 w-[3px] rounded-full bg-gold" />
             </motion.span>
           )}
           <Icon size={17} strokeWidth={isActive ? 2.1 : 1.8} className={cn('relative shrink-0 transition-colors', isActive ? 'text-primary' : 'text-outline group-hover:text-on-surface')} />
@@ -82,9 +74,6 @@ function Item({ to, icon: Icon, label, collapsed }: NavItem & { collapsed: boole
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { data: credits } = useQuery({ queryKey: queryKeys.profile.credits, queryFn: profileApi.getCredits, staleTime: 1000 * 60 * 5 });
-  const left = credits && Number.isFinite(credits.total) && Number.isFinite(credits.used) ? Math.max(0, credits.total - credits.used) : null;
-  const pct = credits && left !== null && credits.total > 0 ? Math.min(100, (left / credits.total) * 100) : 0;
 
   const handleLogout = async () => {
     await logout();
@@ -101,7 +90,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           aria-label="New research"
           title={collapsed ? 'New research' : undefined}
           className={cn(
-            'letterpress group flex items-center justify-center gap-2 h-9 rounded-sm bg-primary text-white',
+            'press group flex items-center justify-center gap-2 h-10 rounded-[14px] bg-primary text-white shadow-[0_10px_20px_-12px_rgba(0,56,168,0.9)]',
             'font-condensed text-[12.5px] font-semibold uppercase tracking-[0.12em] hover:bg-primary-hover',
             collapsed ? 'w-10' : 'flex-1',
           )}
@@ -110,7 +99,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           {!collapsed && <span>New research</span>}
         </NavLink>
         {!collapsed && (
-          <button onClick={onToggle} className="w-7 h-7 rounded-sm flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover transition-colors" aria-label="Collapse sidebar">
+          <button onClick={onToggle} className="w-7 h-7 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover transition-colors" aria-label="Collapse sidebar">
             <ChevronsLeft size={15} />
           </button>
         )}
@@ -135,39 +124,37 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         ))}
       </nav>
 
-      {/* Allowance */}
-      {left !== null && !collapsed && credits && (
-        <div className="mx-4 mb-3 border-t border-rule pt-3">
-          <p className="kicker text-[12px] text-outline">Research allowance</p>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="font-headline text-[24px] font-black leading-none text-on-surface">{left}</span>
-            <span className="text-[12px] text-on-surface-variant">of {credits.total} left</span>
-          </div>
-          <div className="mt-2 h-[3px] bg-surface-container-high overflow-hidden">
-            <motion.div className="h-full bg-primary" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
-          </div>
-        </div>
-      )}
-
-      {/* Foot */}
-      <div className={cn('border-t border-sidebar-border pt-2 pb-3 space-y-0.5', collapsed ? 'px-2' : 'px-3')}>
-        {FOOT.map((it) => <Item key={it.to} {...it} collapsed={collapsed} />)}
+      {/* Foot: you. Allowance, settings, telemetry and help live on the Profile page. */}
+      <div className={cn('border-t border-sidebar-border pt-2 pb-3', collapsed ? 'px-2' : 'px-3')}>
         {collapsed && (
-          <button onClick={onToggle} className="w-full h-9 rounded-md flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover" aria-label="Expand sidebar">
+          <button onClick={onToggle} className="mb-1 w-full h-9 rounded-[12px] flex items-center justify-center text-outline hover:text-on-surface hover:bg-sidebar-item-hover" aria-label="Expand sidebar">
             <ChevronsRight size={16} />
           </button>
         )}
-        <div className={cn('mt-2 pt-2 border-t border-sidebar-border flex items-center gap-2.5', collapsed ? 'flex-col' : 'px-1')}>
-          <NavLink to="/profile" title="Profile" className="press w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[12px] font-semibold shrink-0 hover:bg-primary/15">
-            {user ? `${user.firstName?.charAt(0) ?? ''}${user.lastName?.charAt(0) ?? ''}` : '·'}
+        <div className={cn('flex items-center gap-2.5', collapsed && 'flex-col')}>
+          <NavLink
+            to="/profile"
+            onMouseEnter={() => prefetchRoute('/profile')}
+            title="Profile"
+            className={({ isActive }) =>
+              cn(
+                'group flex min-w-0 items-center gap-2.5 rounded-[12px] p-1.5 transition-colors',
+                collapsed ? 'justify-center' : 'flex-1',
+                isActive ? 'bg-sidebar-item-active' : 'hover:bg-sidebar-item-hover',
+              )
+            }
+          >
+            <span className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-[12px] font-semibold shrink-0">
+              {user ? (user.firstName?.charAt(0) ?? '') + (user.lastName?.charAt(0) ?? '') : '·'}
+            </span>
+            {user && !collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-on-surface truncate group-hover:text-primary">{user.fullName}</span>
+                <span className="block text-[11.5px] text-outline truncate">Profile &amp; settings</span>
+              </span>
+            )}
           </NavLink>
-          {user && !collapsed && (
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-semibold text-on-surface truncate">{user.fullName}</p>
-              <p className="text-[11.5px] text-outline truncate">{user.email}</p>
-            </div>
-          )}
-          <button onClick={handleLogout} className="w-8 h-8 rounded flex items-center justify-center text-outline hover:text-danger hover:bg-danger-bg transition-colors" aria-label="Sign out" title="Sign out">
+          <button onClick={handleLogout} className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-outline hover:text-danger hover:bg-danger-bg transition-colors" aria-label="Sign out" title="Sign out">
             <LogOut size={15} />
           </button>
         </div>

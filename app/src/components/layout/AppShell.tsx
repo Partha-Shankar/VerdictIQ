@@ -9,6 +9,17 @@ import { MobileNav } from './MobileNav';
 import { CommandPalette } from '@/components/command/CommandPalette';
 import { AnimatedOutlet, RouteProgressBar, type NavDirection } from '@/components/motion/PageTransition';
 import { prefetchAllRoutes } from '@/router/routeModules';
+import { EASE, spring } from '@/lib/motion';
+
+/** Default for every animation that does not set its own timing: a smooth spring that settles
+ *  without overshoot, with opacity and blur on a gentle tween. */
+const DEFAULT_TRANSITION = {
+  ...spring.smooth,
+  opacity: { duration: 0.35, ease: EASE.out },
+  filter: { duration: 0.35, ease: EASE.out },
+  backgroundColor: { duration: 0.25, ease: EASE.apple },
+  color: { duration: 0.25, ease: EASE.apple },
+};
 import { cn } from '@/lib/utils/cn';
 
 // The copilot (and the Markdown renderer it needs) loads after the shell is on screen.
@@ -94,19 +105,19 @@ export function AppShell() {
     if (!main) return;
     const saved = scrollByEntry.current.get(currentKey.current);
     const top = direction === 'back' || (direction === 'forward' && saved !== undefined) ? saved ?? 0 : 0;
-    main.scrollTo({ top });
-    if (top > 0) requestAnimationFrame(() => main.scrollTo({ top }));
+    main.scrollTo({ top, behavior: 'instant' });
+    if (top > 0) requestAnimationFrame(() => main.scrollTo({ top, behavior: 'instant' }));
   };
 
   // The quick-question pill is hidden where a page has its own Ask actions (and sticky footers it would cover).
-  const hideCopilot = location.pathname.startsWith('/chat') || /^\/research\/(?!new)/.test(location.pathname);
+  const hideCopilot = /^\/(chat|profile)/.test(location.pathname) || /^\/research\/(?!new)/.test(location.pathname);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="user" transition={DEFAULT_TRANSITION}>
       <RouteProgressBar />
       {/* Like a front page: the masthead spans the full width; the index (sidebar) and the page sit beneath it. */}
       <div className="flex h-screen flex-col overflow-hidden">
-        <TopNav sidebarCollapsed={sidebarCollapsed} />
+        <TopNav sidebarCollapsed={sidebarCollapsed} scrollRef={mainRef} />
         <AnimatePresence initial={false}>
           {wakingNotice && (
             <motion.p
@@ -125,15 +136,18 @@ export function AppShell() {
         </AnimatePresence>
 
         <div className="flex flex-1 min-h-0">
+          {/* The index floats on the page: an inset, curved sheet with a soft shadow. */}
           <aside
             className={cn(
-              'hidden md:flex flex-shrink-0 flex-col h-full bg-sidebar border-r border-sidebar-border',
-              'transition-[width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]',
-              sidebarCollapsed ? 'w-[68px]' : 'w-[248px]',
+              'hidden md:flex flex-shrink-0 flex-col h-full py-3 pl-3',
+              'transition-[width] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
+              sidebarCollapsed ? 'w-[80px]' : 'w-[260px]',
             )}
             aria-label="Main navigation"
           >
-            <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((p) => !p)} />
+            <div className="flex h-full flex-col overflow-hidden rounded-[22px] border border-sidebar-border bg-sidebar/95 shadow-[0_28px_56px_-34px_rgba(60,40,10,0.5),0_2px_8px_-3px_rgba(60,40,10,0.14)] backdrop-blur-xl">
+              <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((p) => !p)} />
+            </div>
           </aside>
 
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">

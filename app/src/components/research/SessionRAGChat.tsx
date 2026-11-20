@@ -10,6 +10,7 @@ import { Markdown } from '@/components/shared/Markdown';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { StatuteCard } from '@/components/chat/StatuteCard';
 import type { ResearchSession } from '@/types';
+import { enter } from '@/lib/motion';
 
 interface Turn extends ChatMessage {
   citations?: GroundedRAGChatResponse['citations'];
@@ -98,7 +99,7 @@ export function SessionRAGChat({ session }: { session: ResearchSession }) {
                 key={q}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + i * 0.05 }}
+                transition={enter(0.1 + i * 0.05)}
                 onClick={() => void send(q)}
                 className="press group flex items-start gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-left shadow-[0_1px_0_rgba(36,34,30,0.04)] hover:border-primary hover:shadow-[0_10px_24px_-18px_rgba(0,56,168,0.6)] transition-all"
               >

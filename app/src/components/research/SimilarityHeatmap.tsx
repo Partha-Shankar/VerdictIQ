@@ -6,6 +6,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Info } from 'lucide-react'
 import { chatApi, type SimilarityMatrixRow } from '@/lib/api/chat.api';
 import { formatCaseTitle } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { enter } from '@/lib/motion';
 
 type DimKey = keyof SimilarityMatrixRow['scores'];
 type SortField = 'compositeScore' | DimKey;
@@ -138,7 +139,7 @@ export function SimilarityHeatmap({ sessionId }: { sessionId: string }) {
                 layout="position"
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(i, 10) * 0.035 }}
+                transition={enter(Math.min(i, 10) * 0.035)}
                 onClick={() => setOpen(isOpen ? null : r.judgmentId)}
                 aria-expanded={isOpen}
                 className={cn(GRID, 'w-full text-left px-4 py-3 transition-colors', isOpen ? 'bg-surface-container-lowest' : 'hover:bg-surface-container-low')}

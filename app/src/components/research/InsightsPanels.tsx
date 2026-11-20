@@ -10,6 +10,7 @@ import { describeApiError } from '@/lib/utils/apiError';
 import { formatCaseTitle } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { MethodTag } from '@/components/research/SimilarityHeatmap';
+import { enter } from '@/lib/motion';
 
 /* ── shared bits ─────────────────────────────────────────────── */
 
@@ -406,7 +407,7 @@ export function AdversePrecedentsPanel({ sessionId }: { sessionId: string }) {
           key={a.title}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.06 }}
+          transition={enter(i * 0.06)}
           className="paper-card p-5 border-l-[3px] border-l-danger/70"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">

@@ -6,6 +6,7 @@ import {
   useOutlet,
 } from 'react-router-dom';
 import { AnimatePresence, motion, useIsPresent, type Variants } from 'framer-motion';
+import { EASE as MOTION_EASE, spring } from '@/lib/motion';
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Direction-aware page transitions — turning the page of a newspaper.
@@ -47,19 +48,22 @@ export function useNavDirection(): NavDirection {
   return direction.current;
 }
 
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-const EASE_IN = [0.4, 0, 1, 1] as const;
+const EASE_OUT = MOTION_EASE.out;
+const EASE_IN = MOTION_EASE.in;
 
+/* Transform and opacity only (no filters on a whole page): the compositor moves the page without
+ * repainting it, so the turn holds 60 fps. Springs carry the motion, so a quick second click
+ * redirects the page mid-turn instead of restarting it. */
 export const pageVariants: Variants = {
   initial: (dir: NavDirection) =>
     dir === 'replace'
-      ? { opacity: 0, scale: 0.985, y: 6, filter: 'brightness(1)' }
+      ? { opacity: 0, scale: 0.988, y: 8 }
       : {
           opacity: 0,
-          x: dir === 'back' ? -26 : 26,
-          rotateY: dir === 'back' ? -7 : 7,
+          x: dir === 'back' ? -34 : 34,
+          rotateY: dir === 'back' ? -5 : 5,
+          scale: 0.994,
           originX: dir === 'back' ? 0 : 1,
-          filter: 'brightness(0.95)',
         },
   enter: {
     opacity: 1,
@@ -67,33 +71,29 @@ export const pageVariants: Variants = {
     y: 0,
     scale: 1,
     rotateY: 0,
-    filter: 'brightness(1)',
     transition: {
-      x: { type: 'spring', stiffness: 380, damping: 38, mass: 0.7 },
-      rotateY: { duration: 0.42, ease: EASE_OUT },
-      scale: { duration: 0.32, ease: EASE_OUT },
-      y: { duration: 0.32, ease: EASE_OUT },
-      opacity: { duration: 0.24, ease: 'easeOut' },
-      filter: { duration: 0.36, ease: 'easeOut' },
+      x: spring.gentle,
+      rotateY: spring.gentle,
+      scale: spring.gentle,
+      y: spring.smooth,
+      opacity: { duration: 0.3, ease: EASE_OUT },
     },
-    // Leave no filter/transform behind: they would make `position: fixed` children (modals,
-    // the copilot) position relative to this wrapper instead of the viewport.
-    transitionEnd: { filter: 'none' },
   },
   exit: (dir: NavDirection) =>
     dir === 'replace'
-      ? { opacity: 0, scale: 1.01, transition: { duration: 0.12, ease: EASE_IN } }
+      ? { opacity: 0, scale: 1.006, transition: { duration: 0.12, ease: EASE_IN } }
       : {
           opacity: 0,
-          x: dir === 'back' ? 30 : -30,
-          rotateY: dir === 'back' ? 11 : -11,
+          x: dir === 'back' ? 24 : -24,
+          rotateY: dir === 'back' ? 7 : -7,
+          scale: 0.992,
           originX: dir === 'back' ? 1 : 0,
-          filter: 'brightness(0.94)',
-          transition: { duration: 0.17, ease: EASE_IN },
+          transition: { duration: 0.16, ease: MOTION_EASE.apple },
         },
 };
 
-/** Adds depth to the page turn only while the page is moving; at rest the page has no transform at all. */
+/** Adds depth to the page turn only while the page is moving; at rest the page has no transform at all,
+ *  so `position: fixed` children (modals, the copilot) stay relative to the viewport. */
 const withPerspective = (_: unknown, generated: string) => (generated ? `perspective(1600px) ${generated}` : 'none');
 
 /**

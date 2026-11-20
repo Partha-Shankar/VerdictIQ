@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils/cn';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { IndiaCodeFinder } from '@/components/statutes/IndiaCodeFinder';
 import { NyayKoshLaws } from '@/components/statutes/NyayKoshLaws';
+import { Reveal } from '@/components/motion/Reveal';
+import { enter } from '@/lib/motion';
 
 const EXAMPLES = ['Article 21', 'anticipatory bail', 'Section 302 IPC', 'dowry death', 'cheating', 'personal liberty'];
 
@@ -81,7 +83,7 @@ export function StatutesPage() {
                 key={p.act_id + p.number}
                 initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: Math.min(i, 12) * 0.025 }}
+                transition={enter(Math.min(i, 12) * 0.025)}
                 onClick={() => setSelected(p)}
                 className={cn('relative w-full text-left border-b border-outline-variant px-3 py-2.5 transition-colors', active ? 'bg-surface-container-lowest' : 'hover:bg-surface-container-low')}
               >
@@ -148,8 +150,8 @@ export function StatutesPage() {
       </div>
 
       <div className="mt-14 grid gap-10 md:grid-cols-2">
-        <IndiaCodeFinder />
-        <NyayKoshLaws />
+        <Reveal><IndiaCodeFinder /></Reveal>
+        <Reveal delay={0.08}><NyayKoshLaws /></Reveal>
       </div>
     </div>
   );

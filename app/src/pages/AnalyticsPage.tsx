@@ -88,7 +88,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rise-children">
         {/* Total API Calls */}
         <div className="p-5 rounded-2xl border border-border/60 bg-card text-card-foreground shadow-sm space-y-3 relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
@@ -194,7 +194,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Main Grid Detailed Analytics */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 rise-children">
         {/* Indian Kanoon API Details */}
         {(activeTab === 'all' || activeTab === 'kanoon') && (
           <div className="p-6 rounded-2xl border border-border/60 bg-card shadow-sm space-y-5">
