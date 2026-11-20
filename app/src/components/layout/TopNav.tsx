@@ -19,6 +19,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/verify/, 'Citation Verifier'],
   [/^\/tools\/bns-converter/, 'BNS converter'],
   [/^\/statutes/, 'Statutes'],
+  [/^\/cases/, 'Find cases'],
   [/^\/drafts/, 'Legal drafts'],
   [/^\/analytics/, 'Telemetry'],
   [/^\/profile/, 'Profile'],

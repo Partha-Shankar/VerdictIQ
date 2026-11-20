@@ -50,6 +50,7 @@ export function AppRouter() {
               <Route path="/tools/bns-converter" element={<Pages.BnsConverter />} />
               <Route path="/bns"                 element={<Navigate to="/tools/bns-converter" replace />} />
               <Route path="/statutes"            element={<Pages.Statutes />} />
+              <Route path="/cases"               element={<Pages.CaseSearch />} />
               <Route path="/research/new"        element={<Pages.NewResearch />} />
               <Route path="/research/:id"        element={<Pages.ResearchDetail />} />
               <Route path="/history"             element={<Pages.History />} />

@@ -1,0 +1,15 @@
+# VerdictIQ AI Worker — Cloudflare Workers AI (reranking, embeddings, fallback language model)
+# for the VerdictIQ backend. Deploy: `npx wrangler@3.114.17 deploy` from this folder.
+# Secret (never committed): `npx wrangler@3.114.17 secret put VQ_KEY` — the backend derives the same
+# value from its Qdrant API key (see backend/app/services/ai/cloudflare_worker.py) unless
+# CF_AI_WORKER_KEY is set explicitly.
+name = "verdictiq-ai"
+main = "src/index.js"
+compatibility_date = "2025-03-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true

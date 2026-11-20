@@ -50,10 +50,36 @@ const { limit = 8, compact = false } = Astro.props;
 
   type Item = { caseId: string; title: string; decisionDate: string; citation: string; disposal: string; provisions: string[]; snippet: string; url: string };
 
+  // The last good list is kept in this browser and painted at once on the next visit, then
+  // replaced by the live one — the same real judgments, never a placeholder.
+  const CACHE_PREFIX = 'vq.feed:';
+  const readCache = (key: string): Item[] | null => {
+    try {
+      const raw = localStorage.getItem(CACHE_PREFIX + key);
+      const parsed = raw ? (JSON.parse(raw) as { at: number; items: Item[] }) : null;
+      return parsed && Date.now() - parsed.at < 7 * 86400_000 && parsed.items?.length ? parsed.items : null;
+    } catch {
+      return null;
+    }
+  };
+  const writeCache = (key: string, items: Item[]) => {
+    try {
+      localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ at: Date.now(), items }));
+    } catch {
+      /* storage blocked or full: not fatal */
+    }
+  };
+
   async function load(box: HTMLElement) {
     const list = box.querySelector('ul.feed') as HTMLElement;
     const compact = box.dataset.compact === '1';
     const app = box.dataset.app ?? '';
+    const cacheKey = `${box.dataset.api}|${compact ? 'c' : 'f'}`;
+    const cached = readCache(cacheKey);
+    if (cached) {
+      list.innerHTML = renderItems(cached, compact, app);
+      list.setAttribute('aria-busy', 'false');
+    }
     const ctrl = new AbortController();
     const wake = window.setTimeout(() => {
       if (list.getAttribute('aria-busy') === 'true') {
@@ -66,8 +92,26 @@ const { limit = 8, compact = false } = Astro.props;
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as { judgments: Item[] };
       const items = data.judgments ?? [];
-      list.innerHTML = items.length
-        ? items
+      if (items.length) writeCache(cacheKey, items);
+      list.innerHTML = items.length ? renderItems(items, compact, app) : '<li class="status-note">No judgments are in the index yet.</li>';
+    } catch {
+      if (cached) return; // keep showing the last good list rather than an error
+      list.innerHTML = '<li class="status-note">The VerdictIQ case index could not be reached just now. <button class="chip" type="button" data-retry>Try again</button></li>';
+      list.querySelector('[data-retry]')?.addEventListener('click', () => {
+        list.innerHTML = '<li class="feed__item"><div><div class="skel"></div></div></li>';
+        list.setAttribute('aria-busy', 'true');
+        void load(box);
+      });
+    } finally {
+      window.clearTimeout(wake);
+      window.clearTimeout(stop);
+      box.querySelector('[data-wake]')?.remove();
+      list.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function renderItems(items: Item[], compact: boolean, app: string): string {
+    return items
             .map((j, i) => {
               const title = esc(prettyTitle(j.title));
               const ask = `${app}/chat?q=${encodeURIComponent(`What did the Supreme Court hold in ${prettyTitle(j.title)}?`)}`;
@@ -82,21 +126,7 @@ const { limit = 8, compact = false } = Astro.props;
                 <div class="feed__acts"><a class="arrow-link" href="${esc(j.url)}" target="_blank" rel="noopener">Indian Kanoon <span>↗</span></a><a class="arrow-link" href="${esc(ask)}">Ask JurisConsult <span>→</span></a></div>
               </li>`;
             })
-            .join('')
-        : '<li class="status-note">No judgments are in the index yet.</li>';
-    } catch {
-      list.innerHTML = '<li class="status-note">The VerdictIQ case index could not be reached just now. <button class="chip" type="button" data-retry>Try again</button></li>';
-      list.querySelector('[data-retry]')?.addEventListener('click', () => {
-        list.innerHTML = '<li class="feed__item"><div><div class="skel"></div></div></li>';
-        list.setAttribute('aria-busy', 'true');
-        void load(box);
-      });
-    } finally {
-      window.clearTimeout(wake);
-      window.clearTimeout(stop);
-      box.querySelector('[data-wake]')?.remove();
-      list.setAttribute('aria-busy', 'false');
-    }
+            .join('');
   }
 
   document.addEventListener('astro:page-load', () => {

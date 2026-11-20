@@ -104,7 +104,7 @@ class FakeKanoon:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         pass
 
-    async def search(self, query: str, pagenum: int = 0) -> list[KanoonSearchResult]:
+    async def search(self, query: str, pagenum: int = 0, **filters: Any) -> list[KanoonSearchResult]:
         return [
             KanoonSearchResult(kanoon_id="111", title="Arnesh Kumar vs State Of Bihar on 2 July, 2014", headline="anticipatory bail 498A arrest guidelines",
                                doc_url="https://indiankanoon.org/doc/111/", court="Supreme Court of India", decision_date="2014-07-02", num_cited_by=900),
@@ -112,7 +112,7 @@ class FakeKanoon:
                                doc_url="https://indiankanoon.org/doc/222/", court="Bombay High Court", decision_date="2001-01-01"),
         ]
 
-    async def fetch_document(self, doc_id: str) -> KanoonDocument:
+    async def fetch_document(self, doc_id: str, **kwargs: Any) -> KanoonDocument:
         if doc_id == "111":
             paras = [
                 "This appeal arises from an application for anticipatory bail under Section 438 CrPC.",

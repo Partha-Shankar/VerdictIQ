@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, Search } from 'lucide-react';
+import { ExternalLink, Library, Loader2, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toolsApi } from '@/lib/api/tools.api';
+import { sourcesApi } from '@/lib/api/sources.api';
 import type { StatutoryProvisionItem } from '@/lib/api/chat.api';
 import { describeApiError } from '@/lib/utils/apiError';
 import { cn } from '@/lib/utils/cn';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { IndiaCodeFinder } from '@/components/statutes/IndiaCodeFinder';
+import { NyayKoshLaws } from '@/components/statutes/NyayKoshLaws';
 
 const EXAMPLES = ['Article 21', 'anticipatory bail', 'Section 302 IPC', 'dowry death', 'cheating', 'personal liberty'];
 
@@ -33,6 +37,13 @@ export function StatutesPage() {
     if (t) setParams({ q: t }, { replace: false });
   };
   const kind = (p: StatutoryProvisionItem) => (p.provision_type === 'article' ? 'Article' : 'Section');
+  const official = useQuery({
+    queryKey: ['sources', 'official', selected?.act_id],
+    queryFn: () => sourcesApi.officialLink(selected!.act_id),
+    enabled: !!selected?.act_id,
+    staleTime: Infinity,
+    retry: false,
+  });
 
   return (
     <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 md:py-10 pb-28 md:pb-12">
@@ -116,11 +127,29 @@ export function StatutesPage() {
                   </div>
                 </div>
               )}
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-outline-variant pt-3 text-[13px]">
+                {official.data?.url && (
+                  <a href={official.data.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+                    Official text · {official.data.source} <ExternalLink size={12} />
+                  </a>
+                )}
+                <Link
+                  to={`/cases?q=${encodeURIComponent(`${kind(selected)} ${selected.number} ${selected.act_title.replace(/^The\s+/i, '').replace(/,\s*\d{4}$/, '')}`)}`}
+                  className="inline-flex items-center gap-1.5 text-on-surface-variant hover:text-primary"
+                >
+                  <Library size={13} /> Judgments on this provision
+                </Link>
+              </div>
             </motion.article>
           ) : (
             <div className="paper-card p-10 text-center font-serif-body italic text-on-surface-variant">Select a provision to read its text.</div>
           )}
         </AnimatePresence>
+      </div>
+
+      <div className="mt-14 grid gap-10 md:grid-cols-2">
+        <IndiaCodeFinder />
+        <NyayKoshLaws />
       </div>
     </div>
   );

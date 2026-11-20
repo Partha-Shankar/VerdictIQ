@@ -59,6 +59,13 @@ def build_provider(name: str) -> OpenAICompatibleProvider | None:
     return None
 
 
+def _cloudflare_provider() -> AIProvider | None:
+    from app.services.ai.cloudflare_provider import CloudflareWorkerProvider
+
+    provider = CloudflareWorkerProvider()
+    return provider if provider.is_configured() else None
+
+
 @lru_cache
 def create_ai_provider(provider_type: str | None = None) -> AIProvider:
     """
@@ -69,7 +76,10 @@ def create_ai_provider(provider_type: str | None = None) -> AIProvider:
     """
     selected = (provider_type or "auto").strip().lower()
     names = _split(settings.llm_providers) if selected == "auto" else [selected]
-    providers = [p for p in (build_provider(n) for n in names) if p is not None]
+    providers: list[AIProvider] = [p for p in (build_provider(n) for n in names if n != "cloudflare") if p is not None]
+    # Cloudflare Workers AI (workers/verdictiq-ai) is always the last resort when it is configured.
+    if selected in ("auto", "cloudflare") and (cf := _cloudflare_provider()) is not None:
+        providers.append(cf)
     return ChainedAIProvider(providers)
 
 

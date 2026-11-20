@@ -1,6 +1,5 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/auth/useAuth';
-import { PageLoader } from '@/components/shared/PageLoader';
 
 /** Where to go after login/register: router state, then ?from=, then the dashboard (same-site paths only). */
 export function useReturnTo(): string {
@@ -13,11 +12,14 @@ export function useReturnTo(): string {
     : '/dashboard';
 }
 
-/** Wraps login/register: a signed-in user is sent straight to where they were going. */
+/**
+ * Wraps login/register. The form is shown at once — never behind a loader, even while a sleeping
+ * server wakes up. A signed-in user (or one whose session is restored in the background) is sent
+ * straight to where they were going.
+ */
 export function GuestOnly() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated } = useAuth();
   const returnTo = useReturnTo();
-  if (isLoading) return <PageLoader />;
   if (isAuthenticated) return <Navigate to={returnTo} replace />;
   return <Outlet />;
 }

@@ -108,3 +108,6 @@ cloudflarekey
 
 # Production env values for pasting into Render (never commit)
 deploy.env.local
+
+# SC catalogue builder download cache
+backend/.cache/

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRightLeft, BookOpen, Bookmark, CornerDownLeft, FileText, HelpCircle, History, LayoutDashboard,
-  MessageSquareText, Plus, Search, Settings, ShieldCheck, Sparkles, User,
+  Library, MessageSquareText, Plus, Search, Settings, ShieldCheck, Sparkles, User,
 } from 'lucide-react';
 import { queryClient, queryKeys } from '@/lib/query/queryClient';
 import { prefetchRoute } from '@/router/routeModules';
@@ -26,6 +26,7 @@ const PAGES: Omit<Item, 'group'>[] = [
   { id: 'p-dash', label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
   { id: 'p-new', label: 'New research', icon: Plus, to: '/research/new' },
   { id: 'p-chat', label: 'JurisConsult', icon: Sparkles, to: '/chat' },
+  { id: 'p-cases', label: 'Find cases', icon: Library, to: '/cases' },
   { id: 'p-verify', label: 'Citation Verifier', icon: ShieldCheck, to: '/verify' },
   { id: 'p-bns', label: 'BNS converter', icon: ArrowRightLeft, to: '/tools/bns-converter' },
   { id: 'p-stat', label: 'Statute explorer', icon: BookOpen, to: '/statutes' },
@@ -81,6 +82,7 @@ export function CommandPalette() {
     const out: Item[] = [];
     if (text) {
       out.push({ id: 'ask', group: 'Do', label: `Ask JurisConsult: “${text}”`, icon: MessageSquareText, to: `/chat?q=${encodeURIComponent(text)}`, hint: 'answer with sources' });
+      out.push({ id: 'cases', group: 'Do', label: `Find cases: “${text}”`, icon: Library, to: `/cases?q=${encodeURIComponent(text)}`, hint: 'keywords, parties, numbers or citations' });
       out.push({ id: 'research', group: 'Do', label: 'Research these facts', icon: Plus, to: `/research/new?facts=${encodeURIComponent(text)}`, hint: text.length < 50 ? 'add more detail on the next page' : 'find precedents' });
       out.push({ id: 'statute', group: 'Do', label: `Find “${text}” in the statutes`, icon: BookOpen, to: `/statutes?q=${encodeURIComponent(text)}` });
     }

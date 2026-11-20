@@ -166,12 +166,24 @@ class Settings(BaseSettings):
     case_index_dense: bool = True
     # Where fastembed stores the ONNX models; render.yaml pre-downloads them here at build time.
     fastembed_cache_dir: str = ".fastembed_cache"
+    # Supreme Court catalogue (every reported judgment since 1950, from AWS Open Data / eSCR metadata),
+    # built by backend/scripts/build_sc_catalogue.py in the same Qdrant cluster.
+    case_catalogue_collection: str = "sc_catalogue_v1"
 
     # ── Indian Kanoon ─────────────────────────────────────── #
     indian_kanoon_api_key: str = Field(default="placeholder_key", min_length=1)
     indian_kanoon_base_url: str = "https://api.indiankanoon.org"
     indian_kanoon_rate_limit_per_minute: int = 30
     indian_kanoon_max_results: int = 20
+    # Spending guard (₹ per UTC day, at the API's published per-request prices). When reached, Kanoon calls
+    # stop for the day with an honest "limit reached" error instead of running up the account.
+    indian_kanoon_daily_budget_inr: float = 250.0
+
+    # ── Cloudflare Workers AI (workers/verdictiq-ai) ────────────────── #
+    # Reranking, embeddings and a fallback language model. The key defaults to a value derived from the Qdrant
+    # API key (same derivation as the Worker's VQ_KEY secret); set CF_AI_WORKER_KEY to override.
+    cf_ai_worker_url: str = "https://verdictiq-ai.parthashankar21.workers.dev"
+    cf_ai_worker_key: str = ""
 
     # ── Cloudflare R2 ─────────────────────────────────────────── #
     r2_account_id: str = ""

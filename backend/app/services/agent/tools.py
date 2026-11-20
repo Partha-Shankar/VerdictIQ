@@ -178,7 +178,8 @@ class ToolRunner:
         seen = {r["id"] for r in results}
         for kq in kanoon_queries:
             try:
-                for h in (await self.kanoon.search(query=kq, pagenum=0))[:4]:
+                # Precedents only (Supreme Court + High Courts): no bare statute pages or tribunal orders.
+                for h in (await self.kanoon.search(query=kq, pagenum=0, doctypes="supremecourt,highcourts"))[:4]:
                     if h.kanoon_id in seen:
                         continue
                     seen.add(h.kanoon_id)

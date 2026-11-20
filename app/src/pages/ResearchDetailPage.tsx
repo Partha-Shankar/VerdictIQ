@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import {
   ArrowLeft, Bookmark, Check, ChevronDown, Columns3, Copy, ExternalLink, FileDown, FileText, GitBranch,
-  LayoutGrid, Loader2, MessageSquare, RotateCcw, Scale, ShieldAlert, Sparkles,
+  LayoutGrid, Library, Loader2, MessageSquare, RotateCcw, Scale, ShieldAlert, Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { researchApi } from '@/lib/api/research.api';
@@ -19,10 +19,11 @@ import { CourtMemoModal } from '@/components/research/CourtMemoModal';
 import { SimilarityHeatmap } from '@/components/research/SimilarityHeatmap';
 import { SessionRAGChat } from '@/components/research/SessionRAGChat';
 import { CitationNetworkPanel, AdversePrecedentsPanel, ComparePanel } from '@/components/research/InsightsPanels';
+import { CaseSearch } from '@/components/cases/CaseSearch';
 import { RESEARCH_STATUS_PROGRESS } from '@/types';
 import type { Judgment, ResearchSession, ResearchStatus } from '@/types';
 
-type Tab = 'judgments' | 'heatmap' | 'ragChat' | 'network' | 'adverse' | 'compare';
+type Tab = 'judgments' | 'heatmap' | 'ragChat' | 'network' | 'adverse' | 'compare' | 'findCases';
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'judgments', label: 'Precedents', icon: Scale },
   { id: 'heatmap', label: 'Similarity', icon: LayoutGrid },
@@ -30,7 +31,17 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'network', label: 'Citation network', icon: GitBranch },
   { id: 'adverse', label: 'Adverse', icon: ShieldAlert },
   { id: 'compare', label: 'Compare', icon: Columns3 },
+  { id: 'findCases', label: 'Find cases', icon: Library },
 ];
+
+/** Where a stored precedent came from (shown in the docket and the reader). */
+const SOURCE_LABELS: Record<string, string> = {
+  case_index: 'VerdictIQ index',
+  kanoon: 'Indian Kanoon',
+  sc_user: 'Supreme Court Reports · added by you',
+  kanoon_user: 'Indian Kanoon · added by you',
+};
+const sourceLabel = (s?: string) => SOURCE_LABELS[s ?? ''] ?? 'Indian Kanoon';
 
 const STAGES: { key: ResearchStatus; label: string }[] = [
   { key: 'understanding', label: 'Reading the facts' },
@@ -267,7 +278,7 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-serif-body italic text-[14.5px] text-on-surface-variant">
           <span>{j.court}</span>
           {j.decisionDate && <span>· {formatDate(j.decisionDate)}</span>}
-          <span className="not-italic kicker text-[10.5px] text-outline">{rank} of {total} · {j.source === 'case_index' ? 'VerdictIQ index' : 'Indian Kanoon'}</span>
+          <span className="not-italic kicker text-[10.5px] text-outline">{rank} of {total} · {sourceLabel(j.source)}</span>
           {j.citation && (
             <button onClick={copyCitation} className="not-italic inline-flex items-center gap-1.5 font-mono text-[12px] text-on-surface hover:text-primary" title="Copy citation">
               {j.citation} <Copy size={12} />
@@ -340,7 +351,7 @@ function Reader({ j, rank, total, sessionId, matrix }: { j: Judgment; rank: numb
           <Bookmark size={14} className={j.bookmarked ? 'fill-primary' : ''} /> {j.bookmarked ? 'Bookmarked' : 'Bookmark'}
         </button>
         <a href={j.indianKanoonUrl} target="_blank" rel="noreferrer noopener" className="ml-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
-          {j.source === 'case_index' ? 'Find the full text' : 'Open the full text'} <ExternalLink size={13} />
+          {j.source === 'case_index' ? 'Find the full text' : j.source === 'sc_user' && /.pdf$/i.test(j.indianKanoonUrl || '') ? 'Official PDF' : 'Open the full text'} <ExternalLink size={13} />
         </a>
       </footer>
     </motion.article>
@@ -495,7 +506,12 @@ export function ResearchDetailPage() {
             <Scale size={26} className="mx-auto text-outline-variant" />
             <h2 className="font-headline font-extrabold text-[22px] mt-3">No precedents matched this matter.</h2>
             <p className="font-serif-body italic text-[16px] text-on-surface-variant mt-1 max-w-md mx-auto">{session.errorMessage ?? 'Try adding the sections involved, the stage of the case and the relief you need.'}</p>
-            <Link to="/research/new" className="press mt-5 inline-flex items-center gap-2 h-10 px-4 rounded-md bg-primary text-white text-[13px] font-semibold">File it again</Link>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Link to="/research/new" className="letterpress inline-flex items-center gap-2 h-10 px-4 rounded-sm bg-primary text-white text-[13px] font-semibold">File it again</Link>
+              <Link to={`/cases?q=${encodeURIComponent((session.aiAnalysis?.keywords ?? []).slice(0, 3).join(' ') || '')}`} className="letterpress inline-flex items-center gap-2 h-10 px-4 rounded-sm border border-rule/70 bg-surface-container-lowest text-[13px] font-semibold">
+                <Library size={14} className="text-primary" /> Search case law yourself
+              </Link>
+            </div>
           </section>
         )}
 
@@ -548,6 +564,17 @@ export function ResearchDetailPage() {
             {tab === 'network' && <CitationNetworkPanel sessionId={session.id} judgments={judgments} />}
             {tab === 'adverse' && <AdversePrecedentsPanel sessionId={session.id} />}
             {tab === 'compare' && <ComparePanel sessionId={session.id} judgments={judgments} />}
+            {tab === 'findCases' && (
+              <CaseSearch
+                sessionId={session.id}
+                suggestions={[...(session.aiAnalysis?.relevantSections ?? []), ...(session.aiAnalysis?.keywords ?? [])].slice(0, 6)}
+                onAdded={() => {
+                  void queryClient.invalidateQueries({ queryKey: queryKeys.research.detail(session.id) });
+                  void queryClient.invalidateQueries({ queryKey: ['similarityMatrix', session.id] });
+                  void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+                }}
+              />
+            )}
           </>
         )}
 

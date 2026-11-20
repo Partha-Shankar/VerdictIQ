@@ -45,14 +45,28 @@ export async function onRequest({ request, env, waitUntil }) {
   const clientIp = request.headers.get('cf-connecting-ip');
   if (clientIp) headers.set('x-forwarded-for', clientIp);
 
-  // Edge cache for reference data the API itself marks `public` (statutes, mappings, starters):
-  // identical for every user, so a hit is served from the nearest Cloudflare location without
-  // touching (or waking) the backend. Nothing else is ever cached here.
+  // Edge cache for reference data the API itself marks `public` (statutes, mappings, starters, the
+  // recent-judgments feed): identical for every user, so a hit is served from the nearest Cloudflare
+  // location without touching (or waking) the backend. Nothing else is ever cached here.
+  // Stale-while-revalidate: beside the fresh copy (kept for the API's s-maxage) a second copy is
+  // kept for a week. Once the fresh copy has expired, the stale one is answered at once and the
+  // fresh one is fetched in the background — so a sleeping backend never delays public pages.
   const edgeCache = typeof caches !== 'undefined' ? caches.default : undefined;
   const cacheKey = new Request(url.toString(), { method: 'GET' });
+  const staleUrl = new URL(url.toString());
+  staleUrl.searchParams.set('__vq_stale', '1');
+  const staleKey = new Request(staleUrl.toString(), { method: 'GET' });
   if (request.method === 'GET' && edgeCache) {
     const hit = await edgeCache.match(cacheKey).catch(() => undefined);
     if (hit) return hit;
+    const stale = await edgeCache.match(staleKey).catch(() => undefined);
+    if (stale) {
+      const revalidate = fetch(target, { method: 'GET', headers, redirect: 'manual' })
+        .then((res) => (isPublicCacheable(res) ? storePublic(edgeCache, cacheKey, staleKey, res) : undefined))
+        .catch(() => undefined);
+      if (waitUntil) waitUntil(revalidate);
+      return stale;
+    }
   }
 
   // Buffer the body once so a request can be replayed while the backend wakes up.
@@ -66,8 +80,7 @@ export async function onRequest({ request, env, waitUntil }) {
     // Streams (SSE progress, PDF downloads) and every app response pass straight through.
     if (!isWakeResponse(res) || Date.now() - started + delay > WAKE_BUDGET_MS) {
       if (request.method === 'GET' && edgeCache && isPublicCacheable(res)) {
-        const copy = res.clone();
-        const store = edgeCache.put(cacheKey, copy).catch(() => undefined);
+        const store = storePublic(edgeCache, cacheKey, staleKey, res.clone());
         if (waitUntil) waitUntil(store);
       }
       return res;
@@ -75,6 +88,20 @@ export async function onRequest({ request, env, waitUntil }) {
     await sleep(delay);
     delay = Math.min(delay * 1.6, 8000);
   }
+}
+
+const STALE_KEEP_SECONDS = 7 * 24 * 3600;
+
+/** Store a public response twice: the fresh copy (API's own s-maxage) and a week-long stale copy. */
+async function storePublic(edgeCache, cacheKey, staleKey, res) {
+  const body = await res.arrayBuffer();
+  const fresh = new Response(body, res);
+  const staleHeaders = new Headers(res.headers);
+  // The browser revalidates a stale answer quickly; only the edge keeps it for a week.
+  staleHeaders.set('Cache-Control', `public, max-age=60, s-maxage=${STALE_KEEP_SECONDS}`);
+  staleHeaders.set('X-VQ-Edge', 'stale');
+  const stale = new Response(body, { status: res.status, statusText: res.statusText, headers: staleHeaders });
+  await Promise.all([edgeCache.put(cacheKey, fresh).catch(() => undefined), edgeCache.put(staleKey, stale).catch(() => undefined)]);
 }
 
 function isPublicCacheable(res) {

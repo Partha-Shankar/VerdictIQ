@@ -5,6 +5,7 @@ import Header from '../components/navigation/Header.astro';
 import Footer from '../components/navigation/Footer.astro';
 import LogoSprite from '../components/icons/LogoSprite.astro';
 import PageTransitions from '../components/effects/PageTransitions.astro';
+import { APP_URL } from '../config/app';
 import '../styles/global.css';
 
 // One Google Fonts request for every face the broadsheet uses; loads without blocking first paint.
@@ -44,6 +45,7 @@ const { title, description, variant = 'inner', ogImage, canonical, noindex = fal
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#faf7ef" />
 
+    <link rel="preconnect" href={APP_URL} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="style" href={FONTS_CSS} transition:persist="fonts-preload" />
@@ -72,6 +74,18 @@ const { title, description, variant = 'inner', ogImage, canonical, noindex = fal
       <slot />
     </main>
     <Footer />
+
+    {/* Wake the app's free-tier API while the visitor reads, so "Open the app" is instant.
+        Fire-and-forget, no cookies, at most once every 4 minutes per browser. */}
+    <script is:inline define:vars={{ wakeUrl: `${APP_URL}/api/health` }}>
+      try {
+        var last = Number(sessionStorage.getItem('vq.wake') || 0);
+        if (Date.now() - last > 240000) {
+          sessionStorage.setItem('vq.wake', String(Date.now()));
+          fetch(wakeUrl, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(function () {});
+        }
+      } catch (e) {}
+    </script>
 
     {/* Scroll reveal: one IntersectionObserver per page. Back/Forward restores pages as they were left. */}
     <script>

@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRightLeft, Activity, BookOpen, Bookmark, ChevronsLeft, ChevronsRight, FileText, HelpCircle,
-  History, LayoutDashboard, LogOut, Plus, Settings, ShieldCheck, Sparkles,
+  History, LayoutDashboard, Library, LogOut, Plus, Settings, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { prefetchRoute } from '@/router/routeModules';
@@ -28,6 +28,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     { to: '/chat', icon: Sparkles, label: 'JurisConsult' },
   ] },
   { title: 'Instruments', items: [
+    { to: '/cases', icon: Library, label: 'Find cases' },
     { to: '/verify', icon: ShieldCheck, label: 'Verify citations' },
     { to: '/tools/bns-converter', icon: ArrowRightLeft, label: 'BNS converter' },
     { to: '/statutes', icon: BookOpen, label: 'Statutes' },

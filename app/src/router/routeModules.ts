@@ -29,6 +29,7 @@ export const loaders = {
   verify: () => import('@/pages/VerifyPage'),
   bnsConverter: () => import('@/pages/BnsConverterPage'),
   statutes: () => import('@/pages/StatutesPage'),
+  caseSearch: () => pick(import('@/pages/CaseSearchPage'), 'CaseSearchPage'),
   notFound: () => import('@/pages/NotFoundPage'),
 } satisfies Record<string, Loader>;
 
@@ -47,6 +48,7 @@ export const Pages = {
   Verify: lazy(loaders.verify),
   BnsConverter: lazy(loaders.bnsConverter),
   Statutes: lazy(loaders.statutes),
+  CaseSearch: lazy(loaders.caseSearch),
   NotFound: lazy(loaders.notFound),
 };
 
@@ -65,6 +67,7 @@ const ROUTE_LOADERS: Array<[RegExp, Loader]> = [
   [/^\/verify/, loaders.verify],
   [/^\/(tools\/bns-converter|bns)/, loaders.bnsConverter],
   [/^\/statutes/, loaders.statutes],
+  [/^\/cases/, loaders.caseSearch],
 ];
 
 const LIST_STALE_MS = 60_000;

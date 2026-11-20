@@ -84,7 +84,7 @@ async def test_circuit_breaker_stops_calling_dead_service(monkeypatch, db_sessio
     calls = {"n": 0}
 
     class DownKanoon(FakeKanoon):
-        async def search(self, query: str, pagenum: int = 0):
+        async def search(self, query: str, pagenum: int = 0, **filters):
             calls["n"] += 1
             raise TimeoutError("kanoon down")
 
@@ -124,7 +124,7 @@ async def test_named_case_is_looked_up_by_title(monkeypatch, db_session) -> None
     queries: list[str] = []
 
     class RecordingKanoon(FakeKanoon):
-        async def search(self, query: str, pagenum: int = 0):  # type: ignore[override]
+        async def search(self, query: str, pagenum: int = 0, **filters):  # type: ignore[override]
             queries.append(query)
             return await super().search(query, pagenum)
 

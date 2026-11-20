@@ -1,5 +1,9 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
+import { clearSnapshot } from '@/lib/auth/sessionSnapshot';
+
+/** Must match queryClient's persisted-cache key (kept here to avoid an import cycle). */
+const QUERY_CACHE_KEY = 'vq.query-cache';
 
 // ── Token store (in-memory — never in localStorage) ────────── //
 let accessToken: string | null = null;
@@ -64,8 +68,28 @@ function ensureAwake(): Promise<void> {
   return waking;
 }
 
+// ── Session gate ───────────────────────────────────────────── //
+// The app paints at once from a cached session (see lib/auth/sessionSnapshot.ts). Calls that need
+// the access token wait here until the background session restore has finished — or a sign-in has
+// happened — instead of firing without a token. Sign-in, refresh, health and public reference
+// calls never wait.
+let openSessionGate: () => void = () => undefined;
+let sessionGateOpen = false;
+const sessionGateReady = new Promise<void>((resolve) => {
+  openSessionGate = resolve;
+});
+export const sessionGate = {
+  open(): void {
+    if (sessionGateOpen) return;
+    sessionGateOpen = true;
+    openSessionGate();
+  },
+};
+const UNGATED = /^\/?(auth\/|health|public\/)/;
+
 // ── Request interceptor: attach Bearer token ───────────────── //
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  if (!sessionGateOpen && !UNGATED.test(config.url ?? '')) await sessionGateReady;
   await ensureAwake();
   const token = tokenStore.get();
   if (token) {
@@ -132,6 +156,12 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         tokenStore.clear();
+        clearSnapshot(); // the cached session is no longer valid
+        try {
+          localStorage.removeItem(QUERY_CACHE_KEY);
+        } catch {
+          /* ignore */
+        }
         // Session expired: go to login, remember where the user was, and don't leave the
         // protected page in history (replace) so Back doesn't bounce them around.
         const here = window.location.pathname + window.location.search;

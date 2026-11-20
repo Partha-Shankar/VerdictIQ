@@ -225,7 +225,9 @@ async def run_research_pipeline(session_id: str) -> dict[str, Any]:
             kanoon_errors = 0
             for q in (queries if len(candidates) < 6 else queries[:1]):
                 try:
-                    for item in await kanoon.search(query=q, pagenum=0):
+                    # Precedents only: Supreme Court and High Court judgments (no bare statute pages,
+                    # tribunal orders or district-court noise).
+                    for item in await kanoon.search(query=q, pagenum=0, doctypes="supremecourt,highcourts"):
                         kanoon_items.setdefault(item.kanoon_id, item)
                 except Exception as exc:  # noqa: BLE001
                     kanoon_errors += 1

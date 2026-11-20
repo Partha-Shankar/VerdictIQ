@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { MotionConfig } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { useAuth } from '@/lib/auth/useAuth';
+import { useSlowFlag } from '@/lib/hooks/useSlowFlag';
 import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
 import { MobileNav } from './MobileNav';
@@ -27,6 +29,7 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/verify/, 'Citation Verifier'],
   [/^\/tools\/bns-converter/, 'BNS converter'],
   [/^\/statutes/, 'Statutes'],
+  [/^\/cases/, 'Find cases'],
   [/^\/history/, 'Matters'],
   [/^\/bookmarks/, 'Bookmarks'],
   [/^\/analytics/, 'Telemetry'],
@@ -56,6 +59,9 @@ export function AppShell() {
     try { return sessionStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
   });
   const location = useLocation();
+  const { isRestoring } = useAuth();
+  // The desk is already on screen from the cached session; say so only if the server is slow to wake.
+  const wakingNotice = useSlowFlag(isRestoring, 3000);
   const mainRef = useRef<HTMLElement>(null);
   const scrollByEntry = useRef(new Map<string, number>());
   const currentKey = useRef(location.key);
@@ -101,6 +107,22 @@ export function AppShell() {
       {/* Like a front page: the masthead spans the full width; the index (sidebar) and the page sit beneath it. */}
       <div className="flex h-screen flex-col overflow-hidden">
         <TopNav sidebarCollapsed={sidebarCollapsed} />
+        <AnimatePresence initial={false}>
+          {wakingNotice && (
+            <motion.p
+              role="status"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="shrink-0 overflow-hidden border-b border-outline-variant bg-surface-container-low text-center font-serif-body italic text-[13.5px] text-on-surface-variant"
+            >
+              <span className="inline-flex items-center gap-2.5 py-1.5">
+                <span className="ink-dots"><i /><i /><i /></span>
+                Waking the server — your desk is ready; fresh data arrives in a moment.
+              </span>
+            </motion.p>
+          )}
+        </AnimatePresence>
 
         <div className="flex flex-1 min-h-0">
           <aside
