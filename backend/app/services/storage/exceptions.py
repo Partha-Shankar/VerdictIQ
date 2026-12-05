@@ -38,4 +38,4 @@ class InvalidPdfError(StorageException):
 
 
 class PdfTooLargeError(StorageException):
-    """Raised when a PDF file size exceeds the 10MB limit."""
+    """Raised when a PDF file is larger than the upload limit (settings.max_upload_size_bytes)."""

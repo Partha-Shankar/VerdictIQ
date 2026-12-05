@@ -10,7 +10,6 @@ import { toast } from 'sonner';
 import { researchApi } from '@/lib/api/research.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { chatApi, type SimilarityMatrixResponse, type SimilarityMatrixRow } from '@/lib/api/chat.api';
-import { API_BASE_URL } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query/queryClient';
 import { describeApiError } from '@/lib/utils/apiError';
 import { formatCaseTitle, formatDate, formatRelativeDate } from '@/lib/utils/format';
@@ -120,6 +119,23 @@ function PipelineTracker({ status, createdAt }: { status: ResearchStatus; create
 const BRIEF_COL = 'py-3 md:py-1 md:px-6 md:first:pl-0 md:last:pr-0';
 const BRIEF_LABEL = 'kicker text-[11px] text-outline mb-2';
 
+/** Open the matter's uploaded PDF: fetch a short-lived link with the session's token, then show it in a new tab. */
+async function openUploadedPdf(sessionId: string): Promise<void> {
+  const tab = window.open('', '_blank'); // opened inside the click, so pop-up blockers allow it
+  try {
+    const { url } = await researchApi.documentLink(sessionId);
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.location.assign(url);
+    }
+  } catch (err) {
+    tab?.close();
+    toast.error(describeApiError(err, 'The original PDF could not be opened.'));
+  }
+}
+
 function Brief({ session }: { session: ResearchSession }) {
   const [open, setOpen] = useState(false);
   const a = session.aiAnalysis;
@@ -140,11 +156,16 @@ function Brief({ session }: { session: ResearchSession }) {
         ) : (
           <p className="font-serif-body italic text-[15px] text-on-surface-variant">From the uploaded petition.</p>
         )}
-        {session.uploadedDocument && (
-          <a href={`${API_BASE_URL}/research/${session.id}/document/download`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary hover:underline">
-            <FileText size={13} /> {session.uploadedDocument.fileName}
-          </a>
-        )}
+        {session.uploadedDocument &&
+          (session.uploadedDocument.stored === false ? (
+            <span className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-on-surface-variant" title="Only the extracted text was kept for this upload.">
+              <FileText size={13} /> {session.uploadedDocument.fileName}
+            </span>
+          ) : (
+            <button type="button" onClick={() => openUploadedPdf(session.id)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary hover:underline">
+              <FileText size={13} /> {session.uploadedDocument.fileName}
+            </button>
+          ))}
       </div>
       <div className={BRIEF_COL}>
         <p className={BRIEF_LABEL}>Issues</p>

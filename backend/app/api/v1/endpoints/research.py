@@ -173,6 +173,34 @@ async def get_research_session(
     return ResearchSessionDetailSchema.model_validate(session.to_dict())
 
 
+NOT_STORED = "The original file was not kept (file storage was not configured when it was uploaded). Its extracted text is in the brief."
+
+
+async def _presigned_document_url(sessionId: str, user: User, db: AsyncSession, storage_service: StorageService) -> tuple[str, str]:
+    session = await ResearchSession.get_by_id_and_user(db, session_id=sessionId, user_id=user.id)
+    if session is None or not session.uploaded_document:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Uploaded document not found for this research session")
+    doc = session.uploaded_document
+    if (doc.storage_key or "local/").startswith("local/"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_STORED)
+    try:
+        return storage_service.generate_presigned_url(doc.storage_key, expiration_seconds=3600), doc.file_name
+    except Exception as exc:  # credentials missing or R2 unreachable: say so, never a broken link
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The file store could not be reached just now. Please try again.") from exc
+
+
+@router.get("/{sessionId}/document", summary="Short-lived link to the uploaded PDF (JSON; the app opens it in a new tab)")
+async def research_document_link(
+    sessionId: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    storage_service: StorageService = Depends(get_storage_service),
+) -> dict[str, Any]:
+    """A plain link cannot send the Bearer token, so the app asks for a presigned URL here and opens that."""
+    url, file_name = await _presigned_document_url(sessionId, current_user, db, storage_service)
+    return {"url": url, "fileName": file_name, "expiresIn": 3600}
+
+
 @router.get(
     "/{sessionId}/document/download",
     summary="Get presigned Cloudflare R2 URL for uploaded PDF document",
@@ -183,20 +211,8 @@ async def download_research_document(
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage_service),
 ) -> RedirectResponse:
-    """Redirect to temporary presigned Cloudflare R2 GET URL for uploaded PDF."""
-    session = await ResearchSession.get_by_id_and_user(
-        db,
-        session_id=sessionId,
-        user_id=current_user.id,
-    )
-    if session is None or not session.uploaded_document:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Uploaded document not found for this research session",
-        )
-
-    doc = session.uploaded_document
-    url = storage_service.generate_presigned_url(doc.storage_key, expiration_seconds=3600)
+    """Redirect to temporary presigned Cloudflare R2 GET URL for uploaded PDF (API clients with a Bearer header)."""
+    url, _ = await _presigned_document_url(sessionId, current_user, db, storage_service)
     return RedirectResponse(url=url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 

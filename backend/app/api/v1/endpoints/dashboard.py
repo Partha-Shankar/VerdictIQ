@@ -16,7 +16,7 @@ from app.api.v1.deps import get_current_user
 from app.services.demo_account import research_allowance
 from app.db.session import get_db
 from app.models.bookmark import Bookmark
-from app.models.session import ResearchSession
+from app.models.session import Judgment, ResearchSession
 from app.models.user import User
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -52,6 +52,14 @@ async def get_dashboard_summary(
     res_active = await db.execute(stmt_active)
     active_searches = res_active.scalar_one() or 0
 
+    # Every judgment retrieved across all of the user's matters (not only the five shown below)
+    stmt_judgments = (
+        select(func.count(Judgment.id))
+        .join(ResearchSession, Judgment.session_id == ResearchSession.id)
+        .where(ResearchSession.user_id == current_user.id)
+    )
+    total_judgments = (await db.execute(stmt_judgments)).scalar_one() or 0
+
     # Fetch 5 recent research sessions
     stmt_recent = (
         select(ResearchSession)
@@ -74,7 +82,7 @@ async def get_dashboard_summary(
     return {
         "stats": {
             "totalSessions": total_researches,
-            "totalJudgmentsRetrieved": sum(s.judgment_count for s in recent_sessions),
+            "totalJudgmentsRetrieved": total_judgments,
             "totalBookmarks": saved_precedents,
             "creditsUsed": current_user.credits_used,
             "creditsTotal": monthly_limit,

@@ -9,14 +9,14 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.deps import get_current_user
 from app.db.session import get_db
 from app.models.bookmark import Bookmark
-from app.models.session import Judgment
+from app.models.session import Judgment, ResearchSession
 from app.models.user import User
 
 router = APIRouter(prefix="/bookmarks", tags=["Bookmarks"])
@@ -51,45 +51,37 @@ async def list_bookmarks(
     result = await db.execute(stmt)
     bookmarks = result.scalars().all()
 
-    total_stmt = select(Bookmark).where(Bookmark.user_id == current_user.id)
-    total_res = await db.execute(total_stmt)
-    total = len(total_res.scalars().all())
+    total_stmt = (
+        select(func.count(Bookmark.id))
+        .join(Judgment, Bookmark.judgment_id == Judgment.id)
+        .where(Bookmark.user_id == current_user.id)
+    )
+    total = (await db.execute(total_stmt)).scalar_one() or 0
 
     items: list[dict[str, Any]] = []
     for b in bookmarks:
         j = b.judgment
-        j_obj = (
-            {
-                "id": j.id,
-                "title": j.title,
-                "court": j.court,
-                "citation": j.citation,
-                "decisionDate": j.decision_date,
-                "indianKanoonUrl": j.indian_kanoon_url,
-                "similarityScore": j.similarity_score,
-                "aiSummary": j.ai_summary,
-                "whyItMatches": j.why_it_matches,
-            }
-            if j
-            else {
-                "id": b.judgment_id,
-                "title": "Saved Judgment",
-                "court": "Supreme Court of India",
-                "citation": "",
-                "decisionDate": "",
-                "indianKanoonUrl": f"https://indiankanoon.org/doc/{b.judgment_id}/",
-                "similarityScore": 80.0,
-                "aiSummary": "",
-                "whyItMatches": "",
-            }
-        )
+        if j is None:
+            # The judgment is gone: show nothing rather than invent a title, court or score for it.
+            continue
+        j_obj = {
+            "id": j.id,
+            "title": j.title,
+            "court": j.court,
+            "citation": j.citation,
+            "decisionDate": j.decision_date,
+            "indianKanoonUrl": j.indian_kanoon_url,
+            "similarityScore": j.similarity_score,
+            "aiSummary": j.ai_summary,
+            "whyItMatches": j.why_it_matches,
+        }
         items.append({
             "id": b.id,
             "judgmentId": b.judgment_id,
             "sessionId": b.session_id,
-            "title": j.title if j else "Saved Judgment",
-            "court": j.court if j else "Supreme Court of India",
-            "citation": j.citation if j else "",
+            "title": j.title,
+            "court": j.court,
+            "citation": j.citation,
             "note": b.note,
             "collection": b.collection,
             "createdAt": b.created_at.isoformat() if b.created_at else "",
@@ -115,8 +107,12 @@ async def create_bookmark(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Create a saved judgment bookmark for the advocate."""
-    # Verify judgment exists
-    stmt = select(Judgment).where(Judgment.id == payload.judgmentId)
+    # The judgment must exist in one of the caller's own matters (not just anywhere in the database)
+    stmt = (
+        select(Judgment)
+        .join(ResearchSession, Judgment.session_id == ResearchSession.id)
+        .where(Judgment.id == payload.judgmentId, ResearchSession.user_id == current_user.id)
+    )
     res = await db.execute(stmt)
     judgment = res.scalar_one_or_none()
 

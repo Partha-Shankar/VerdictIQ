@@ -1,6 +1,6 @@
 """
 PyMuPDF (fitz) PDF text extraction service.
-Validates file size (max 10MB limit) and MIME type.
+Validates file size (settings.max_upload_size_bytes, 20 MB by default) and that the file is a readable PDF.
 """
 
 from __future__ import annotations
@@ -10,12 +10,14 @@ from typing import Any
 import fitz  # PyMuPDF
 from pydantic import BaseModel
 
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.services.storage.exceptions import InvalidPdfError, PdfTooLargeError
 
 logger = get_logger(__name__)
 
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB limit
+# One limit for the app, the settings and the parser (they used to disagree: 20 MB promised, 10 MB enforced).
+MAX_FILE_SIZE_BYTES = settings.max_upload_size_bytes
 
 
 class PdfExtractionResult(BaseModel):
@@ -41,10 +43,7 @@ class PdfParserService:
         """Validate and extract text from raw PDF bytes using PyMuPDF (fitz)."""
         file_size = len(file_bytes)
         if file_size > self.max_file_size:
-            msg = (
-                f"PDF file size ({file_size} bytes) exceeds maximum limit "
-                f"of {self.max_file_size} bytes (10MB)"
-            )
+            msg = f"The PDF is larger than {self.max_file_size // (1024 * 1024)} MB. Please upload a smaller file."
             logger.warning(msg, filename=filename)
             raise PdfTooLargeError(msg)
 

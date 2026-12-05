@@ -18,6 +18,13 @@ export function describeApiError(err: unknown, fallback = 'Something went wrong.
     if (status === 429) return 'Too many requests. Please wait a moment and retry.';
     if (err.code === 'ECONNABORTED') return 'The request took too long and was cancelled. Please retry.';
     if (!err.response) return 'Cannot reach the VerdictIQ server. Check your connection and retry.';
+    // Other 4xx answers carry a plain explanation from the API ("The PDF is larger than 20 MB", the demo
+    // account's daily limit, …): show it rather than a generic line. Validation arrays and HTML are skipped.
+    if (status && status >= 400 && status < 500 && status !== 401) {
+      const data = err.response?.data as { message?: unknown; detail?: unknown } | undefined;
+      const message = typeof data?.message === 'string' ? data.message : typeof data?.detail === 'string' ? data.detail : '';
+      if (message && message.length <= 300) return message;
+    }
   }
   return fallback;
 }

@@ -44,7 +44,7 @@ def test_pdf_parser_oversized_file_raises_error() -> None:
 
     with pytest.raises(PdfTooLargeError) as exc_info:
         parser.extract_text_from_bytes(large_bytes, filename="large.pdf")
-    assert "exceeds maximum limit" in exc_info.value.message
+    assert "larger than" in exc_info.value.message
 
 
 def test_r2_storage_service_initialization() -> None:

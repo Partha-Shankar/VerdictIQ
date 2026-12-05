@@ -43,4 +43,10 @@ export const researchApi = {
   deleteSession: async (sessionId: string): Promise<void> => {
     await apiClient.delete(`/research/${sessionId}`);
   },
+
+  /** Short-lived link to the uploaded PDF. A plain <a href> cannot send the Bearer token, so ask for the link. */
+  documentLink: async (sessionId: string): Promise<{ url: string; fileName: string }> => {
+    const { data } = await apiClient.get<{ url: string; fileName: string }>(`/research/${sessionId}/document`);
+    return data;
+  },
 };

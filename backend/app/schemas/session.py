@@ -58,6 +58,7 @@ class UploadedDocumentSchema(BaseModel):
     mimeType: str
     uploadedAt: str
     storageUrl: str
+    stored: bool = True
     extractedText: str | None = None
 
     model_config = {"from_attributes": True}

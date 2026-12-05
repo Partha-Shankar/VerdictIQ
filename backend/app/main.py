@@ -199,7 +199,28 @@ def create_app() -> FastAPI:
             headers=_cors_headers(request),
         )
 
+    # ── PDF uploads: clear 4xx answers instead of a 500 ───── #
+    from app.services.storage.exceptions import InvalidPdfError, PdfTooLargeError
+
+    @app.exception_handler(PdfTooLargeError)
+    async def pdf_too_large_handler(request: Request, exc: PdfTooLargeError) -> JSONResponse:
+        return JSONResponse(
+            status_code=413,  # Content Too Large
+            content={"code": "PDF_TOO_LARGE", "message": exc.message, "detail": exc.message},
+            headers=_cors_headers(request),
+        )
+
+    @app.exception_handler(InvalidPdfError)
+    async def invalid_pdf_handler(request: Request, exc: InvalidPdfError) -> JSONResponse:
+        message = "This file could not be read as a PDF. It may be damaged, password-protected or empty."
+        return JSONResponse(
+            status_code=422,  # Unprocessable Content
+            content={"code": "INVALID_PDF", "message": message, "detail": message},
+            headers=_cors_headers(request),
+        )
+
     # ── Global exception handler ──────────────────────────── #
+    # The exception itself goes to the log, never to the client: its text can expose internals.
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.error(
@@ -218,8 +239,9 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
+                "code": "INTERNAL_ERROR",
                 "message": "An internal server error occurred",
-                "detail": str(exc),
+                "detail": "An internal server error occurred",
             },
             headers=response_headers,
         )

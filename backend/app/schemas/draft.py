@@ -51,18 +51,10 @@ class DraftGenerateRequest(BaseModel):
         default=None,
         description="Optional research session ID to automatically pull landmark precedents and analysis",
     )
-    advocateName: str | None = Field(
-        default="Advocate Partha Shankar & Associates",
-        description="Advocate on Record / Counsel name",
-    )
-    advocateEnrollment: str | None = Field(
-        default="D/1842/2019 (Bar Council of Delhi)",
-        description="Advocate Enrollment Number",
-    )
-    advocateAddress: str | None = Field(
-        default="Chamber No. 412, Lawyers Chambers Block, High Court, New Delhi",
-        description="Advocate Chamber / Office Address",
-    )
+    # No sample defaults: a draft never invents counsel. Omitted details are left as "______" blanks to fill in.
+    advocateName: str | None = Field(default=None, description="Advocate on Record / Counsel name")
+    advocateEnrollment: str | None = Field(default=None, description="Advocate Enrollment Number")
+    advocateAddress: str | None = Field(default=None, description="Advocate Chamber / Office Address")
     interimReliefNeeded: bool = Field(
         default=True,
         description="Whether an ad-interim prayer (e.g. stay on arrest) should be formulated",
@@ -88,9 +80,9 @@ class DraftModel(BaseModel):
     interimPrayer: str | None = Field(default=None, description="Ad-interim ex-parte prayer")
     mainPrayer: str = Field(..., description="Substantive final prayer")
     verification: str = Field(..., description="Solemn verification affidavit clause")
-    advocateName: str = Field(default="Advocate Partha Shankar")
-    advocateEnrollment: str = Field(default="D/1842/2019")
-    advocateAddress: str = Field(default="Chamber No. 412, Lawyers Chambers Block, High Court")
+    advocateName: str = Field(default="______")
+    advocateEnrollment: str = Field(default="______")
+    advocateAddress: str = Field(default="______")
 
 
 class DraftExportPdfRequest(BaseModel):

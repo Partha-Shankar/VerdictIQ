@@ -221,7 +221,9 @@ class ResearchSession(UUIDMixin, TimestampMixin, Base):
                 "fileSize": doc.file_size,
                 "mimeType": doc.mime_type,
                 "uploadedAt": doc.created_at.isoformat() if doc.created_at else "",
-                "storageUrl": f"/api/v1/research/{self.id}/document/download",
+                "storageUrl": f"/api/research/{self.id}/document",
+                # "local/…" keys mean the file store was not configured: only the extracted text was kept.
+                "stored": not (doc.storage_key or "local/").startswith("local/"),
                 "extractedText": doc.extracted_text,
             }
 

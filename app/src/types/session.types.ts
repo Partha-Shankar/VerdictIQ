@@ -59,7 +59,8 @@ export interface UploadedDocument {
   fileSize: number;      // bytes
   mimeType: string;
   uploadedAt: string;
-  storageUrl: string;    // Cloudflare R2 URL (private, pre-signed)
+  storageUrl: string;    // API path that returns a short-lived link to the file
+  stored?: boolean;      // false when only the extracted text was kept (no file storage configured)
   extractedText?: string;
 }
 
