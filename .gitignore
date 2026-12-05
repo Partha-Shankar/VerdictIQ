@@ -1,33 +1,60 @@
-# build output
-dist/
-# generated types
-.astro/
+# ═════════════════════════════════════════════════════════════
+#  Files that never belong in the repository
+# ═════════════════════════════════════════════════════════════
 
-# dependencies
-node_modules/
-
-# logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# environment variables — NEVER commit these
+# ── Secrets and local configuration (never commit) ───────────
 .env
 .env.*
-!.env.example
 *.env
+!.env.example
+deploy.env.local
+credentials.txt
+*key.txt
+grokkey
+neonapikey
+neonurl
+qdrant
+qdrantkey
+cloudflare
+cloudflarekey
+openrouter
+renderkey
+renderkey.txt
 
-# macOS-specific files
-.DS_Store
+# ── Internal notes, working docs and archives (local only) ───
+# The repository ships one README; project notes, change logs,
+# design records, reports and agent instructions stay on disk.
+/docs/
+/major project docs/
+/bin/
+/AGENTS.md
+/HANDOFF.md
+/PRODUCTION_DEPLOYMENT.md
+/SAMPLE_INDIAN_LEGAL_CASE_FACTS.md
+/NEXT_CHAT_CONTEXT.md
+/LOCAL_DEVELOPMENT_GUIDE.md
+/app/README.md
+/backend/README.md
+/indexer/README.md
+/indexer/eval/results/*.md
+/build_major_project_pdf.py
+/clear_sessions.py
+/generate_sample_pdfs.py
+/sample_pdfs/
 
-# jetbrains setting folder
-.idea/
+# ── Dependencies ─────────────────────────────────────────────
+node_modules/
 
-# VS Code
-.vscode/settings.json
+# ── Build output and tool caches ─────────────────────────────
+dist/
+.astro/
+.wrangler/
+*.tsbuildinfo
+.fastembed_cache/
+backend/.cache/
+backend/alembic.ini.bak
 
-# Python
+# ── Python ───────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
@@ -38,7 +65,7 @@ develop-eggs/
 downloads/
 eggs/
 .eggs/
-# lib/ and lib64/ are Python venv patterns — do NOT add here as they break app/src/lib/
+# Do not add lib/ here: it would hide app/src/lib/.
 lib64/
 parts/
 sdist/
@@ -47,19 +74,6 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-.pytest_cache/
-.ruff_cache/
-htmlcov/
-.coverage
-.coverage.*
-coverage.xml
-*.cover
-*.log
-.tox/
-.nox/
-.mypy_cache/
-.dmypy.json
-dmypy.json
 
 # Virtual environments
 venv/
@@ -68,46 +82,37 @@ env/
 .env/
 ENV/
 
-# Generated / context files — do NOT push to GitHub
-NEXT_CHAT_CONTEXT.md
-LOCAL_DEVELOPMENT_GUIDE.md
-clear_sessions.py
-generate_sample_pdfs.py
-sample_pdfs/
+# ── Tests, coverage and linters ──────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.tox/
+.nox/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
 
-# Alembic migration temp files
-backend/alembic.ini.bak
-
-# Database files
+# ── Local databases ──────────────────────────────────────────
+*.db
 *.sqlite
 *.sqlite3
-*.db
-backend/lawassist.db
 
-# Local credentials — never commit
-credentials.txt
-grokkey
-*key.txt
+# ── Logs ─────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# TypeScript incremental build info
-*.tsbuildinfo
-
-# Local secret drop-files (keys are copied into .env by scripts, never committed)
-neonurl
-qdrant
-cloudflare
-openrouter
-qdrantkey
-neonapikey
-renderkey
-renderkey.txt
-cloudflarekey
-
-# fastembed ONNX model cache
-.fastembed_cache/
-
-# Production env values for pasting into Render (never commit)
-deploy.env.local
-
-# SC catalogue builder download cache
-backend/.cache/
+# ── Editors and operating systems ────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+# Stray file a POSIX shell creates on Windows when output is sent to "NUL"
+/NUL
