@@ -26,6 +26,45 @@ export const apiClient = axios.create({
   timeout: 8000,             // 8s timeout to prevent hanging loaders
 });
 
+// ── Cloudflare challenge fallback ────────────────────────────
+// *.pages.dev sits on Cloudflare's platform zone: its security layer sometimes answers
+// POSTs with a managed challenge (HTTP 429 + `Cf-Mitigated: challenge` + "Just a moment"
+// HTML). A fetch() can never execute that challenge, so the call would 429 forever —
+// observed on /api/auth/register from flagged IPs. When we detect it we switch to calling
+// the Render origin directly for the rest of the session: CORS already allows our origin
+// and production sets SameSite=None; Secure on the refresh cookie. Render's edge does not
+// challenge. The flag is sticky so the refresh cookie stays on one host.
+const DIRECT_API_BASE_URL = (
+  import.meta.env.VITE_DIRECT_API_BASE_URL ?? 'https://verdictiq-api.onrender.com/api'
+).replace(/\/$/, '');
+const DIRECT_FLAG_KEY = 'vq.direct-api';
+let useDirectApi = (() => {
+  try {
+    return sessionStorage.getItem(DIRECT_FLAG_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+
+function setDirectApi(): void {
+  useDirectApi = true;
+  try {
+    sessionStorage.setItem(DIRECT_FLAG_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+}
+
+/** True when a response is a Cloudflare managed challenge, not an app answer. */
+export function isCloudflareChallenge(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  const res = err.response;
+  if (!res || ![403, 429].includes(res.status)) return false;
+  const mitigated = String(res.headers?.['cf-mitigated'] ?? '');
+  const type = String(res.headers?.['content-type'] ?? '');
+  return mitigated.includes('challenge') || type.includes('text/html');
+}
+
 // ── Free-tier cold start ───────────────────────────────────── //
 // The API host sleeps after ~15 idle minutes and needs up to a minute to wake. If this tab has
 // been idle that long, wake it with a health check first (one shared ping, generous timeout)
@@ -50,10 +89,12 @@ function ensureAwake(): Promise<void> {
       const deadline = Date.now() + 5 * 60_000;
       while (Date.now() < deadline) {
         try {
-          await axios.get(`${API_BASE_URL}/health`, { timeout: WAKE_TIMEOUT_MS });
+          const base = useDirectApi ? DIRECT_API_BASE_URL : API_BASE_URL;
+          await axios.get(`${base}/health`, { timeout: WAKE_TIMEOUT_MS });
           lastResponseAt = Date.now();
           return;
-        } catch {
+        } catch (err) {
+          if (isCloudflareChallenge(err)) setDirectApi(); // next ping goes direct
           await new Promise((resolve) => setTimeout(resolve, 3000));
         }
       }
@@ -89,6 +130,7 @@ const UNGATED = /^\/?(auth\/|health|public\/)/;
 
 // ── Request interceptor: attach Bearer token ───────────────── //
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  if (useDirectApi) config.baseURL = DIRECT_API_BASE_URL; // bypass the challenged pages.dev proxy
   if (!sessionGateOpen && !UNGATED.test(config.url ?? '')) await sessionGateReady;
   await ensureAwake();
   const token = tokenStore.get();
@@ -121,9 +163,19 @@ apiClient.interceptors.response.use(
   },
   async (error: AxiosError) => {
     if (error.response) lastResponseAt = Date.now();
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean; _challengeRetried?: boolean })
+      | undefined;
+    if (!originalRequest) return Promise.reject(error);
+
+    // A Cloudflare challenge is unanswerable inside fetch(): switch to the Render origin
+    // (cross-origin; CORS + SameSite=None cookie allow it) and retry the request once.
+    if (isCloudflareChallenge(error) && !originalRequest._challengeRetried) {
+      setDirectApi();
+      originalRequest._challengeRetried = true;
+      originalRequest.baseURL = DIRECT_API_BASE_URL;
+      return apiClient(originalRequest);
+    }
 
     // Only attempt refresh on 401, not on the refresh endpoint itself
     if (
