@@ -13,6 +13,7 @@
 ![Astro](https://img.shields.io/badge/Astro-7-FF5D01?logo=astro&logoColor=white)
 ![Qdrant](https://img.shields.io/badge/Qdrant-hybrid_search-DC244C)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages_%26_Workers_AI-F38020?logo=cloudflare&logoColor=white)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -35,6 +36,7 @@ Describe a matter in plain language, or upload a petition PDF. VerdictIQ extract
 - [Deployment](#deployment)
 - [Data sources](#data-sources)
 - [Disclaimer](#disclaimer)
+- [License](#license)
 
 ## Features
 
@@ -262,3 +264,7 @@ Provenance, versions and caveats for every statute file are in [`backend/data/st
 ## Disclaimer
 
 VerdictIQ is a research project, not a commercial service, and nothing it produces is legal advice. Retrieval and summaries can be incomplete or wrong: always read the judgment itself and verify every citation before relying on it or filing it.
+
+## License
+
+The source code is licensed under the [Apache License 2.0](LICENSE). Bundled data (statute texts, mappings, judgment metadata and the Central Acts index) keeps the licence of its source; see [Data sources](#data-sources).
