@@ -230,7 +230,7 @@ def flatten_constitution(data: Any) -> list[dict[str, str]]:
                         "kind": kind,
                         "heading": heading,
                         "text": "\n".join(chunks).strip(),
-                        "url": f"https://www.indiacode.nic.in/handle/123456789/15240?view_type=browse",
+                        "url": CONSTITUTION_PAGE_URL,
                     }
                 )
             for v in node.values():

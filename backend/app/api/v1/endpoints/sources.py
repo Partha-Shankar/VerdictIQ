@@ -28,7 +28,7 @@ _SIX_HOURS = Depends(public_cache(max_age=3600, s_maxage=21600))
 
 @router.get("/acts", summary="Find a Central Act and its official India Code page", dependencies=[_DAY])
 async def acts(q: str = Query(..., min_length=2, max_length=120)) -> dict[str, Any]:
-    return {"query": q, "acts": india_code.search_acts(q), "source": "India Code (indiacode.nic.in)", **india_code.stats()}
+    return {"query": q, "acts": india_code.search_acts(q), "source": "India Code (indiacode.gov.in)", **india_code.stats()}
 
 
 @router.get("/acts/official/{act_id}", summary="Official page for one of VerdictIQ's core statutes", dependencies=[_DAY])

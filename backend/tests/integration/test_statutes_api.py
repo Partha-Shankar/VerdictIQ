@@ -45,7 +45,7 @@ async def seed_statutes(db: AsyncSession) -> None:
                 number="21",
                 heading="Protection of life and personal liberty.",
                 text="No person shall be deprived of his life or personal liberty except according to procedure established by law.",
-                url="https://www.indiacode.nic.in/",
+                url="https://indiacode.gov.in/",
             ),
             Provision(
                 act_id="bns",

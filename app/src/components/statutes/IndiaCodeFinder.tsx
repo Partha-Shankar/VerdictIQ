@@ -74,7 +74,7 @@ export function IndiaCodeFinder() {
       )}
       {!submitted && (
         <p className="mt-3 font-serif-body italic text-[14px] text-on-surface-variant">
-          {`1,568 Central Acts, each linked to its official text on India Code.`}
+          {`1,576 Central Acts. Where India Code holds the Act, one click opens its official text.`}
         </p>
       )}
     </section>

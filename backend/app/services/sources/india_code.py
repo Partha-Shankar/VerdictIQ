@@ -1,5 +1,6 @@
 """
-India Code — the Government of India's official repository of Central Acts (indiacode.nic.in).
+India Code — the Government of India's official repository of Central Acts (indiacode.gov.in; it moved there
+from www.indiacode.nic.in in 2026, and the old links no longer resolve).
 
 India Code has no public API, so VerdictIQ ships an index of every Central Act (title, year, status, section count
 and its official India Code page), built by backend/scripts/build_india_code_index.py. Lawyers can find any Act
@@ -15,10 +16,11 @@ from pathlib import Path
 from typing import Any
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "sources" / "india_code_central_acts.json"
-INDIA_CODE_HOME = "https://www.indiacode.nic.in/"
+INDIA_CODE_HOME = "https://indiacode.gov.in/"
 
 # Codes VerdictIQ holds in full, by its statute act ids → the official page (India Code, or the Legislative
-# Department for the Constitution). CrPC 1973 and the Constitution are not in the Central Acts index.
+# Department for the Constitution). India Code no longer lists the repealed IPC, CrPC and Evidence Act, so
+# those fall back to India Code's home page.
 CORE_ACTS: dict[str, dict[str, str]] = {
     "constitution": {"title": "The Constitution of India", "url": "https://legislative.gov.in/constitution-of-india/"},
     "ipc": {"title": "The Indian Penal Code, 1860", "match": "The Indian Penal Code"},

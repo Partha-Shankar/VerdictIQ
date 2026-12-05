@@ -12,14 +12,26 @@ from app.services.sources import india_code, nyaykosh
 def test_india_code_finds_acts_with_official_links() -> None:
     hits = india_code.search_acts("negotiable instruments")
     assert hits and hits[0]["title"] == "The Negotiable Instruments Act, 1881"
-    assert hits[0]["url"].startswith("https://www.indiacode.nic.in/handle/")
+    assert hits[0]["url"].startswith("https://indiacode.gov.in/act/")
     mv = india_code.search_acts("motor vehicles")
     assert mv[0]["year"] == 1988 and mv[0]["status"] == "in_force"  # in-force Act before the repealed 1939 one
     assert india_code.search_acts("of the") == []
 
 
+def test_india_code_links_use_the_live_site() -> None:
+    # India Code moved to indiacode.gov.in in 2026 and renumbered every Act: the old www.indiacode.nic.in
+    # handle links fail at the CDN. Every link must be an Act page on the new site, or absent (no dead links).
+    acts = india_code._acts()
+    assert len(acts) > 1500
+    assert all(a["url"] == "" or a["url"].startswith("https://indiacode.gov.in/act/") for a in acts)
+    assert sum(1 for a in acts if a["url"]) > 800
+    companies = india_code.search_acts("Companies Act, 2013")[0]
+    assert companies["title"] == "The Companies Act, 2013"
+    assert companies["url"] == "https://indiacode.gov.in/act/f5bbbf6b-4247-400f-80fa-38c605132a8f"  # the Central Act
+
+
 def test_core_statutes_have_official_pages() -> None:
-    assert india_code.official_link("bns")["url"].startswith("https://www.indiacode.nic.in/handle/")
+    assert india_code.official_link("bns")["url"].startswith("https://indiacode.gov.in/act/")
     assert "legislative.gov.in" in india_code.official_link("constitution")["url"]
     assert india_code.official_link("unknown") is None
 

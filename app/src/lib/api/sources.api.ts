@@ -35,11 +35,15 @@ export interface NyayKoshLaw {
   note: string;
 }
 
+// Version of the bundled India Code index. These answers are cached for days by the browser and the edge, keyed
+// by URL, so bump this whenever the links change: India Code moved to indiacode.gov.in (2026) and every old link died.
+const INDIA_CODE_INDEX = '2026-12';
+
 export const sourcesApi = {
   searchActs: async (q: string): Promise<{ acts: CentralAct[]; totalActs: number; inForce: number }> =>
-    (await apiClient.get('/sources/acts', { params: { q } })).data,
+    (await apiClient.get('/sources/acts', { params: { q, v: INDIA_CODE_INDEX } })).data,
   officialLink: async (actId: string): Promise<{ title: string; url: string; source: string }> =>
-    (await apiClient.get(`/sources/acts/official/${encodeURIComponent(actId)}`)).data,
+    (await apiClient.get(`/sources/acts/official/${encodeURIComponent(actId)}`, { params: { v: INDIA_CODE_INDEX } })).data,
   nyaykoshLaws: async (): Promise<NyayKoshLawSummary[]> => (await apiClient.get<{ laws: NyayKoshLawSummary[] }>('/sources/nyaykosh/laws')).data.laws,
   nyaykoshLaw: async (slug: string): Promise<NyayKoshLaw> =>
     (await apiClient.get<NyayKoshLaw>(`/sources/nyaykosh/laws/${encodeURIComponent(slug)}`)).data,

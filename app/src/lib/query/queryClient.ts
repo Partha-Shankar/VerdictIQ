@@ -123,4 +123,4 @@ export function shouldPersistQuery(query: Query): boolean {
 }
 
 /** Cache version: bump when an API response shape changes so old snapshots are discarded. */
-export const CACHE_BUSTER = 'v3.1';
+export const CACHE_BUSTER = 'v3.2';
